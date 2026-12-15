@@ -1,8 +1,14 @@
-# Az-OP-1 Firmware Lab
+<p align="center">
+  <img src="docs/assets/banniere.svg" alt="OP-1 Firmware Lab — ouvrir le cerveau d'un synthé, sans le casser" width="100%">
+</p>
 
-Laboratoire local d’analyse de firmware pour l’OP-1 original, ciblant le
-**Blackfin ADSP-BF524C2**. Le projet sépare volontairement ce qui fonctionne
-aujourd’hui de ce qui reste de la recherche.
+# 🔬 OP-1 Firmware Lab — ouvrir le cerveau d'un synthé, sans le casser
+
+L'OP-1 est un petit synthétiseur avec lequel je fais de la musique. Un jour, une question m'a pris : **qu'est-ce qu'il y a vraiment dans sa mise à jour ?** Ce dépôt est mon établi pour la démonter proprement : vérifier son intégrité, ouvrir l'archive, lire les blocs qui démarrent le processeur (un Blackfin BF524), et commencer à comprendre ce qu'il exécute.
+
+Règle numéro un de l'établi : **on n'écrit jamais rien dans la vraie machine.** Tout se passe sur des copies, sur l'ordinateur. Le synthé, lui, continue de faire de la musique tranquillement.
+
+> Ce que j'en retiens pour le métier : séparer très clairement **ce qui marche** de **ce qui est encore de la recherche**. D'où le tableau ci-dessous, qui ne triche pas. Et un code inconnu arrête tout, au lieu d'être ignoré en silence : mieux vaut une erreur franche qu'un faux « tout va bien ».
 
 ## État réel
 
