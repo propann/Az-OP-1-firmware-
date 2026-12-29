@@ -105,3 +105,46 @@ Disposition recommandée (inspiration Engineering-Studio / ImHex / Qennel) : à 
 7. **Registre** : fiche machine-readable par outil/mod (URL source, SHA/tag, date, licence exacte, modèle cible, version de firmware, type de fichier, risques, test/provenance, état `repéré / étudié / qualifié / intégré`). Les nouveautés restent consultables ; aucune récupération de binaires ou mise à jour automatique. Des futures branches courtes sur chaque lot seulement après preuve.
 
 **Critère de livraison :** une opération réellement exécutée sur une copie, un résultat relu, un test négatif qui échoue au bon endroit, pas de donnée propriétaire dans Git. L'OP-1 physique reste intact.
+
+## 7. Complément de veille et contre-tests du 29/12, 20h CET
+
+### 7.1. Une vraie voie de fabrication indépendante du firmware
+
+Le [guide développeur Kennel beta 30](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/llms.txt) confirme un point déterminant : **un plugin .knl autonome peut se construire sans image R246, sans OTP et sans reconstruction du firmware**. Il faut les headers/exports du SDK correspondant au core, le packer Python et la toolchain bfin-elf. Ne pas installer aujourd'hui : inventaire, source/version/licences et essais synthétiques avant toute intégration.
+
+Les trois formats ne sont pas interchangeables :
+- op1r .op1p : [make_plugin.py](https://github.com/pcppcp/op1r-src/blob/44b84fc7ba410a9ab317e2e3ebf1c295769ed106/synth_sdk/make_plugin.py). Le packer analyse les ELF, vérifie les imports sur les exports du core et teste la relocalisation avant d'assembler sections, métadonnées et contrôle d'intégrité.
+- Opus .opmod : [module de relocalisation](https://github.com/LizardMan245/opus/blob/281b8bd4c651c672ce72d4d7a1fbfd37998c7153/plugin-kit/tools/op1mod/opmod.py), comparaison des résultats à deux adresses de lien ; [manifestes](https://github.com/LizardMan245/opus/blob/281b8bd4c651c672ce72d4d7a1fbfd37998c7153/plugin-kit/docs/manifest.md).
+- Hundekraft .knl : SDK et packer spécifiques, ID stable, services déclarés, imports et métadonnées de compatibilité. [Plan de plugins](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/plugin-plan.js) et [résolution de conflits](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/conflicts.js) montrent l'intérêt de déclarer les contrôles réservés et de bloquer les conflits non résolus, en distinguant compatibilité inconnue et validée.
+
+Nous pouvons donc séparer le **circuit A (inspection/édition d'une image locale)** du **circuit B (création de nos plugins originaux)**. Le circuit B n'attend pas l'émulation complète. Premier exercice : un effet original minimal sur signal synthétique, test host, puis compilation Blackfin avec le SDK choisi (un seul format au départ). L'analyseur de paquets devra être en lecture seule et afficher nom/version, type, format, core/API cible, empreinte, tailles déclarées, imports, conflits, mémoire, distinction entre mesures et déclarations. Aucun chargement de code exécutable de plugin dans le navigateur ou sur le matériel.
+
+### 7.2. Autre découverte : acquisition de vraies images d'écran
+
+[JasonBunting/op-1-tools](https://github.com/JasonBunting/op-1-tools/tree/10d8baaff7fc8584bd3b390757dde4b6ff6874a2), main du 24/12, contient des plugins GPL-3.0-or-later avec permission firmware, viewers/outils MIT selon README. [Mirror 1.2.3](https://github.com/JasonBunting/op-1-tools/blob/10d8baaff7fc8584bd3b390757dde4b6ff6874a2/mirror/README.md) rapporte écran du vrai original/Hundekraft sur Windows et Android, code C/host-test et décodeur .NET ; le transport est MIDI SysEx par tuiles. Cela offre un modèle pour une future comparaison de captures réelles vs émulateur, sans aujourd'hui installer de plugin ni toucher au matériel. Mesurer dimensions physiques/raster, rotation et stride réels, ne pas forcer le 320×160 du simulateur historique (le viewer décrit un framebuffer RGB565 portrait avec stride 512 et une fixture 256×400). Vérifier par révision plutôt que prétendre que l'échelle de rendu équivaut aux pixels du matériel.
+
+Autres exemples du même dépôt : Pattern+, Boundless, Bragi, Ratatoskr, Norn (24 modèles inspirés de Plaits, certains nécessitent un core custom), Kári, Loptr, Bifrost et Hamr. Les états prototype/recette/compatibilité diffèrent. Comparer les tests host, pas d'installation des binaires. [FW Radar](https://fwradar.com/p/teenage-engineering-op-1/custom-firmware) est un nouvel index de découverte, non une autorité de version. Les développeurs et leurs sources restent la référence.
+
+### 7.3. Choix technique de l'explorateur : un moteur unique, deux interfaces éventuelles
+
+[Worker Hundekraft](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/worker.js) : Pyodide dans Web Worker, vérification SHA256 de l'image source et des assets versionnés. Ce modèle est pertinent pour une édition navigateur isolée sans envoi du fichier local ; il requiert toutefois un runtime important et un contrôle des chargements. Pour notre premier lot, privilégier **op1lab Python local** (CLI puis bridge local explicite) : compatibilité Windows/Linux, pas de serveur public ni seconde implémentation de l'archive. Garder Pyodide comme option future avec assets vérifiés hors ligne. L'interface ne lance que des opérations prédéfinies, jamais une commande arbitraire issue d'un fichier.
+
+### 7.4. Contre-tests exécutés sur le vrai op1lab de la PR #2
+
+Source exacte : `tools/op1lab.py` à 10f912c7 ; Python en atelier isolé. Conteneurs CRC32 + LZMA-Alone + TAR synthétiques de quelques octets, aucun firmware propriétaire. Aucun code du dépôt modifié dans cette passe de recherche.
+
+| Cas | Observation actuelle | Comportement attendu |
+| --- | --- | --- |
+| Deux membres de même nom | inspect valide les deux | refuser doublon et collisions de casse/normalisation |
+| Séparateurs Windows et chemins avec volume | inspect les déclare valides ; contrôle lexical Windows montre une sortie possible de l'espace prévu | refuser avant toute extraction, Linux comme Windows |
+| Un fichier régulier puis un lien TAR | inspect valide l'ensemble, unpack refuse tardivement et laisse déjà un fichier dans la destination | inspection de tous les membres avant écriture ; pas de sortie partielle |
+| Nom réservé du manifeste interne | inspect valide le nom | refuser collision ou stocker manifeste hors arbre extrait |
+| CRC erroné | valid=false, mais le spy confirme l'appel de décompression | refuser avant décompression |
+| LDR FIRST + FINAL avec données | payload ignoré et SHA absent | vérifier charge et produire SHA ; rejet si tronquée |
+| LDR FINAL tronqué | déclaré valide malgré données manquantes | refuser explicitement |
+
+Le code actuel décompresse deux fois à l'extraction et n'impose pas de limite mémoire/données produites. L'inspecteur historique d'Engineering-Studio borne déjà taille entrée/sortie et nombre d'entrées, mais son décodeur ne passe pas de `memlimit` et doit lui aussi être complété. Voir [LZMA Python](https://docs.python.org/3/library/lzma.html#lzma.LZMADecompressor) (limite mémoire et sortie séparées) et [tarfile, conseils de validation](https://docs.python.org/3/library/tarfile.html#hints-for-further-verification).
+
+**Recette du prochain lot, non exécutée ici** : lecture bornée, CRC avant décodeur, LZMA-Alone unique avec limite mémoire et sortie et refus des suffixes inattendus ; prévalidation du TAR complet (types réguliers, chemins portables, collisions, limites cumulées, manifeste réservé), extraction transactionnelle dans un espace neuf contrôlé, échec sans pollution de destination ; SHA par membre et comparaison de l'original avant/après ; tests négatifs sur petits fichiers artificiels (sans charge excessive). Puis brancher l'explorateur en lecture seule sur le vrai manifeste, et ouvrir les membres validés dans l'éditeur existant. Le futur repack sur copie nécessite sa propre recette et ne doit pas être présenté comme installable.
+
+Aucun achat, téléchargement de firmware, installation ou changement de matériel. Les correctifs du lot archives et SDK ne sont pas encore réalisés.
