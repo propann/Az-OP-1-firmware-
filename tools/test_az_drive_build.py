@@ -42,6 +42,15 @@ class BuildTests(unittest.TestCase):
             self.assertFalse(output.exists())
             self.assertIsNone(report["artifact"])
 
+    def test_cross_output_name_is_bound_to_manifest(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "renamed.knl"
+            code, report = self.invoke("--mode", "cross", "--sdk", "missing.tar.gz",
+                                      "--toolchain", directory, "--output", output)
+            self.assertEqual(code, 2)
+            self.assertIn("new az_drive.knl", report["errors"][0])
+            self.assertFalse(output.exists())
+
     def test_host_cannot_output_knl(self):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory) / "az_drive.knl"

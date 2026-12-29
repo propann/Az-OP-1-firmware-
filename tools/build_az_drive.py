@@ -86,8 +86,8 @@ def main():
         if args.mode == "cross" and (not args.sdk or not args.toolchain or not args.output):
             raise ValueError("cross requires local matching --sdk, trusted --toolchain, and explicit new --output .knl")
         output = args.output.resolve() if args.output else None
-        if output and (output.suffix != ".knl" or args.output.exists() or args.output.is_symlink()):
-            raise ValueError("new .knl output required, never overwrite")
+        if output and (output.name != "az_drive.knl" or args.output.exists() or args.output.is_symlink()):
+            raise ValueError("new az_drive.knl output required, never overwrite")
         with tempfile.TemporaryDirectory(prefix="az-drive-") as directory:
             tmp = Path(directory)
             cc = shutil.which("cc")

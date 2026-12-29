@@ -154,3 +154,5 @@ le rapport JSON et indique explicitement qu'il n'est pas revérifié.
 
 - Préflight version corrigé et testé : GNU ld 2.42 accepté, 2.420 et 2.43 refusés ; mauvaise cible/GCC refusés. `make test-plugin` 4/4 PASS. Inspection du packer stable : sans SVG, sans génération d'assets, header KNPL offset 0 ; packer exige nom az_drive.knl. Pas de preuve de cross compilation.
 - 26 TS + 10 Python et build verts. Recette Chromium sur `ee10901c` : import JSON produit par vrai CLI host + SDK + ASan/UBSan, affichage syntaxe PASS ; vrai CLI cross sans compiler affiche failed et aucun .knl, rejet schéma erroné. Catalogue, préparation, rapport archive et hex préservés, aucune pageerror/requête externe source. Aucun matériel impliqué.
+
+- Le nom de sortie local est obligatoirement `az_drive.knl`, conformément à l'identité de manifeste stable.
