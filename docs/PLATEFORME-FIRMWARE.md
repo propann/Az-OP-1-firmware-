@@ -1,0 +1,68 @@
+# Atelier intégré OP-1 OG / R246
+
+## Point d'entrée
+
+Dans Atelier & Mods, le nouveau **Cockpit firmware** présente six sections
+et les statuts vérifiables des outils. Le bouton éditeur ouvre le vrai
+inspecteur hex ; son état reste en mémoire pendant les changements d'onglet
+du cockpit. Fermer Atelier & Mods ou recharger détruit les sessions ; rien
+n'est stocké sur le serveur. Le rapport JSON op1lab reste local et peut être
+fermé explicitement. Les liens vers les anciens ateliers sont étiquetés comme
+démonstrations quand nécessaire.
+
+```text
+source personnelle (.op1) ── CLI op1lab inspect ── rapport.json ── cockpit
+                         └── CLI unpack ─── dossier d'étude ─────┐
+copie locale ────────────────── éditeur hex ── export .bin      │
+                        opérations futures SQLite/SVG/LDR ──────┤
+SDK compatible + code original ── plugin indépendant ───────────┤
+                                      diff/contrôle/repack étude ┘
+```
+
+Le navigateur n'exécute pas Python et ne possède pas le dossier extrait.
+L'import du rapport ne revérifie pas son SHA contre la source. Il valide
+le schéma 1, les types, les tailles, les déclarations de CRC et les
+incohérences évidentes, borne le fichier à 8 Mio, l'inventaire à 10 000
+membres et affiche les chemins comme texte, paginés (50 par page).
+
+## Parcours vérifiable
+
+Depuis le dépôt, avec une copie personnelle jamais publiée :
+
+```sh
+python3 tools/op1lab.py inspect "copie.op1" > rapport.json
+python3 tools/op1lab.py unpack "copie.op1" -o dossier-etude
+python3 tools/op1lab.py compare dossier-etude dossier-modifie
+```
+
+Importer rapport.json dans le cockpit. Le SHA identifie la source de
+l'analyse CLI, le CRC et le statut structurel sont déclaratifs, pas une
+signature. Les commandes et limites détaillées figurent dans
+[ARCHIVE-VALIDATION.md](ARCHIVE-VALIDATION.md). L'éditeur hex conserve un
+original en mémoire et exporte uniquement une copie expérimentale.
+Repack reste une reconstruction d'étude (ignore actuellement les chemins
+dotfiles ; modes et métadonnées peuvent changer), pas une copie bit-identique.
+
+## Architecture cible / état réel
+
+| Domaine | Disponible maintenant | Suite, non qualifiée |
+|---|---|---|
+| Projet & versions | rapport SHA-256 importé, source immuable côté éditeur | manifeste local versionné, historique de copies, sources et recettes, comparaison de versions |
+| Archive | moteur unique Python inspect/unpack/repack/compare, CRC et validation TAR complète, retour JSON | bridge local sécurisé à commandes prédéfinies, verrou de workspace ; aucune exécution shell arbitraire |
+| Édition | hex/ASCII sur copie locale, diff/undo/reset/export .bin | édition typée par section ; retour sur copie et revalidation |
+| Ressources | inventaire de chemins et types TAR ; ateliers historiques démonstration | SQLite lecture seule puis transactions sur copie, introspection schéma, SVG sans scripts ni ressources externes, audio et textures, aperçu avec provenance |
+| LDR | parseurs CLI et TS partiels, fixture BF52x | traiter FINAL/FILL (charge utile et remplissage 32 bits), tests croisés ; désassemblage local Radare2/Ghidra selon licence |
+| Plugins | étude des formats distincts .knl, .op1p, .opmod | commencer par un SDK compatible : manifeste, imports, conflits, mémoire, compilation d'un effet original et tests sur hôte synthétique, sans exécuter de plugin arbitraire |
+| Émulation | fixture Blackfin et simulateur musical ; backend natif expérimental | op1emu/QEMU : recetter registres, MMIO, raster et audio ; aucune promesse de boot firmware |
+| Contrôle/export | diff SHA, structure, copie .bin, repack d'étude CLI | journal des modifications, hashes par fichier, contrôles reproductibles, export rapport/diff/paquet d'étude ; signature et compatibilité restent inconnues |
+
+Consulter [VEILLE-FIRMWARE-OP1-2026-12-29.md](VEILLE-FIRMWARE-OP1-2026-12-29.md)
+pour les projets externes, provenance et licences. Aucun téléchargement de
+firmware propriétaire, OTP/NAND, clé, accès USB ou flash physique. La
+qualification de l'OP-1 OG R246 réel reste à effectuer hors de ce lot.
+
+## Tests
+
+`make test` : 15 TypeScript (dont 5 import de rapport) et 10 Python,
+`make build` et `git diff --check` verts. CLI testé avec un conteneur
+synthétique dont le rapport JSON est généré par le véritable point d'entrée.

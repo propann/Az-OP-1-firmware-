@@ -24,6 +24,7 @@ import {
   LfoParams, 
   TapeState 
 } from '../types';
+import { FirmwareCockpitPanel } from './FirmwareCockpitPanel';
 import { FirmwareManagerPanel } from './FirmwareManagerPanel';
 import { ModificationWorkshopPanel } from './ModificationWorkshopPanel';
 import { CreationStudioPanel } from './CreationStudioPanel';
@@ -63,9 +64,10 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
   tapeState,
   onSwitchToHardwareView
 }) => {
-  const [activeTab, setActiveTab] = useState<DashboardTab>('firmware-manager');
+  const [activeTab, setActiveTab] = useState<DashboardTab | 'cockpit'>('cockpit');
 
-  const handleTabChange = (tab: DashboardTab) => {
+  const [hexRequest, setHexRequest] = useState(0);
+  const handleTabChange = (tab: DashboardTab | 'cockpit') => {
     setActiveTab(tab);
     audioEngine.playChime('save');
   };
@@ -81,7 +83,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-base font-bold font-mono tracking-wider text-zinc-100 uppercase">
-                ENGINEERING STUDIO
+                OP-1 · ATELIER FIRMWARE
               </h1>
               <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-950 text-cyan-300 border border-cyan-800/80 font-bold">
                 OP-1 LAB v2.4
@@ -96,7 +98,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
         {/* Telemetry Chips & Switcher Button */}
         <div className="flex flex-wrap items-center gap-2.5">
           <div className="px-3 py-1.5 bg-zinc-950/80 rounded-lg border border-zinc-800 text-xs font-mono flex items-center gap-2">
-            <span className="text-zinc-400 text-[11px]">Firmware :</span>
+            <span className="text-zinc-400 text-[11px]">Version démo :</span>
             <span className="text-cyan-400 font-bold">{modState.firmwareVersion}</span>
           </div>
 
@@ -111,13 +113,19 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             className="px-4 py-2 bg-gradient-to-r from-zinc-800 to-zinc-700 hover:from-zinc-700 hover:to-zinc-600 text-zinc-100 rounded-lg text-xs font-mono font-bold flex items-center gap-2 border border-zinc-600 transition-all shadow-md cursor-pointer ml-1"
           >
             <Monitor className="w-3.5 h-3.5 text-cyan-400" />
-            Console OP-1 Matérielle
+            Console OP-1 (simulation)
           </button>
         </div>
       </header>
 
       {/* 4 Main Tabs Navigation Bar */}
-      <nav aria-label="Dashboard Panels" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <nav aria-label="Dashboard Panels" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <button id="nav-tab-cockpit" onClick={() => handleTabChange('cockpit')}
+          className={`p-4 rounded-xl border text-left font-mono cursor-pointer ${activeTab === 'cockpit' ? 'bg-cyan-950/40 border-cyan-500' : 'bg-zinc-900 border-zinc-800'}`}>
+          <div className="text-xs text-cyan-300 font-bold">Vue d’ensemble</div>
+          <h2 className="text-sm font-bold text-zinc-100 mt-2">Cockpit firmware</h2>
+          <p className="text-[11px] text-zinc-400 mt-1">Projet, exploration, outils réels</p>
+        </button>
         {/* Tab 1: Fondations & Firmwares */}
         <button
           id="nav-tab-firmware-manager"
@@ -162,7 +170,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             Atelier de Modifications
           </h2>
           <p className="text-[11px] text-zinc-400 mt-1 line-clamp-1">
-            Mods 1-Clic, Explorateur, Slices AIF, SQLite DB
+            Atelier existant · démonstrations
           </p>
         </button>
 
@@ -186,7 +194,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             Studio & Rétro-Ingénierie
           </h2>
           <p className="text-[11px] text-zinc-400 mt-1 line-clamp-1">
-            20 Moteurs DSP, C++ Blackfin, Ghidra & Clés OTP
+            Synthèse web · outils externes à intégrer
           </p>
         </button>
 
@@ -217,15 +225,25 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
 
       {/* Main Panel Content Area */}
       <main className="transition-opacity duration-200">
-        {activeTab === 'firmware-manager' && (
+        <div hidden={activeTab !== 'cockpit'}>
+          <FirmwareCockpitPanel
+            onOpenHex={() => { setHexRequest(n => n + 1); handleTabChange('firmware-manager'); }}
+            onOpenWorkshop={() => handleTabChange('mod-workshop')}
+            onOpenCreation={() => handleTabChange('creation-studio')}
+            onOpenEmulator={onSwitchToHardwareView}
+            onOpenPipeline={() => handleTabChange('production-pipeline')}
+          />
+        </div>
+        <div hidden={activeTab !== 'firmware-manager'}>
           <FirmwareManagerPanel
+            hexRequest={hexRequest}
             modState={modState}
             setModState={setModState}
             onOpenWorkshop={() => handleTabChange('mod-workshop')}
             onOpenPipeline={() => handleTabChange('production-pipeline')}
             onOpenEmulator={onSwitchToHardwareView}
           />
-        )}
+        </div>
 
         {activeTab === 'mod-workshop' && (
           <ModificationWorkshopPanel

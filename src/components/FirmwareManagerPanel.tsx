@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { 
   HardDrive, 
   ShieldCheck, 
@@ -33,6 +33,7 @@ import { WorkspacesAndExtractionView } from './WorkspacesAndExtractionView';
 import { BinaryStudyPanel } from './BinaryStudyPanel';
 
 interface FirmwareManagerPanelProps {
+  hexRequest?: number;
   modState: FirmwareModState;
   setModState: React.Dispatch<React.SetStateAction<FirmwareModState>>;
   onOpenWorkshop: () => void;
@@ -52,6 +53,7 @@ interface BackupItem {
 type SubView = 'binary-study' | 'workspaces' | 'archive' | 'python-rack' | 'diff-comparator';
 
 export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
+  hexRequest = 0,
   modState,
   setModState,
   onOpenWorkshop,
@@ -59,6 +61,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
   onOpenEmulator
 }) => {
   const [subView, setSubView] = useState<SubView>('binary-study');
+  useEffect(() => { if (hexRequest > 0) setSubView('binary-study'); }, [hexRequest]);
   const [selectedFirmwareId, setSelectedFirmwareId] = useState<string>(OFFICIAL_FIRMWARES[0].id);
   const [diffTargetId, setDiffTargetId] = useState<string>(OFFICIAL_FIRMWARES[2].id); // v243
   const [filterCategory, setFilterCategory] = useState<'ALL' | 'STOCK' | 'MOD' | 'LEGACY'>('ALL');

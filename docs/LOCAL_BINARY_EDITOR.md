@@ -2,7 +2,7 @@
 
 ## Ce qui fonctionne
 
-Dans l'interface : **Atelier & Mods → Fondations & Rack Logiciel → Éditeur hexadécimal (local)**.
+Dans l'interface : **Atelier & Mods → Cockpit firmware → Ouvrir l’éditeur hex** (ou Fondations & Rack Logiciel).
 Le composant ouvre un fichier local non vide jusqu'à 32 Mio, ou crée une fixture
 synthétique de 270 octets. L'original est copié en mémoire et ne change jamais.
 La page affiche 256 octets (16 par ligne), leur texte ASCII et les offsets en
@@ -14,8 +14,8 @@ Les octets changés apparaissent dans le diff, triés par offset, avec avant/apr
 - Réinitialisation à la copie originale.
 - Export d'une copie modifiée explicitement nommée `*-experimental.bin`, jamais
   d'extension de mise à jour OP-1.
-- Le passage entre les sous-vues de la page Firmwares conserve la copie en
-  mémoire. Changer d'onglet principal, recharger ou fermer l'interface efface
+- Le passage entre les sous-vues et onglets d’Atelier & Mods conserve la copie en
+  mémoire. Quitter Atelier & Mods, recharger ou fermer l'interface efface
   cette session ; exporter d'abord si nécessaire.
 - Aucune requête, écriture sur la machine musicale, persistance du binaire,
   décompression, correction automatique de CRC ou de signature dans cet éditeur.
