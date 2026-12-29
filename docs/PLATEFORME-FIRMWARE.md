@@ -74,3 +74,28 @@ L'[inventaire documenté du 29 décembre](CATALOGUE-COMMUNAUTE-OP1-2026-12-29.md
 Recette navigateur sur le commit `e2a806f2` : vrai rapport CLI issu d'une archive synthétique, import et filtre, éditeur hex 00→AA, conservation du rapport et de la session sur changement d'onglet, export exact 270 octets, rejet de schéma inconnu, zéro erreur de page. Les commits suivants ajoutent les inventaires documentaires puis la navigation du catalogue.
 
 Lot catalogue : 19 tests TypeScript + 10 Python et build verts. Recette navigateur catalogue VERT sur `da0ffb5e` (Chromium headless, fichiers synthétiques, réseau externe bloqué) : entrée Atelier & Mods, 351 résultats, source Hundekraft stable 95 / beta 121, filtres catégorie et format, pagination, PERFORM et CHOP AND PUNCH affichent chacun `key:tape:s6` et `key:mixer:s6` sans prétendre résoudre le conflit ; Bitsy auteur, licence, taille et page documentaire vérifiés. Retour au cockpit : rapport CLI et sélection catalogue conservés, copie hex 00→AA conservée, export 270 octets exact, zéro pageerror, aucune requête Oplug1 ou GitHub. Aucune qualification de plugin, compilation Blackfin ou installation.
+
+## Préparation de plugins hors ligne
+
+Atelier & Mods → Cockpit firmware → Préparer un plan plugins. Sélection
+explicite du canal documentaire Hundekraft stable 3.3.3 ou 3.4 beta 30
+(choix de canal vide la sélection). Oplug1, snapshot du 22/12/2026, est
+optionnel et uniquement associé au canal beta ; compatibilité non garantie.
+Les autres SDK restent documentaires dans le catalogue. Le format JSON
+versionné schema 1 ne constitue pas un paquet installable.
+
+Sources de la limite déclarée de 6 Mio arena :
+[stable](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/release.json) et
+[beta](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/release.json).
+Sommes des métadonnées renseignées uniquement, cold/stock/core/alignements
+et allocation réelle non mesurés. Inconnus explicitement séparés. Les
+dépendances de module sont comparées dans une même source et canal ;
+les collisions de noms de paquets (sans distinction de casse), conflits
+déclarés et chevauchements de claims textuels exacts sont des signaux,
+pas un solveur, ni une garantie de compatibilité. Les formats de claims
+complexes ne sont pas interprétés. Aucun téléchargement, exécution de
+plugins, flash ou accès matériel. Le plan est exporté en JSON local.
+
+Tests synthétiques et catalogue réel : 23 TS + 10 Python et build verts ;
+FLUX exige HITS, PERFORM et CHOP AND PUNCH partagent deux claims ; limites,
+doublons et inconnus contrôlés. Recette navigateur à suivre.
