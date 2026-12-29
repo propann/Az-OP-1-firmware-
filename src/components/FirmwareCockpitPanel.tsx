@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { CommunityPluginsPanel } from './CommunityPluginsPanel';
 import { type ArchiveReport, MAX_REPORT_BYTES, parseArchiveReport } from '../editor/archiveReport';
 
 interface Props {
@@ -18,6 +19,7 @@ const demo = badge + ' border-amber-700 text-amber-300';
 const pageSize = 50;
 
 export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorkshop, onOpenCreation, onOpenEmulator, onOpenPipeline }) => {
+  const [showCatalogue, setShowCatalogue] = useState(false);
   const [report, setReport] = useState<ArchiveReport | null>(null);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
@@ -68,8 +70,9 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
       </article>
       <article className={card}>
         <h3 className="font-bold">04 · Plugins & créations</h3>
-        <span className={future}>.knl · .op1p · .opmod</span>
-        <p className="text-xs text-zinc-400">Formats et SDK distincts. Paquets originaux, imports, conflits, compatibilité core : à intégrer. Le studio de synthèse web reste disponible.</p>
+        <span className={local}>Catalogue documentaire local</span>
+        <p className="text-xs text-zinc-400">Formats et SDK distincts. Explorer les déclarations, provenances et métadonnées ; aucune installation ni exécution. Le studio web reste disponible.</p>
+        <button className={button} aria-expanded={showCatalogue} aria-controls="community-catalogue" onClick={() => setShowCatalogue(v => !v)}>{showCatalogue ? 'Fermer le catalogue' : 'Explorer le catalogue plugins'}</button>
         <button className={button} onClick={onOpenCreation}>Studio web / démos</button>
       </article>
       <article className={card}>
@@ -85,6 +88,7 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
         <button className={button} onClick={onOpenPipeline}>Pipeline existant (démo)</button>
       </article>
     </div>
+    <div id="community-catalogue" hidden={!showCatalogue}><CommunityPluginsPanel /></div>
     <article id="archive-report" className={card}>
       <h3 className="text-base font-bold text-cyan-300">Inspection TAR-LZMA · rapport op1lab</h3>
       <p className="text-xs text-zinc-300">Depuis la racine du dépôt, sur une copie personnelle :</p>
