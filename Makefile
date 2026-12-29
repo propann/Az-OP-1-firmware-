@@ -23,3 +23,7 @@ check-tools:
 
 qemu-build:
 	./native/build-qemu-bfin.sh
+
+.PHONY: test-plugin
+test-plugin:
+	python3 -m unittest tools/test_az_drive_build.py -v

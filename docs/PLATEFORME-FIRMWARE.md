@@ -103,3 +103,51 @@ doublons et inconnus contrôlés. Recette navigateur Chromium VERT sur `4e7f0cb5
 ## Étape suivante : atelier de fabrication de modules
 
 Voir [les recettes de qualification des plugins et chaînes Blackfin](PLUGIN-TOOLCHAIN-RECETTES-2026-12-29.md) : Arranger et Hollow Saint pour la voie Kennel, op1-sdk pour le parcours feature distinct. Les compilateurs et SDK ne sont pas encore installés ni qualifiés dans notre plateforme. Construire et tester un premier module audio original hors appareil avant toute qualification matérielle.
+
+## Premier plugin AZ Drive : chaîne de compilation locale
+
+Atelier & Mods → Cockpit firmware → Compiler un plugin. Premier effet DSP
+original en C, sans samples : gain Q15 jusqu'à 2×, saturation douce par
+compression du coude à 75 % de l'amplitude, mix sec/humide ; bleu = gain,
+vert = mix, blanc/orange réservés. Aucun état partagé entre positions.
+L'adaptateur utilise `op1_fx_t`, `OP1_FX_BLOCK` (64 échantillons), et
+`op1_fx_param_q15` de la version stable Hundekraft 3.3.3 ; paramètres
+en lecture seule, mot sélecteur non modifié. Source et manifeste d'origine
+dans plugins/az-drive. Le code DSP est original, aucun template ni code
+tiers recopié dans le dépôt. SDK tiers sous GPL-3.0-or-later avec permission
+firmware (voir LICENSE/NOTICE de l'archive) ; ne pas redistribuer sans
+respecter ces conditions et les notices de chaque partie.
+
+### Commandes locales
+
+```sh
+python3 tools/build_az_drive.py --mode host > build-report.json
+python3 tools/build_az_drive.py --sdk hundekraft-3.3.3-source.tar.gz --sanitize > build-report.json
+python3 tools/build_az_drive.py --mode cross --sdk hundekraft-3.3.3-source.tar.gz --toolchain /chemin/toolchain --output az_drive.knl > build-report.json
+make test-plugin
+```
+
+Source [stable 3.3.3 épinglée](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/source/hundekraft-3.3.3-source.tar.gz),
+SHA-256 `325cf5e1e14277d631a9280667f8952a9ac50f229cab70e3780f6f27e4d84725`.
+Archive personnelle locale, vérifiée avant lecture, seuls headers, table
+d'exports SDK et outils pack.py/reloc.py/merge.ld extraits dans un temporaire
+privé. Aucun firmware, échantillon ou code tiers ajouté en Git. Le wrapper
+exige Python 3.11+, cc local et pour cross compilation un outil local de
+confiance GCC bfin-elf 13.3.0/binutils 2.42 ; vérifie les versions, consigne
+les empreintes des exécutables, invoque uniquement le packer stable vérifié.
+Le wrapper ne télécharge rien, ne construit pas le firmware, n'utilise aucun
+USB. Le .knl n'est produit que par le vrai packer après succès. Pas de sortie
+existante écrasée ; sortie à garder hors Git. L'interface importe seulement
+le rapport JSON et indique explicitement qu'il n'est pas revérifié.
+
+### Preuve réelle
+
+- Hôte Linux cc 14.2.0 : test C PASS, valeurs extrêmes, silence, bypass de
+  chaque int16, monotonie, saturation ±, mix, sentinelles, 64 samples et
+  position invalide ; ASan/UBSan PASS (LSan désactivé : environnement ptrace).
+- SDK téléchargé dans scratch, SHA exacte ; syntaxe C de l'adaptateur contre
+  les vrais headers stable PASS. Pas d'appel des services MMIO sur l'hôte.
+- Blackfin GCC absent : tentative du vrai CLI cross refusée avec statut
+  failed, cross_build not-run, artifact null, aucune sortie .knl.
+- La cross-compilation, le package et l'exécution matérielle ne sont pas
+  qualifiés. Pas de verdict DSP temps réel.
