@@ -12,8 +12,9 @@ Ce registre concerne **Az-OP-1-firmware-**, OP-1 original BF524 (R246), pas OP-1
 | Hundekraft 3.4 beta 30 | 121 : 40 synthés, 25 FX, 45 fonctions, 8 séquenceurs, 3 drums | [manifest](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/release.json) |
 | op1r SDK source | 61 manifestes : 28 synthés, 21 FX, 7 séquenceurs, 2 drums, 2 outils, 1 sampler | [source](https://github.com/pcppcp/op1r-src/tree/44b84fc7ba410a9ab317e2e3ebf1c295769ed106/synth_sdk/plugins) |
 | op1-sdk | 36 manifestes fonctionnels, prototypes et outils | [source](https://github.com/BertBrandstifter/op1-sdk/tree/cc62d819bf1b7abf1309718a50481a35efc024cf/features) |
+| Oplug1, snapshot Hundekraft beta du 22/12 | 38 : 31 cartes additionnelles + 7 remplacements actifs | [manifest](https://github.com/Hundekraft/op1-workshop/blob/72cbf4b81df0bc92f7226392599f63ab73b6691f/beta/oplug1.json) |
 
-Les 313 lignes ne représentent **pas** 313 plugins distincts : 128 noms de paquets différents sur les deux canaux Hundekraft, avec recouvrement entre les SDK et les ports. Les entrées Hundekraft sont filtrées sur `file && !reserved`. Les métadonnées de compatibilité sont celles publiées par les auteurs; la beta peut dépasser son budget mémoire maximal si tout est sélectionné. Ne pas installer tout le catalogue à la fois.
+Les 351 lignes ne représentent **pas** 351 plugins distincts : 128 noms de paquets différents sur les deux canaux Hundekraft, avec recouvrement entre les SDK et les ports. Les entrées Hundekraft sont filtrées sur `file && !reserved`. Les métadonnées de compatibilité sont celles publiées par les auteurs; la beta peut dépasser son budget mémoire maximal si tout est sélectionné. Ne pas installer tout le catalogue à la fois.
 
 Pour op1r et op1-sdk, les 97 manifestes ont été lus directement au SHA indiqué, et seuls les champs de métadonnées utiles ont été retenus. Les 36 modules op1-sdk déclarent 22 sim-verified, 6 device-verified, 8 experimental; ces statuts sont ceux du projet, non une qualification chez nous.
 
@@ -55,3 +56,5 @@ Branches historiques de te-op1-cfw : [dev](https://github.com/coldsoldr/te-op1-c
 - Pour chaque candidat retenu : lire README, licence et notices au SHA; inventorier code, dépendances, versions, points de contrôle, RAM/stockage; tester sur signal artificiel avec harness hôte; ensuite seulement compiler pour un SDK épinglé, puis qualification isolée.
 - Sources de firmware alternatives et outils d'émulation/désassemblage sont détaillés dans [la veille du 29 décembre](VEILLE-FIRMWARE-OP1-2026-12-29.md). Pas de flash, d'installation automatique ni de copie de firmware original.
 - Prochain lot interface : catalogue filtrable par format, type, canal, compatibilité déclarée, statut de qualification et provenance, relié au workspace de la [plateforme](PLATEFORME-FIRMWARE.md). Le JSON est l'inventaire documentaire de départ, pas une API de téléchargement.
+
+Voir aussi [l'audit ciblé de Hundekraft](HUNDEKRAFT-INTEGRATION-2026-12-29.md) pour le SDK exact, l'index Oplug1 et les choix d'architecture.
