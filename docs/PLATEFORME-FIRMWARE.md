@@ -66,3 +66,9 @@ qualification de l'OP-1 OG R246 réel reste à effectuer hors de ce lot.
 `make test` : 15 TypeScript (dont 5 import de rapport) et 10 Python,
 `make build` et `git diff --check` verts. CLI testé avec un conteneur
 synthétique dont le rapport JSON est généré par le véritable point d'entrée.
+
+## Catalogue communautaire acquis
+
+L'[inventaire documenté du 29 décembre](CATALOGUE-COMMUNAUTE-OP1-2026-12-29.md) et son [index JSON](catalogue/OP1-COMMUNAUTE-2026-12-29.json) réunissent 313 entrées de quatre catalogues et les liens sourcés vers les collections indépendantes. Les entrées peuvent se recouper; les binaires ne sont ni téléchargés ni installés. Utilisation dans le cockpit à intégrer.
+
+Recette navigateur sur le commit `e2a806f2` : vrai rapport CLI issu d'une archive synthétique, import et filtre, éditeur hex 00→AA, conservation du rapport et de la session sur changement d'onglet, export exact 270 octets, rejet de schéma inconnu, zéro erreur de page. Les commits suivants ajoutent les inventaires documentaires uniquement.
