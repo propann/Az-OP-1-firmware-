@@ -205,4 +205,11 @@ ne signifie pas affichable sur instrument. [Python XML Securité](https://docs.p
 Preuves : 9 tests ressources (vraie SQLite synthétique, absence de lignes
 et defaults, vues/virtual/shadow ignorées, refus WAL, SVG malveillant,
 bornes, hash source intact), 30 TS + 10 Python et build verts. Recette
-navigateur à suivre.
+navigateur Chromium VERT sur `f72dce88` : archive synthétique, filtre SVG
+et audio (RAW uniquement sous content/audio, autres RAW exclus), vrais
+rapports CLI SVG et SQLite, SHA/IDs/doublons/schéma affichés, aucune ligne
+ni default, aucun rendu SVG, script et JSON malformé refusés. Catalogue,
+préparation, rapport de compilation, rapport archive et hex préservés.
+Zéro pageerror et aucune requête source externe.
+Le cap de 4 Mio est mesuré sur le JSON UTF-8 exact indenté + newline,
+test à la limite exacte et un octet sous.
