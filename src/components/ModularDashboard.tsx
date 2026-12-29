@@ -138,7 +138,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             Fondations & Rack Logiciel
           </h2>
           <p className="text-[11px] text-zinc-400 mt-1 line-clamp-1">
-            13 FW Officiels (Non-Field), Suite Python & CLI
+            Éditeur réel local, catalogue démo & CLI
           </p>
         </button>
 

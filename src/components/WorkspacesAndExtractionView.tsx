@@ -90,7 +90,9 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
 
         // Create a downloadable metadata manifest of the 13 firmwares
         const manifest = {
-          archiveName: 'TE_OP1_Original_Complete_Firmware_Library_v061_to_v246.zip',
+          kind: 'catalogue-demo',
+          containsFirmware: false,
+          hashesVerified: false,
           timestamp: new Date().toISOString(),
           totalFirmwares: OFFICIAL_FIRMWARES.length,
           targetCpu: 'Analog Devices ADSP-BF524 Blackfin DSP',
@@ -151,7 +153,7 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
   const handleCopyAndUnpack = () => {
     setIsUnpacking(true);
     setUnpackLogs([
-      `[op1repacker] Début de copie du firmware source vers ${activeWs.path}...`,
+      `[DÉMO — non exécuté] Exemple de copie vers ${activeWs.path}...`,
       `[LZMA] Décompression du flux Blackfin ADSP-BF524...`,
       `[Tree] Création des répertoires /synth, /drum, /gfx, /system, /dsp_custom`,
       `[SQLite] Extraction et indexation de OP1_factory.db`,
@@ -162,8 +164,8 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
     setTimeout(() => {
       setUnpackLogs(prev => [
         ...prev,
-        `[SUCCESS] 14 fichiers dépaquetés avec succès (15.8 MB).`,
-        `[Audit] Checksum CRC32 ${audit.crc32Computed} vérifié sans erreur.`
+        `[DÉMO] Exemple d'extraction : aucun fichier créé.`,
+        `[DÉMO] CRC32 non vérifié : aucun octet lu.`
       ]);
       setIsUnpacking(false);
       audioEngine.playChime('boot');
@@ -181,11 +183,11 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
               Coffre-Fort des 13 Firmwares Officiels & Espaces de Travail
             </h2>
             <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 text-[10px] font-mono font-bold">
-              13/13 Archivés
+              Catalogue de démonstration
             </span>
           </div>
           <p className="text-xs text-neutral-400 font-mono">
-            Tous les firmwares de l'OP-1 Original (v061 à v246) sont conservés précieusement, prêts à être copiés dans vos dossiers de travail pour dépaquetage et modification.
+            Fiches, arbres et journaux fictifs : aucun firmware téléchargé ou dépaqueté. Utiliser tools/op1lab.py sur ordinateur pour l'extraction réelle.
           </p>
         </div>
 
@@ -194,10 +196,10 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
             onClick={handleDownloadAllFirmwares}
             disabled={isDownloadingAll}
             className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:scale-95 text-white text-xs font-mono font-bold flex items-center gap-2 transition cursor-pointer shadow-md shadow-cyan-900/30 disabled:opacity-50"
-            title="Télécharger l'intégralité des 13 firmwares en une seule archive"
+            title="Exporter uniquement le manifeste de démonstration JSON"
           >
             <Download className="w-4 h-4" />
-            {isDownloadingAll ? `Archivage (${downloadProgress}%)...` : `Télécharger Tout le Pack (13 .op1)`}
+            {isDownloadingAll ? `Archivage (${downloadProgress}%)...` : `Exporter manifeste démo (.json)`}
           </button>
 
           <button
@@ -419,7 +421,7 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
 
               <div className="flex items-center justify-between text-xs font-mono text-neutral-500 pt-2 border-t border-neutral-800">
                 <span>Cible Matérielle : <strong>ADSP-BF524 (Blackfin)</strong></span>
-                <span className="text-emerald-400">✓ Encodage UTF-8 / Sans Risque Flash</span>
+                <span className="text-emerald-400">AUCUN test de sécurité matérielle</span>
               </div>
             </div>
           </div>
@@ -450,10 +452,10 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
             </div>
 
             <div className="p-4 rounded-xl bg-neutral-900 border border-neutral-800 space-y-1">
-              <span className="text-xs font-mono text-neutral-400">Statut Anti-Brick</span>
+              <span className="text-xs font-mono text-neutral-400">Sécurité matérielle</span>
               <div className="text-2xl font-bold font-mono text-emerald-400 flex items-center gap-1.5">
                 <ShieldCheck className="w-6 h-6 text-emerald-400" />
-                <span>100% SÉCURISÉ</span>
+                <span>NON VALIDÉ</span>
               </div>
               <span className="text-[11px] font-mono text-neutral-500">CRC32 : {audit.crc32Computed}</span>
             </div>
@@ -465,10 +467,10 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
               <div>
                 <h3 className="text-base font-bold text-neutral-100 font-mono flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                  Rapport de Synthèse & Validation Complète du Code
+                  Rapport de démonstration (non mesuré)
                 </h3>
                 <p className="text-xs text-neutral-400 font-mono">
-                  Chaque point de contrôle a été vérifié pour garantir zéro risque de brique matérielle sur votre OP-1.
+                  Ces contrôles sont fictifs et ne permettent aucun jugement sur un firmware réel.
                 </p>
               </div>
 
@@ -513,12 +515,12 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
                 Bibliothèque Complète des 13 Firmwares Officiels OP-1 Original
               </h3>
               <p className="text-xs text-neutral-400 font-mono">
-                Conservez chaque version officielle en lieu sûr et dépaquetez-les dans un nouveau dossier de travail en 1 clic.
+                Catalogue de démonstration : les dossiers de travail ne contiennent pas de firmware réel.
               </p>
             </div>
 
             <span className="px-3 py-1 rounded-lg bg-neutral-950 border border-neutral-800 text-xs font-mono text-cyan-400 font-bold">
-              13 Versions Prêtes • 100% Sans Risque
+              13 fiches • Aucun binaire
             </span>
           </div>
 
@@ -556,12 +558,12 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
                 <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between gap-2">
                   <button
                     onClick={() => {
-                      const payload = `TEENAGE ENGINEERING OP-1 FIRMWARE BINARY\nVersion: ${fw.version}\nFile: ${fw.fileName}\nCRC32: 0x${fw.crc32}\nSHA-256: ${fw.sha256}`;
-                      const blob = new Blob([payload], { type: 'application/octet-stream' });
+                      const payload = `FICHE DE DÉMONSTRATION — PAS UN FIRMWARE\nVersion: ${fw.version}\nFile: ${fw.fileName}\nCRC32: 0x${fw.crc32}\nSHA-256: ${fw.sha256}`;
+                      const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
                       const url = URL.createObjectURL(blob);
                       const a = document.createElement('a');
                       a.href = url;
-                      a.download = fw.fileName;
+                      a.download = `${fw.fileName}.catalogue-demo.txt`;
                       a.click();
                       URL.revokeObjectURL(url);
                       audioEngine.playChime('save');
@@ -569,7 +571,7 @@ export const WorkspacesAndExtractionView: React.FC<WorkspacesAndExtractionViewPr
                     className="flex-1 py-1.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-cyan-400" />
-                    <span>Télécharger</span>
+                    <span>Fiche .txt</span>
                   </button>
 
                   <button

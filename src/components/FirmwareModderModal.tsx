@@ -74,7 +74,7 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
   const handleFlashFirmware = () => {
     setIsFlashing(true);
     setFlashProgress(0);
-    setFlashLogs(['[AZ-REPACKER] Decompressing LZMA archive...', '[AZ-REPACKER] Parsing TE OP-1 firmware container...']);
+    setFlashLogs(['[DEMO] Aucun fichier firmware lu ou décompressé.', '[DEMO] Préparation des paramètres visuels du simulateur uniquement.']);
 
     let step = 0;
     const interval = setInterval(() => {
@@ -89,7 +89,7 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
         setFlashLogs(prev => [...prev, `[REPACK] Rebuilding TAR archive and running LZMA compression...`]);
       } else if (step >= 100) {
         clearInterval(interval);
-        setFlashLogs(prev => [...prev, `[SUCCESS] Firmware verification passed! CRC32: 0x8FA43BD1`, `[BOOT] Flashing device EEPROM and rebooting OP-1...`]);
+        setFlashLogs(prev => [...prev, `[DEMO] Aucun CRC ni signature validé.`, `[DEMO] Redémarrage de la fixture du simulateur, aucune écriture matérielle.`]);
         
         setTimeout(() => {
           setIsFlashing(false);
@@ -113,7 +113,7 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
 
   const handleDownloadFirmware = () => {
     const fwData = {
-      name: "Az-OP-1 Custom Modded Firmware",
+      name: "Az-OP-1 — configuration de démonstration",
       repo: "propann/Az-OP-1-firmware-",
       baseVersion: modState.baseVersion,
       mods: {
@@ -126,14 +126,15 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
         customBootScreenText: modState.customBootScreenText
       },
       exportedAt: new Date().toISOString(),
-      format: "OP-1 LZMA Container (.op1)"
+      format: "JSON de configuration du simulateur (non firmware)",
+      containsFirmware: false
     };
 
     const blob = new Blob([JSON.stringify(fwData, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `op1_custom_mod_v${modState.baseVersion}.op1`;
+    a.download = `op1_demo_config_v${modState.baseVersion}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -172,13 +173,13 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
             </div>
             <div>
               <h2 className="text-base font-bold text-white flex items-center gap-2">
-                Az-OP-1 Firmware Modder & Patcher
+                Configuration du simulateur (démo)
                 <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 font-mono">
                   v{modState.baseVersion} MOD
                 </span>
               </h2>
               <p className="text-xs text-neutral-400">
-                Teenage Engineering OP-1 Custom Firmware Engine & Asset Repacker
+                Démonstration visuelle : aucun firmware réel modifié ou flashé.
               </p>
             </div>
           </div>
@@ -234,7 +235,7 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
             }`}
           >
             <Flame className="w-3.5 h-3.5" />
-            Flash & Repack
+            Simulation & export JSON
           </button>
         </div>
 
@@ -438,7 +439,7 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
               {isFlashing ? (
                 <div className="p-4 rounded-lg bg-neutral-950 border border-neutral-800 space-y-3">
                   <div className="flex items-center justify-between text-xs font-mono">
-                    <span className="text-orange-400 font-bold">REPACKING & FLASHING FIRMWARE...</span>
+                    <span className="text-orange-400 font-bold">SIMULATION — AUCUN FLASH</span>
                     <span className="text-neutral-400">{flashProgress}%</span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-neutral-800 overflow-hidden">
@@ -459,9 +460,9 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
                     <Flame className="w-6 h-6" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-white">Live Flash to OP-1 Web Engine</h3>
+                    <h3 className="text-sm font-bold text-white">Rejouer les paramètres du simulateur</h3>
                     <p className="text-xs text-neutral-400 mt-1 max-w-md mx-auto">
-                      Packages your selected mods (Iter Synth, Filter FX, {modState.cwoGraphic} CWO mascot, {modState.oledTheme} theme) directly into the active audio processor.
+                      Applique les paramètres de démonstration au simulateur web : {modState.cwoGraphic}, {modState.oledTheme}. Aucun conteneur .op1 créé.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center justify-center gap-3">
@@ -470,14 +471,14 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
                       className="px-5 py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 active:bg-orange-700 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-orange-600/20 transition"
                     >
                       <Sparkles className="w-4 h-4" />
-                      Flash & Reboot Device
+                      Redémarrer la démonstration
                     </button>
                     <button
                       onClick={handleDownloadFirmware}
                       className="px-4 py-2.5 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-200 border border-neutral-700 text-xs font-semibold flex items-center gap-2 transition"
                     >
                       <Download className="w-4 h-4" />
-                      Export .op1 Archive
+                      Exporter configuration .json
                     </button>
                   </div>
                 </div>
@@ -493,7 +494,7 @@ export const FirmwareModderModal: React.FC<FirmwareModderModalProps> = ({
             className="flex items-center gap-1.5 text-xs text-neutral-400 hover:text-neutral-200 transition"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            Reset to Factory Firmware 243
+            Réinitialiser la configuration démo
           </button>
           <div className="flex items-center gap-2">
             <button

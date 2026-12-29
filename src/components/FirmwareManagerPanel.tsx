@@ -30,6 +30,7 @@ import { OfficialFirmwareInfo, FirmwareModState, PythonDevToolDef } from '../typ
 import { OFFICIAL_FIRMWARES, PYTHON_DEV_STACK_TOOLS } from '../data/firmwareData';
 import { audioEngine } from '../audio/engine';
 import { WorkspacesAndExtractionView } from './WorkspacesAndExtractionView';
+import { BinaryStudyPanel } from './BinaryStudyPanel';
 
 interface FirmwareManagerPanelProps {
   modState: FirmwareModState;
@@ -48,7 +49,7 @@ interface BackupItem {
   sha256: string;
 }
 
-type SubView = 'workspaces' | 'archive' | 'python-rack' | 'diff-comparator';
+type SubView = 'binary-study' | 'workspaces' | 'archive' | 'python-rack' | 'diff-comparator';
 
 export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
   modState,
@@ -57,7 +58,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
   onOpenPipeline,
   onOpenEmulator
 }) => {
-  const [subView, setSubView] = useState<SubView>('workspaces');
+  const [subView, setSubView] = useState<SubView>('binary-study');
   const [selectedFirmwareId, setSelectedFirmwareId] = useState<string>(OFFICIAL_FIRMWARES[0].id);
   const [diffTargetId, setDiffTargetId] = useState<string>(OFFICIAL_FIRMWARES[2].id); // v243
   const [filterCategory, setFilterCategory] = useState<'ALL' | 'STOCK' | 'MOD' | 'LEGACY'>('ALL');
@@ -188,12 +189,12 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
   };
 
   const handleDownloadFw = (fw: OfficialFirmwareInfo) => {
-    const payload = `TEENAGE ENGINEERING OP-1 FIRMWARE BINARY\nVersion: ${fw.version}\nFile: ${fw.fileName}\nTarget: ADSP-BF524 (Blackfin)\nBootloader: ${fw.bootloaderVer}\nCRC32: 0x${fw.crc32}\nSHA-256: ${fw.sha256}`;
-    const blob = new Blob([payload], { type: 'application/octet-stream' });
+    const payload = `FICHE DE DÉMONSTRATION — PAS UN FIRMWARE\nVersion: ${fw.version}\nFile: ${fw.fileName}\nTarget: ADSP-BF524 (Blackfin)\nBootloader: ${fw.bootloaderVer}\nCRC32: 0x${fw.crc32}\nSHA-256: ${fw.sha256}`;
+    const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = fw.fileName;
+    a.download = `${fw.fileName}.catalogue-demo.txt`;
     a.click();
     URL.revokeObjectURL(url);
     audioEngine.playChime('save');
@@ -205,61 +206,13 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
     audioEngine.playChime('save');
 
     const lines: string[] = [
+      '[DÉMO — aucune commande Python exécutée]',
       `$ ${cmd}`,
-      `[python3.11] Loading runtime environment...`
+      'Exemple seulement. Exécuter tools/op1lab.py sur une copie locale pour une analyse réelle.'
     ];
 
     setTimeout(() => {
-      if (cmd.includes('pip3 install')) {
-        lines.push('Collecting op1repacker (>=2.4.0)');
-        lines.push('  Downloading op1repacker-2.4.1-py3-none-any.whl (42 kB)');
-        lines.push('Installing collected packages: op1repacker, lzma, capstone');
-        lines.push('Successfully installed op1repacker-2.4.1 opie-1.2.0 op1svg-1.0.4');
-      } else if (cmd.includes('unpack')) {
-        lines.push(`Reading container: ${currentFw.fileName}`);
-        lines.push('Decompressing LZMA stream (Dict: 64MB, Level: 9)...');
-        lines.push('Extracting files to directory ./op1_unpacked_root:');
-        lines.push('  -> /synth (14 presets, 8 engine definitions)');
-        lines.push('  -> /drum (dink_electro.aif, analog_808.aif)');
-        lines.push('  -> /gfx (cwo_cow_vector.svg, boot_logo.svg)');
-        lines.push('  -> /system (OP1_factory.db, firmware.ldr)');
-        lines.push('Extraction complete. 15.5 MB unpacked.');
-      } else if (cmd.includes('modify')) {
-        lines.push(`Applying modifications to ./op1_unpacked_root:`);
-        lines.push('  [MOD] Unlocking hidden ITER Cellular FM synth engine in OP1_factory.db');
-        lines.push('  [MOD] Activating Nitro/Filter subtle-FX processing table');
-        lines.push('  [MOD] Hooking 8 new Blackfin DSP engine entry points into L1 SRAM');
-        lines.push('Patches applied successfully. Zero collision detected.');
-      } else if (cmd.includes('repack')) {
-        lines.push('Compressing ./op1_unpacked_root with LZMA Level 9...');
-        lines.push('Recalculating CRC32 header: 0xA4F2C991');
-        lines.push('Generated package: op1_246_modded.op1 (14.82 MB)');
-        lines.push('[SUCCESS] Firmware repacked and validated anti-brick ready.');
-      } else if (cmd.includes('opie')) {
-        lines.push('[opie] Scanning sample buffer: 44.1kHz 16-bit Mono');
-        lines.push('Transient detection: 24 slices identified.');
-        lines.push('Injecting OP-1 metadata header chunk into .aif container.');
-        lines.push('Drum kit patch generated: kit_24_slices.aif');
-      } else if (cmd.includes('op1svg')) {
-        lines.push('[op1svg] Parsing SVG paths for OLED 320x160 viewport...');
-        lines.push('Stripping unsupported CSS styling & bezier smoothing...');
-        lines.push('Path count: 4 | Vertices: 64 | Clamped to 320x160.');
-        lines.push('Asset normalized: compliant with TE OLED graphics processor.');
-      } else if (cmd.includes('decrypt')) {
-        lines.push('[op1-decryptor] Loading AES-256 OTP Key (0x9C2B88FF...)');
-        lines.push('Decrypting section OP1_vdk.ldr.enc...');
-        lines.push('Validating Blackfin ADSP-BF524 binary header: 0xAD50BF53');
-        lines.push('Decryption SUCCESS: Output saved to OP1_vdk.ldr.dec');
-      } else if (cmd.includes('parse_bfin_ldr')) {
-        lines.push('[parse_bfin_ldr.py] Reading Blackfin LDR stream...');
-        lines.push('  Block 0: Addr 0xFFA00000 | Count 4096 bytes | L1 Instruction SRAM');
-        lines.push('  Block 1: Addr 0xFF800000 | Count 16384 bytes | L1 Data Bank A');
-        lines.push('  Block 2: Addr 0x00000000 | Count 14500000 bytes | SDRAM 64MB');
-        lines.push('Disassembly hook table verified.');
-      } else {
-        lines.push(`Executed: ${cmd}`);
-        lines.push('Command completed with return code 0.');
-      }
+      lines.push('Aucun fichier créé, aucune extraction ni validation effectuée.');
 
       setTerminalOutput(lines);
       setIsExecutingCommand(false);
@@ -280,17 +233,17 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
               </span>
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-medium bg-emerald-950/80 text-emerald-400 border border-emerald-800/60">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                13 Firmwares Officiels OP-1 Original
+                Catalogue de démonstration OP-1 Original
               </span>
               <span className="text-xs text-zinc-400 font-mono hidden sm:inline">
                 Target: ADSP-BF524 (Non-Field)
               </span>
             </div>
             <h1 className="text-2xl font-bold text-zinc-100 tracking-tight font-mono">
-              Le "Rack" Logiciel & Bibliothèque Complète des Firmwares
+              Atelier local & catalogue de démonstration
             </h1>
             <p className="text-sm text-zinc-400 max-w-3xl">
-              Votre colonne vertébrale de développement : explorez l'archive exhaustive des firmwares officiels sortis pour l'OP-1 Original (de la v061 de 2011 à la v246 Mod Lab), maîtrisez la suite d'outils Python (<code className="text-cyan-300 font-mono">op1repacker</code>, <code className="text-cyan-300 font-mono">opie</code>, <code className="text-cyan-300 font-mono">op1svg</code>, <code className="text-cyan-300 font-mono">op1-decryptor</code>) et sécurisez vos builds avec les sauvegardes snapshot.
+              L’éditeur hexadécimal ouvre de vrais octets locaux. Les autres vues (catalogue, dossiers, terminal, snapshots et comparateur) sont des démonstrations, pas des archives ni des validations. Le laboratoire Python réel est disponible séparément : <code className="text-cyan-300 font-mono">tools/op1lab.py</code>.
             </p>
           </div>
 
@@ -302,7 +255,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
               className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-600 text-zinc-200 border border-zinc-700 rounded-lg text-xs font-medium font-mono flex items-center gap-2 transition-all shadow-sm cursor-pointer disabled:opacity-50"
             >
               <Archive className={`w-4 h-4 text-cyan-400 ${isCreatingBackup ? 'animate-spin' : ''}`} />
-              {isCreatingBackup ? 'Sauvegarde en cours...' : 'Créer Sauvegarde (.op1.bak)'}
+              {isCreatingBackup ? 'Simulation en cours...' : 'Créer une fiche snapshot (démo)'}
             </button>
             <button
               id="btn-goto-workshop"
@@ -320,6 +273,13 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 p-2 bg-zinc-900/90 rounded-xl border border-zinc-800">
         <div className="flex items-center gap-2 flex-wrap">
           <button
+            onClick={() => setSubView('binary-study')}
+            className={`px-4 py-2 rounded-lg text-xs font-mono font-bold flex items-center gap-2 transition cursor-pointer ${subView === 'binary-study' ? 'bg-cyan-600 text-white' : 'bg-zinc-950 text-zinc-400 hover:text-zinc-200 border border-zinc-800'}`}
+          >
+            <Binary className="w-4 h-4" />
+            Éditeur hexadécimal (local)
+          </button>
+          <button
             onClick={() => setSubView('workspaces')}
             className={`px-4 py-2 rounded-lg text-xs font-mono font-bold flex items-center gap-2 transition cursor-pointer ${
               subView === 'workspaces'
@@ -328,7 +288,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
             }`}
           >
             <FolderOpen className="w-4 h-4 text-orange-400" />
-            Dossiers de Travail & Extraction LZMA
+            Dossiers & extraction (démo)
           </button>
 
           <button
@@ -340,7 +300,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
             }`}
           >
             <HardDrive className="w-4 h-4" />
-            Archive Officielle ({OFFICIAL_FIRMWARES.length} Firmwares)
+            Catalogue ({OFFICIAL_FIRMWARES.length} fiches, démo)
           </button>
 
           <button
@@ -352,7 +312,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
             }`}
           >
             <Terminal className="w-4 h-4 text-emerald-400" />
-            Rack Logiciel Python (op1repacker)
+            Rack Python (démo)
           </button>
 
           <button
@@ -364,7 +324,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
             }`}
           >
             <ArrowLeftRight className="w-4 h-4 text-amber-400" />
-            Comparateur Diff
+            Comparateur Diff (démo)
           </button>
         </div>
 
@@ -373,6 +333,8 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
         </span>
       </div>
 
+      {/* Keep the in-memory study alive across this panel’s subviews. */}
+      <div hidden={subView !== 'binary-study'}><BinaryStudyPanel /></div>
       {/* VIEW 0: WORKSPACES & BATCH ARCHIVE UNPACKER */}
       {subView === 'workspaces' && (
         <WorkspacesAndExtractionView
@@ -406,10 +368,10 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
                 </div>
                 <div>
                   <h3 className="text-xs font-semibold text-zinc-200">
-                    {customFileLoaded ? `Fichier chargé : ${customFileLoaded}` : 'Charger un firmware .op1 / .lzma'}
+                    {customFileLoaded ? `Nom sélectionné (démo) : ${customFileLoaded}` : 'Sélection de nom (démo)'}
                   </h3>
                   <p className="text-[11px] text-zinc-400 mt-0.5">
-                    Glissez-déposez une archive .op1 originale ici
+                    Pas de lecture des octets ici : utiliser l’éditeur local.
                   </p>
                 </div>
                 <label 
@@ -535,17 +497,17 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
                       onOpenEmulator?.();
                     }}
                     className="px-3.5 py-1.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition cursor-pointer shadow-md shadow-orange-900/30"
-                    title="Exécuter et émuler ce firmware sur l'écran matériel OP-1"
+                    title="Ouvrir la démonstration du moteur expérimental, sans ce firmware"
                   >
                     <Play className="w-3.5 h-3.5" />
-                    Tester dans l'Émulateur
+                    Ouvrir le labo expérimental
                   </button>
                   <button
                     onClick={() => handleDownloadFw(currentFw)}
                     className="px-3.5 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-cyan-400 border border-zinc-700 rounded-lg text-xs font-mono font-bold flex items-center gap-1.5 transition cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    Télécharger .op1
+                    Exporter fiche .txt
                   </button>
                   <button
                     onClick={onOpenWorkshop}
@@ -584,7 +546,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
               {/* Checksums Cryptographiques */}
               <div className="space-y-2">
                 <span className="text-xs font-mono font-medium text-zinc-400 block">
-                  Empreintes Cryptographiques (Vérification d'Intégrité Anti-Brick)
+                  Empreintes du catalogue (exemples non vérifiés)
                 </span>
                 <div className="p-3 bg-zinc-950/90 rounded-lg border border-zinc-800 font-mono text-xs space-y-2">
                   <div className="flex items-center justify-between">
@@ -646,7 +608,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
               <div className="flex items-center justify-between">
                 <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400 font-mono flex items-center gap-2">
                   <Archive className="w-4 h-4 text-cyan-400" />
-                  Sauvegardes de Sécurité Snapshot (.op1.bak)
+                  Fiches snapshots (démo : aucun binaire sauvegardé)
                 </h4>
                 <span className="text-[11px] text-zinc-400 font-mono">{backups.length} snapshots</span>
               </div>
@@ -753,7 +715,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
                     <span className="w-3 h-3 rounded-full bg-emerald-500/80 inline-block" />
                   </div>
                   <span className="text-xs font-bold font-mono text-zinc-300 ml-2">
-                    Python Dev Rack Shell — {activeTool.command}
+                    Python Dev Rack — démonstration ({activeTool.command})
                   </span>
                 </div>
 
@@ -817,7 +779,7 @@ export const FirmwareManagerPanel: React.FC<FirmwareManagerPanelProps> = ({
 
                 {isExecutingCommand && (
                   <div className="text-cyan-400 flex items-center gap-2 animate-pulse">
-                    <RefreshCw className="w-3 h-3 animate-spin" /> Exécution de la commande...
+                    <RefreshCw className="w-3 h-3 animate-spin" /> Simulation de la commande...
                   </div>
                 )}
               </div>

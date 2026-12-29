@@ -101,12 +101,12 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
     },
     {
       id: 'tc-3',
-      name: 'CRC32 Checksum & Anti-Brick Protection Validation',
+      name: 'Exemple de contrôle CRC32 (non exécuté)',
       category: 'CRC',
       description: 'Valide le hash d\'en-tête contre la table de bootloader officielle TE v1.02.4.',
       status: 'PASSED',
       durationMs: 18,
-      detail: 'Checksum 0xA4F2C991 matched. Anti-brick signature verified.'
+      detail: 'Aucun CRC ni signature réellement vérifié.'
     },
     {
       id: 'tc-4',
@@ -189,7 +189,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
         id: `log-${Date.now()}-${Math.random()}`,
         timestamp: time,
         level,
-        message
+        message: '[DÉMO — non exécuté] ' + message
       }
     ]);
   };
@@ -209,8 +209,8 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
       { pct: 60, msg: 'Hooking des 8 moteurs DSP Blackfin dans le binaire LDR et L1 SRAM...', level: 'PATCH' as const },
       { pct: 75, msg: 'Mise à jour du fichier OP1_factory.db et réindexation SQLite...', level: 'INFO' as const },
       { pct: 88, msg: 'Compression LZMA (Dictionnaire: 64MB, Niveau 9 Multi-Thread)...', level: 'HASH' as const },
-      { pct: 96, msg: 'Calcul du checksum d\'intégrité CRC32 et signature anti-brick TE-Boot...', level: 'HASH' as const },
-      { pct: 100, msg: 'SUCCÈS : Firmware customisé reconditionné avec succès ! Fichier prêt.', level: 'SUCCESS' as const }
+      { pct: 96, msg: 'Étape illustrative de calcul CRC32 (non exécutée).', level: 'HASH' as const },
+      { pct: 100, msg: 'Fin de la démonstration : aucun firmware produit.', level: 'SUCCESS' as const }
     ];
 
     let currentIdx = 0;
@@ -246,7 +246,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
       if (idx < testCases.length) {
         const tId = testCases[idx].id;
         setTestCases(prev => prev.map(t => t.id === tId ? { ...t, status: 'PASSED' } : t));
-        addLog('SUCCESS', `[TEST PASS] ${testCases[idx].name} -> ${testCases[idx].detail}`);
+        addLog('SUCCESS', `[EXEMPLE NON EXÉCUTÉ] ${testCases[idx].name} -> ${testCases[idx].detail}`);
         idx++;
       } else {
         clearInterval(interval);
@@ -269,7 +269,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
     setFlashSuccess(false);
     audioEngine.playChime('save');
 
-    addLog('INFO', 'Connexion au périphérique USB Teenage Engineering OP-1 (TE-Boot Mode)...');
+    addLog('INFO', 'Simulation de la connexion USB (aucun appareil contacté).');
 
     const interval = setInterval(() => {
       setFlashProgress(prev => {
@@ -278,7 +278,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
           setIsFlashing(false);
           setFlashSuccess(true);
           setModState(m => ({ ...m, flashCount: m.flashCount + 1 }));
-          addLog('SUCCESS', 'Firmware écrit dans la mémoire Flash NOR. L\'OP-1 redémarre avec le firmware customisé !');
+          addLog('SUCCESS', 'Simulation terminée : aucune écriture matérielle, aucun firmware installé.');
           audioEngine.playChime('boot');
           return 100;
         }
@@ -288,12 +288,12 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
   };
 
   const handleDownloadFirmware = () => {
-    const payload = `TEENAGE ENGINEERING OP-1 CUSTOM FIRMWARE\nBuilt by Engineering Studio\nBase Version: ${modState.baseVersion}\nTarget: ADSP-BF524\nCRC32: 0xA4F2C991\nITER Synth: ${modState.unlockIterSynth ? 'Active' : 'Disabled'}\nFilter FX: ${modState.unlockFilterEffect ? 'Active' : 'Disabled'}`;
-    const blob = new Blob([payload], { type: 'application/octet-stream' });
+    const payload = `FICHE DE DÉMONSTRATION — PAS UN FIRMWARE\nBuilt by Engineering Studio\nBase Version: ${modState.baseVersion}\nTarget: ADSP-BF524\nCRC32: 0xA4F2C991\nITER Synth: ${modState.unlockIterSynth ? 'Active' : 'Disabled'}\nFilter FX: ${modState.unlockFilterEffect ? 'Active' : 'Disabled'}`;
+    const blob = new Blob([payload], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${modState.firmwareVersion.toLowerCase().replace(/\s+/g, '_')}_custom.op1`;
+    a.download = `${modState.firmwareVersion.toLowerCase().replace(/\s+/g, '_')}_pipeline-demo.txt`;
     a.click();
     URL.revokeObjectURL(url);
     audioEngine.playChime('save');
@@ -331,7 +331,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
               Laboratoire BF524 · analyse et instrumentation
             </h2>
             <p className="text-xs text-zinc-400 font-mono max-w-3xl">
-              Analysez les firmwares dans <code className="text-cyan-300 font-mono">bf524-lab</code> et observez le cœur expérimental. Le démarrage fiable d'un firmware réel dépend du moteur QEMU natif et des périphériques BF524 encore à implémenter.
+              Les panneaux de reconditionnement, résultats de tests et USB sont des démonstrations, aucun firmware n'est construit ni flashé. Analysez les firmwares dans <code className="text-cyan-300 font-mono">bf524-lab</code> et observez le cœur expérimental. Le démarrage fiable d'un firmware réel dépend du moteur QEMU natif et des périphériques BF524 encore à implémenter.
             </p>
           </div>
 
@@ -342,7 +342,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
               className="px-4 py-2.5 bg-cyan-600 hover:bg-cyan-500 active:bg-cyan-700 text-white rounded-lg text-xs font-semibold font-mono flex items-center gap-2 transition-all shadow-md shadow-cyan-900/30 cursor-pointer disabled:opacity-50"
             >
               <Package className={`w-4 h-4 ${isBuilding ? 'animate-spin' : ''}`} />
-              {isBuilding ? 'Reconditionnement...' : 'Reconditionner le Firmware (.op1)'}
+              {isBuilding ? 'Simulation...' : 'Simuler le parcours de reconditionnement'}
             </button>
 
             <button
@@ -350,7 +350,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
               className="px-4 py-2.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-zinc-700 rounded-lg text-xs font-medium font-mono flex items-center gap-2 transition-all cursor-pointer"
             >
               <Download className="w-4 h-4 text-cyan-400" />
-              Télécharger .op1
+              Exporter fiche démo .txt
             </button>
           </div>
         </div>
@@ -396,7 +396,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
             }`}
           >
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            Banc de Tests Anti-Brick ({testCases.length})
+            Tests (démo, {testCases.length} exemples)
           </button>
 
           <button
@@ -420,7 +420,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
             }`}
           >
             <Usb className="w-4 h-4 text-emerald-400" />
-            Flasheur USB TE-Boot
+            USB (simulation)
           </button>
         </div>
 
@@ -630,10 +630,10 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
             <div>
               <h3 className="text-lg font-bold text-zinc-100 font-mono flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-emerald-400" />
-                Banc de Tests & Validation Anti-Brick Automatisée
+                Banc de tests fictifs (démo)
               </h3>
               <p className="text-xs text-zinc-400 font-mono">
-                Analyse locale uniquement : aucun résultat de ce panneau n'autorise un flash matériel.
+                Aucun test réel exécuté ici. Utiliser make test pour les tests du dépôt ; aucun résultat n’autorise un flash matériel.
               </p>
             </div>
 
@@ -643,7 +643,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
               className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-lg text-xs font-mono font-bold flex items-center gap-2 cursor-pointer shadow-md shadow-emerald-950/40 disabled:opacity-50"
             >
               <Play className={`w-4 h-4 ${isRunningAllTests ? 'animate-spin' : ''}`} />
-              {isRunningAllTests ? 'Tests en cours...' : 'Lancer Tous les Tests (5/5)'}
+              {isRunningAllTests ? 'Simulation en cours...' : 'Rejouer les 5 exemples de test'}
             </button>
           </div>
 
@@ -666,7 +666,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
                     {tc.description}
                   </p>
                   <p className="text-[11px] text-emerald-400/90 pt-1">
-                    ✓ {tc.detail}
+                    Exemple non mesuré : {tc.detail}
                   </p>
                 </div>
 
@@ -680,7 +680,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
                     'bg-zinc-800 text-zinc-400'
                   }`}>
                     {tc.status === 'PASSED' && <Check className="w-3.5 h-3.5" />}
-                    {tc.status}
+                    {tc.status === 'PASSED' ? 'SIMULÉ' : tc.status}
                   </span>
                 </div>
               </div>
@@ -749,37 +749,12 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
           <div className="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-lg space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-zinc-300 font-mono flex items-center gap-2">
               <Usb className="w-4 h-4 text-cyan-400" />
-              Procédure Matérielle TE-Boot Mode (OP-1 Original)
+              Frontière du laboratoire — aucun flash matériel
             </h3>
 
-            <div className="space-y-3 font-mono text-xs">
-              <div className="p-3.5 bg-zinc-950 rounded-lg border border-zinc-800 space-y-1">
-                <span className="text-cyan-400 font-bold block">1. Éteindre l'OP-1</span>
-                <p className="text-zinc-400 text-xs">
-                  Basculez l'interrupteur d'alimentation sur OFF et attendez l'extinction complète de l'OLED.
-                </p>
-              </div>
-
-              <div className="p-3.5 bg-zinc-950 rounded-lg border border-zinc-800 space-y-1">
-                <span className="text-cyan-400 font-bold block">2. Entrer en Mode TE-Boot</span>
-                <p className="text-zinc-400 text-xs">
-                  Maintenez la touche <span className="text-zinc-200 font-bold">[COM]</span> enfoncée et allumez l'OP-1. L'écran affiche l'invite du bootloader TE.
-                </p>
-              </div>
-
-              <div className="p-3.5 bg-zinc-950 rounded-lg border border-zinc-800 space-y-1">
-                <span className="text-cyan-400 font-bold block">3. Brancher le Câble USB</span>
-                <p className="text-zinc-400 text-xs">
-                  Appuyez sur la touche <span className="text-zinc-200 font-bold">[7]</span> pour monter le disque amovible USB "OP-1" sur votre ordinateur.
-                </p>
-              </div>
-
-              <div className="p-3.5 bg-zinc-950 rounded-lg border border-zinc-800 space-y-1">
-                <span className="text-cyan-400 font-bold block">4. Glisser le fichier .op1 et Flasher</span>
-                <p className="text-zinc-400 text-xs">
-                  Copiez le fichier à la racine du volume OP-1, éjectez proprement le disque, puis appuyez sur <span className="text-zinc-200 font-bold">[COM]</span> pour déclencher le flashage.
-                </p>
-              </div>
+            <div className="space-y-2 font-mono text-xs text-zinc-300">
+              <p>Cette vue n'accède à aucun périphérique USB. Le flash matériel est volontairement absent du laboratoire.</p>
+              <p className="text-amber-300">Ne jamais copier sur l'OP-1 une fiche de démonstration ni un binaire issu de l'éditeur hexadécimal.</p>
             </div>
           </div>
 
@@ -787,10 +762,10 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
           <div className="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-xl p-5 shadow-lg space-y-4">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-300 font-mono">
-                Flash Direct USB
+                Animation de simulation USB
               </h4>
               <span className="text-xs font-mono text-cyan-400">
-                Flashes effectués : {modState.flashCount}
+                Simulations effectuées : {modState.flashCount}
               </span>
             </div>
 
@@ -800,13 +775,13 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
               className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-lg text-xs font-mono font-bold flex items-center justify-center gap-2 transition-all shadow-md shadow-emerald-950/40 cursor-pointer disabled:opacity-50"
             >
               <Usb className={`w-4 h-4 ${isFlashing ? 'animate-spin' : ''}`} />
-              {isFlashing ? 'Écriture du firmware en cours...' : 'Flasher vers OP-1 (Simulation USB)'}
+              {isFlashing ? 'Animation en cours...' : 'Rejouer animation USB'}
             </button>
 
             {isFlashing && (
               <div className="space-y-1 font-mono text-xs">
                 <div className="flex items-center justify-between text-zinc-400 text-[11px]">
-                  <span>Écriture EEPROM Flash...</span>
+                  <span>Animation — aucune écriture...</span>
                   <span className="text-emerald-400 font-bold">{flashProgress}%</span>
                 </div>
                 <div className="w-full h-2 bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
@@ -821,7 +796,7 @@ export const ProductionPipelinePanel: React.FC<ProductionPipelinePanelProps> = (
             {flashSuccess && (
               <div className="p-3 bg-emerald-950/60 border border-emerald-800/80 rounded-lg text-emerald-300 text-xs font-mono flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>Firmware installé avec succès sur l'OP-1 ! Redémarrage du système prêt.</span>
+                <span>Animation terminée : aucun périphérique utilisé.</span>
               </div>
             )}
           </div>

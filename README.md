@@ -61,6 +61,10 @@ npm run dev
 
 Node.js 18 ou plus récent est requis.
 
+## Éditeur hexadécimal local
+
+Atelier & Mods → Fondations & Rack Logiciel → Éditeur hexadécimal (local). Inspection et modification bornées d'une copie binaire, diff, annulation et export expérimental `*.bin`. Voir [la procédure](docs/LOCAL_BINARY_EDITOR.md). Les vues de démonstration ne produisent aucun firmware.
+
 ## Laboratoire firmware
 
 La commande unifiée fonctionne avec Python 3.10+ sans paquet externe :

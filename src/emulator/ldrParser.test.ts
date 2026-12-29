@@ -47,8 +47,13 @@ describe('BF52x LDR analyser', () => {
 
     const bus = new MemoryBus();
     const loaded = LdrParser.loadIntoMemory(ldr, bus, 'diagnostic.ldr');
-    expect(loaded.loadedBytes).toBe(2);
-    expect(bus.read16(0x1000)).toBe(0);
+    // The synthetic diagnostic was expanded in ded2109d from one NOP to 14 bytes.
+    // Pin the independent expected payload, not a length read from the parser.
+    const expected = [0x00, 0x00, 0x00, 0xE1, 0x24, 0x00, 0x01, 0xE1,
+      0x43, 0x00, 0x08, 0x50, 0x00, 0x00];
+    expect(report.blocks[0].header.byteCount).toBe(expected.length);
+    expect(loaded.loadedBytes).toBe(expected.length);
+    expect(expected.map((_, i) => bus.read8(0x1000 + i))).toEqual(expected);
   });
 
   it('rejects a broken header checksum', () => {
