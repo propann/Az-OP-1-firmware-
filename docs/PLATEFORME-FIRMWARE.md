@@ -99,3 +99,7 @@ plugins, flash ou accès matériel. Le plan est exporté en JSON local.
 Tests synthétiques et catalogue réel : 23 TS + 10 Python et build verts ;
 FLUX exige HITS, PERFORM et CHOP AND PUNCH partagent deux claims ; limites,
 doublons et inconnus contrôlés. Recette navigateur Chromium VERT sur `4e7f0cb5` : entrée réelle Atelier & Mods, stable 95 / beta 121 / Oplug opt-in 159, PERFORM et CHOP AND PUNCH partagent deux claims, dépendance FLUX→HITS signalée puis résolue dans la sélection. Export JSON local des quatre modules, somme arena déclarée 250224 octets, changement de canal vide la sélection. Catalogue, rapport CLI et édition hex préservés ; aucune pageerror, aucune requête GitHub/Oplug. Aucune qualification matérielle.
+
+## Étape suivante : atelier de fabrication de modules
+
+Voir [les recettes de qualification des plugins et chaînes Blackfin](PLUGIN-TOOLCHAIN-RECETTES-2026-12-29.md) : Arranger et Hollow Saint pour la voie Kennel, op1-sdk pour le parcours feature distinct. Les compilateurs et SDK ne sont pas encore installés ni qualifiés dans notre plateforme. Construire et tester un premier module audio original hors appareil avant toute qualification matérielle.
