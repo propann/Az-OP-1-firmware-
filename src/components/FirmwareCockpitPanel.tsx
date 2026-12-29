@@ -1,4 +1,6 @@
 import React, { useRef, useState } from 'react';
+import { ResourceInspectionPanel } from './ResourceInspectionPanel';
+import { classifyResource, type ResourceKind } from '../editor/resourceReport';
 import { PluginBuildPanel } from './PluginBuildPanel';
 import { PluginPreparationPanel } from './PluginPreparationPanel';
 import { CommunityPluginsPanel } from './CommunityPluginsPanel';
@@ -21,6 +23,8 @@ const demo = badge + ' border-amber-700 text-amber-300';
 const pageSize = 50;
 
 export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorkshop, onOpenCreation, onOpenEmulator, onOpenPipeline }) => {
+  const [showResource, setShowResource] = useState(false);
+  const [resourceFilter, setResourceFilter] = useState<ResourceKind | ''>('');
   const [showBuild, setShowBuild] = useState(false);
   const [showPlan, setShowPlan] = useState(false);
   const [showCatalogue, setShowCatalogue] = useState(false);
@@ -32,7 +36,7 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
 
   const importReport = async (file?: File) => {
     const current = ++serial.current;
-    setError(''); setReport(null); setPage(0); setFilter('');
+    setError(''); setReport(null); setPage(0); setFilter(''); setResourceFilter('');
     if (!file) return;
     try {
       if (file.size > MAX_REPORT_BYTES) throw new Error('Rapport supérieur à 8 Mio');
@@ -42,7 +46,7 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
       if (serial.current === current) setError(e instanceof Error ? e.message : 'Rapport illisible');
     }
   };
-  const filtered = (report?.members ?? []).filter(item => item.name.toLowerCase().includes(filter.toLowerCase()));
+  const filtered = (report?.members ?? []).filter(item => item.name.toLowerCase().includes(filter.toLowerCase()) && (!resourceFilter || classifyResource(item)===resourceFilter));
   const maxPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
 
   return <section aria-label="Cockpit firmware intégré" className="space-y-4 font-mono text-zinc-200">
@@ -68,8 +72,9 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
       </article>
       <article className={card}>
         <h3 className="font-bold">03 · Ressources</h3>
-        <span className={future}>SQLite · SVG · audio · à intégrer</span>
-        <p className="text-xs text-zinc-400">Exploration réelle et édition structurée à brancher sur le dossier extrait. L’atelier existant contient des démonstrations.</p>
+        <span className={future}>SQLite / SVG · CLI local</span>
+        <p className="text-xs text-zinc-400">Inspecter le schéma SQLite et les IDs SVG sans rendu ni lecture de lignes ; inventaire par extension. L’atelier existant contient des démonstrations.</p>
+        <button className={button} aria-controls="resource-inspect" aria-expanded={showResource} onClick={()=>setShowResource(v=>!v)}>{showResource ? 'Fermer ressources' : 'Inspecter les ressources'}</button>
         <button className={button} onClick={onOpenWorkshop}>Atelier existant (démo)</button>
       </article>
       <article className={card}>
@@ -97,6 +102,7 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
     <div id="community-catalogue" hidden={!showCatalogue}><CommunityPluginsPanel /></div>
     <div id="plugin-plan" hidden={!showPlan}><PluginPreparationPanel /></div>
     <div id="plugin-build" hidden={!showBuild}><PluginBuildPanel /></div>
+    <div id="resource-inspect" hidden={!showResource}><ResourceInspectionPanel /></div>
     <article id="archive-report" className={card}>
       <h3 className="text-base font-bold text-cyan-300">Inspection TAR-LZMA · rapport op1lab</h3>
       <p className="text-xs text-zinc-300">Depuis la racine du dépôt, sur une copie personnelle :</p>
@@ -118,11 +124,12 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
         <div className="break-all text-xs">SHA-256 : <span className="text-cyan-300">{report.sha256}</span></div>
         {report.errors.map((message, index) => <p key={index} className="text-xs text-red-300">{message}</p>)}
         <label className="block text-xs">Filtrer les chemins <input className="ml-2 bg-zinc-950 border border-zinc-700 rounded p-1" value={filter} onChange={e => { setFilter(e.target.value); setPage(0); }} /></label>
+        <label className="block text-xs">Type indicatif par extension <select aria-label="Filtre type ressource" className="ml-2 bg-zinc-950 border border-zinc-700 rounded p-1" value={resourceFilter} onChange={e=>{setResourceFilter(e.target.value as ResourceKind|'');setPage(0);}}><option value="">Tous</option><option value="svg">SVG</option><option value="sqlite">SQLite</option><option value="audio">Audio</option><option value="ldr">LDR</option><option value="other">Autres</option></select></label>
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-left">
-            <thead><tr className="text-zinc-400"><th>Chemin</th><th>Type</th><th>Octets</th><th>Mode source</th></tr></thead>
+            <thead><tr className="text-zinc-400"><th>Chemin</th><th>Type</th><th>Extension indicative</th><th>Octets</th><th>Mode source</th></tr></thead>
             <tbody>{filtered.slice(page * pageSize, (page + 1) * pageSize).map((member, index) =>
-              <tr className="border-t border-zinc-800" key={index}><td className="break-all py-1">{member.name}</td><td>{member.type}</td><td>{member.size}</td><td>{member.mode}</td></tr>)}</tbody>
+              <tr className="border-t border-zinc-800" key={index}><td className="break-all py-1">{member.name}</td><td>{member.type}</td><td>{classifyResource(member)}</td><td>{member.size}</td><td>{member.mode}</td></tr>)}</tbody>
           </table>
         </div>
         <div className="flex gap-2 items-center">

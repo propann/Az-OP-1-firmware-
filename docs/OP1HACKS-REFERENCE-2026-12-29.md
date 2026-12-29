@@ -44,3 +44,8 @@ Le SDK source stable vérifié au SHA publié contient `ext/kennel/docs/screen-a
 ## Suite
 
 Ce dossier complète [l'audit Hundekraft](HUNDEKRAFT-INTEGRATION-2026-12-29.md) et [l'atelier intégré](PLATEFORME-FIRMWARE.md) : le catalogue/planificateur et la fabrication de plugins n'éliminent pas l'intérêt d'un explorateur de contenu, d'un inspecteur SQLite et d'un éditeur SVG fiable. Ils doivent partager le même workspace et les rapports vérifiés d'op1lab. L'analyse historique ne change pas les tests existants ni le code de l'appareil.
+
+
+## Ressources étudiées localement
+
+La plateforme expose désormais [inspection locale des ressources](PLATEFORME-FIRMWARE.md#ressources--inspection-locale-structurée) : inventaire indicatif par chemin/extension, métadonnées SQLite (aucune ligne, aucun DDL/default, vues/virtual/shadow ignorés), diagnostics conservateurs SVG (UTF-8, IDs, fragments, éléments et paths non pris en charge). Aucun rendu de fichier non fiable ni garantie R246. Source SHA-256 et rapport JSON schema 1 importés localement. Les formats AIF, presets et LDR ne sont pas analysés par ce CLI ; ils restent des domaines séparés.

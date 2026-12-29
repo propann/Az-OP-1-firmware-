@@ -27,3 +27,7 @@ qemu-build:
 .PHONY: test-plugin
 test-plugin:
 	python3 -m unittest tools/test_az_drive_build.py -v
+
+.PHONY: test-resources
+test-resources:
+	python3 -m unittest tools/test_op1resources.py -v

@@ -161,3 +161,48 @@ le rapport JSON et indique explicitement qu'il n'est pas revérifié.
 
 - [OP1hacks : référence historique et audit des ressources](OP1HACKS-REFERENCE-2026-12-29.md) : chemins de contenu, SQLite, SVG, contrôles et restrictions, confrontés au guide SDK stable.
 - [Mission Blackfin sur poste durable](ALPHA-TOOLCHAIN-OP1-ORDER.md) : construction GNU 13.3.0/2.42 dans un dossier isolé puis génération contrôlée du paquet AZ Drive. Ne pas déclarer la fabrication de `.knl` réalisée tant que le compilateur cible est absent.
+
+## Ressources : inspection locale structurée
+
+Atelier & Mods → Cockpit firmware → Inspecter les ressources. Dans le
+rapport d'archive TAR-LZMA, les chemins et tailles proviennent du rapport
+importé ; le filtre SVG/SQLite/audio/LDR/autres est uniquement une
+classification d'extension, pas une identification du contenu. Dossiers,
+fichiers autres et audio ne sont pas analysés par le nouveau CLI.
+
+```sh
+python3 tools/op1resources.py inspect dossier-etude/image.svg > resource-report.json
+python3 tools/op1resources.py inspect dossier-etude/base.db > resource-report.json
+make test-resources
+```
+
+Le navigateur importe ce rapport JSON schema 1 (4 Mio maximum), sans
+exécuter Python ni revérifier SHA-256, et affiche uniquement du texte
+échappé. Aucun rendu SVG, éditeur graphique, SQL arbitraire ou lignes de
+données. Aucun téléversement, aucun accès matériel.
+
+SQLite : fichier ordinaire stable, 64 Mio maximum, copie privée lue avec
+URI mode=ro/immutable=1, query_only, trusted_schema OFF, chargement
+d'extensions désactivé si disponible, SQLite >=3.37. Refus WAL/SHM/journal
+ou header WAL, vérifier identité avant/après lecture ; utiliser une copie
+propre hors d'un processus écrivain. Limites : 256 entrées et colonnes par
+table, longueur 1024 noms/types, longueur/SQL SQLite bornés si disponibles,
+progress handler max 5 000 appels de 1 000 VM instructions ; aucune analyse
+de lignes ni DDL/defaults. Vues, virtual/shadow et tables internes ignorées.
+Références : [SQLite Security](https://sqlite.org/security.html) et
+[URI Files](https://sqlite.org/uri.html).
+
+SVG : UTF-8 strict, 1 Mio, profondeur 64, 4096 nœuds, 128 attributs par
+élément, longueurs bornées, racine namespace SVG standard. DTD/ENTITY,
+PI hors déclaration, namespaces étrangers, scripts/foreignObject/style,
+gestionnaires d'événements, médias, animations, href non-fragment et URLs
+externes/interprétations ambiguës refusés. Aucun rendu ni résolution de
+référence. IDs, doublons, fragments manquants, dimensions, commandes path
+non M/L/Z, >4 décimales et multiples M signalés. Sous-ensemble prudent
+d'après le SDK stable, pas une validation complète R246 ; XML acceptée
+ne signifie pas affichable sur instrument. [Python XML Securité](https://docs.python.org/3/library/xml.html).
+
+Preuves : 9 tests ressources (vraie SQLite synthétique, absence de lignes
+et defaults, vues/virtual/shadow ignorées, refus WAL, SVG malveillant,
+bornes, hash source intact), 30 TS + 10 Python et build verts. Recette
+navigateur à suivre.
