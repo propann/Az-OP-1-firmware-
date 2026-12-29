@@ -156,3 +156,8 @@ le rapport JSON et indique explicitement qu'il n'est pas revérifié.
 - 26 TS + 10 Python et build verts. Recette Chromium sur `ee10901c` : import JSON produit par vrai CLI host + SDK + ASan/UBSan, affichage syntaxe PASS ; vrai CLI cross sans compiler affiche failed et aucun .knl, rejet schéma erroné. Catalogue, préparation, rapport archive et hex préservés, aucune pageerror/requête externe source. Aucun matériel impliqué.
 
 - Le nom de sortie local est obligatoirement `az_drive.knl`, conformément à l'identité de manifeste stable.
+
+## Références supplémentaires, suite outillage
+
+- [OP1hacks : référence historique et audit des ressources](OP1HACKS-REFERENCE-2026-12-29.md) : chemins de contenu, SQLite, SVG, contrôles et restrictions, confrontés au guide SDK stable.
+- [Mission Blackfin sur poste durable](ALPHA-TOOLCHAIN-OP1-ORDER.md) : construction GNU 13.3.0/2.42 dans un dossier isolé puis génération contrôlée du paquet AZ Drive. Ne pas déclarer la fabrication de `.knl` réalisée tant que le compilateur cible est absent.
