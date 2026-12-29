@@ -98,4 +98,4 @@ plugins, flash ou accès matériel. Le plan est exporté en JSON local.
 
 Tests synthétiques et catalogue réel : 23 TS + 10 Python et build verts ;
 FLUX exige HITS, PERFORM et CHOP AND PUNCH partagent deux claims ; limites,
-doublons et inconnus contrôlés. Recette navigateur à suivre.
+doublons et inconnus contrôlés. Recette navigateur Chromium VERT sur `4e7f0cb5` : entrée réelle Atelier & Mods, stable 95 / beta 121 / Oplug opt-in 159, PERFORM et CHOP AND PUNCH partagent deux claims, dépendance FLUX→HITS signalée puis résolue dans la sélection. Export JSON local des quatre modules, somme arena déclarée 250224 octets, changement de canal vide la sélection. Catalogue, rapport CLI et édition hex préservés ; aucune pageerror, aucune requête GitHub/Oplug. Aucune qualification matérielle.
