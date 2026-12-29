@@ -4,6 +4,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from tools.build_az_drive import supported_toolchain
 
 CLI = Path(__file__).with_name("build_az_drive.py")
 
@@ -12,6 +13,13 @@ class BuildTests(unittest.TestCase):
     def invoke(self, *args):
         process = subprocess.run([sys.executable, str(CLI), *map(str, args)], capture_output=True, text=True)
         return process.returncode, json.loads(process.stdout)
+
+    def test_toolchain_preflight_versions(self):
+        self.assertTrue(supported_toolchain("13.3.0", "bfin-elf", "GNU ld (GNU Binutils) 2.42"))
+        for bad in ("GNU ld 2.420", "GNU ld 2.43"):
+            self.assertFalse(supported_toolchain("13.3.0", "bfin-elf", bad))
+        self.assertFalse(supported_toolchain("4.9.4", "bfin-elf", "GNU ld 2.42"))
+        self.assertFalse(supported_toolchain("13.3.0", "x86_64-linux-gnu", "GNU ld 2.42"))
 
     def test_host_only(self):
         code, report = self.invoke("--mode", "host")

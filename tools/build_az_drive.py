@@ -63,6 +63,10 @@ def extract_sdk(archive, dest):
             raise ValueError("required SDK source absent: " + required)
 
 
+def supported_toolchain(gcc_version, target, ld_version):
+    return gcc_version == "13.3.0" and target == "bfin-elf" and bool(re.search(r"\b2\.42\b", ld_version))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("host", "cross"), default="host")
@@ -115,7 +119,7 @@ def main():
                 version = run([gcc,"-dumpfullversion"],tmp)
                 target = run([gcc,"-dumpmachine"],tmp)
                 ld_version = run([ld,"--version"],tmp).splitlines()[0]
-                if version != "13.3.0" or target != "bfin-elf" or not re.search(r"\\b2\\.42\\b",ld_version):
+                if not supported_toolchain(version, target, ld_version):
                     raise ValueError("expected bfin-elf GCC 13.3.0 / GNU ld 2.42")
                 report["cross_toolchain"] = {"gcc": version, "target": target, "ld": ld_version,
                                              "gcc_sha256": sha(gcc), "ld_sha256": sha(ld)}
