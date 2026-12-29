@@ -213,3 +213,7 @@ préparation, rapport de compilation, rapport archive et hex préservés.
 Zéro pageerror et aucune requête source externe.
 Le cap de 4 Mio est mesuré sur le JSON UTF-8 exact indenté + newline,
 test à la limite exacte et un octet sous.
+
+## Presets et audio : prochaine inspection
+
+[L'étude AIFF/AIFC OP-1](PRESETS-AIFF-OP1-2026-12-29.md) précise le découpage des blocs, les défauts du prototype historique et les futures fixtures d'inspection. Le module actuel identifie les ressources audio à partir de leur chemin/extension, mais ne lit pas encore les chunks de preset. Préserver la partie audio lors des futures modifications de métadonnées sur copie.
