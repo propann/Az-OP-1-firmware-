@@ -6,6 +6,7 @@ export function classifyResource(member:ArchiveMember):ResourceKind {
  if(e==='svg')return 'svg';
  if(e && ['db','sqlite','sqlite3'].includes(e))return 'sqlite';
  if(e && ['wav','aiff','aif','aifc','flac','ogg','mp3','pcm'].includes(e))return 'audio';
+ if(e==='raw'&&/(?:^|\/)content\/audio\//i.test(member.name))return 'audio';
  if(e==='ldr')return 'ldr';
  return 'other';
 }

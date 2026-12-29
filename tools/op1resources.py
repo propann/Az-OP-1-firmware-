@@ -194,12 +194,13 @@ def inspect(path):
         result["size"]=len(raw)
         result["source_sha256"]=hashlib.sha256(raw).hexdigest()
         result["metadata"],result["warnings"] = inspect_svg(raw) if kind=="svg" else inspect_sqlite(raw)
-        # Keep the exported report bounded and compatible with the cockpit importer.
-        if len(json.dumps(result,ensure_ascii=False).encode("utf-8")) > MAX_REPORT_BYTES - 4096:
+        # Measure the exact UTF-8 output (including indentation/newline).
+        result["status"]="pass"
+        if len((json.dumps(result,indent=2,ensure_ascii=False)+"\n").encode("utf-8")) > MAX_REPORT_BYTES:
             result["metadata"],result["warnings"] = None,[]
             raise ValueError("resource metadata exceeds report limit")
-        result["status"]="pass"
     except (OSError,ValueError,sqlite3.Error,ET.ParseError,UnicodeError) as err:
+        result["status"]="failed"
         result["metadata"]=None
         result["errors"].append(str(err)[:2048])
     return result

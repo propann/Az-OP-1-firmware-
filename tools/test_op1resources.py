@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -94,10 +95,15 @@ class Resources(unittest.TestCase):
         self.assertNotIn("secret virtual row",str(result))
 
     def test_report_limit(self):
-        with patch.object(r,"MAX_REPORT_BYTES",4096):
-            result=self.svg('<svg xmlns="http://www.w3.org/2000/svg"/>')
-            self.assertEqual(result["status"],"failed")
-            self.assertIsNone(result["metadata"])
+        svg='<svg xmlns="http://www.w3.org/2000/svg"><g id="ééé"/></svg>'
+        result=self.svg(svg)
+        size=len((json.dumps(result,indent=2,ensure_ascii=False)+"\n").encode("utf-8"))
+        with patch.object(r,"MAX_REPORT_BYTES",size):
+            self.assertEqual(self.svg(svg)["status"],"pass")
+        with patch.object(r,"MAX_REPORT_BYTES",size-1):
+            refused=self.svg(svg)
+            self.assertEqual(refused["status"],"failed")
+            self.assertIsNone(refused["metadata"])
 
     def test_wal_header_without_sidecar(self):
         path=self.root/"wal.sqlite"
