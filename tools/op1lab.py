@@ -13,6 +13,10 @@ import hashlib
 import io
 import json
 import lzma
+import os
+import shutil
+import tempfile
+import unicodedata
 from pathlib import Path, PurePosixPath
 import struct
 import tarfile
@@ -27,6 +31,12 @@ LZMA_FILTERS = [{
     "pb": 2,
     "dict_size": 2**23,
 }]
+MAX_CONTAINER_BYTES = 64 * 1024 * 1024
+MAX_ARCHIVE_BYTES = 128 * 1024 * 1024
+MAX_DICTIONARY_BYTES = 64 * 1024 * 1024
+MAX_LZMA_MEMORY = 128 * 1024 * 1024
+MAX_TAR_MEMBERS = 10_000
+MANIFEST_NAME = ".op1lab-manifest.json"
 HEADER_SIZE = 16
 SIGNATURE_MASK = 0xFF000000
 SIGNATURE = 0xAD000000
@@ -42,10 +52,90 @@ def sha256(data: bytes) -> str:
 
 
 def _safe_name(name: str) -> PurePosixPath:
-    path = PurePosixPath(name)
-    if path.is_absolute() or not path.parts or any(part in ("", ".", "..") for part in path.parts):
+    parts = name.rstrip("/").split("/")
+    reserved = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
+                *(f"LPT{i}" for i in range(1, 10))}
+    if (not name or name.startswith("/") or len(name) > 1024
+            or any(not part or part in (".", "..") or part.endswith((".", " "))
+                   or any(c in part for c in '\\:<>|"*?')
+                   or any(ord(c) < 32 or ord(c) == 127 for c in part)
+                   or part.split(".")[0].upper() in reserved for part in parts)):
         raise ValueError(f"chemin TAR dangereux: {name!r}")
+    path = PurePosixPath(*parts)
+    if unicodedata.normalize("NFC", parts[0]).casefold() == MANIFEST_NAME:
+        raise ValueError(f"nom réservé du manifeste: {name!r}")
     return path
+
+
+def _bounded_read(path: Path) -> bytes:
+    with path.open("rb") as stream:
+        raw = stream.read(MAX_CONTAINER_BYTES + 1)
+    if len(raw) > MAX_CONTAINER_BYTES:
+        raise ValueError("fichier supérieur à la limite du laboratoire")
+    return raw
+
+
+def _bounded_lzma(payload: bytes) -> bytes:
+    if payload[0] >= 225:
+        raise ValueError("propriétés LZMA-Alone invalides")
+    dictionary_size = struct.unpack_from("<I", payload, 1)[0]
+    declared_size = struct.unpack_from("<Q", payload, 5)[0]
+    if dictionary_size > MAX_DICTIONARY_BYTES:
+        raise ValueError("dictionnaire LZMA au-delà de la limite")
+    if declared_size != 0xFFFFFFFFFFFFFFFF and declared_size > MAX_ARCHIVE_BYTES:
+        raise ValueError("taille LZMA déclarée au-delà de la limite")
+    decoder = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE, memlimit=MAX_LZMA_MEMORY)
+    archive = decoder.decompress(payload, max_length=MAX_ARCHIVE_BYTES + 1)
+    if len(archive) > MAX_ARCHIVE_BYTES:
+        raise ValueError("archive décompressée au-delà de la limite")
+    if not decoder.eof:
+        raise ValueError("flux LZMA tronqué ou dépassement de limite")
+    if decoder.unused_data:
+        raise ValueError("octets après le flux LZMA")
+    return archive
+
+
+def _validate_tar(archive: bytes) -> list[dict[str, Any]]:
+    if len(archive) % 512:
+        raise ValueError("taille TAR non alignée")
+    members = []
+    kinds: dict[str, str] = {}
+    seen: dict[str, str] = {}
+    explicit: set[str] = set()
+    end = 0
+    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
+        for index, member in enumerate(bundle):
+            if index >= MAX_TAR_MEMBERS:
+                raise ValueError("trop de membres TAR")
+            path = _safe_name(member.name)
+            if member.issparse() or member.type not in (tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.DIRTYPE):
+                raise ValueError(f"type TAR refusé pour sécurité: {member.name}")
+            if member.size < 0 or (member.isdir() and member.size != 0):
+                raise ValueError(f"taille TAR invalide: {member.name}")
+            end = member.offset_data + ((member.size + 511) // 512) * 512
+            if end > len(archive):
+                raise ValueError(f"membre TAR tronqué: {member.name}")
+            # Record implicit parent directories to catch ordering/normalisation collisions.
+            parts = path.parts
+            for depth in range(1, len(parts) + 1):
+                name = "/".join(parts[:depth])
+                key = unicodedata.normalize("NFC", name).casefold()
+                kind = "file" if depth == len(parts) and member.isfile() else "directory"
+                if key in seen and seen[key] != name:
+                    raise ValueError(f"collision de casse/normalisation TAR: {name!r}")
+                if key in kinds and kinds[key] != kind:
+                    raise ValueError(f"collision fichier/répertoire TAR: {name!r}")
+                seen[key], kinds[key] = name, kind
+                if depth == len(parts):
+                    if key in explicit:
+                        raise ValueError(f"membre TAR en double: {name!r}")
+                    explicit.add(key)
+            members.append({"name": path.as_posix(), "size": member.size,
+                            "type": "file" if member.isfile() else "directory",
+                            "mode": f"0o{member.mode:o}"})
+    if len(archive) - end < 1024 or any(memoryview(archive)[end:]):
+        raise ValueError("terminaison TAR absente, tronquée ou données après la fin")
+    return members
 
 
 def parse_ldr(raw: bytes) -> dict[str, Any]:
@@ -109,61 +199,46 @@ def parse_ldr(raw: bytes) -> dict[str, Any]:
     }
 
 
-def parse_op1(raw: bytes, include_members: bool = True) -> dict[str, Any]:
-    errors: list[str] = []
-    if len(raw) < 17:
-        return {"format": "op1-container", "size": len(raw), "valid": False,
-                "errors": ["conteneur OP-1 trop court"]}
+def _decode_op1(raw: bytes, include_members: bool = True) -> tuple[dict[str, Any], bytes | None]:
+    report: dict[str, Any] = {"schema": 1, "format": "op1-container",
+                              "size": len(raw), "sha256": sha256(raw),
+                              "valid": False, "errors": [], "members": [],
+                              "member_count": None, "tar_size": None}
+    if not 17 <= len(raw) <= MAX_CONTAINER_BYTES:
+        report["errors"].append("taille conteneur OP-1 hors limites")
+        return report, None
     stored_crc = struct.unpack_from("<I", raw)[0]
     payload = raw[4:]
     actual_crc = binascii.crc32(payload) & 0xFFFFFFFF
+    report.update(payload_sha256=sha256(payload), stored_crc32=f"{stored_crc:08X}",
+                  calculated_crc32=f"{actual_crc:08X}", crc32_valid=stored_crc == actual_crc,
+                  lzma_properties=f"0x{payload[0]:02X}",
+                  lzma_dictionary_size=struct.unpack_from("<I", payload, 1)[0])
     if stored_crc != actual_crc:
-        errors.append(f"CRC32 invalide: attendu {stored_crc:08X}, calculé {actual_crc:08X}")
-    # LZMA-Alone encode (pb, lp, lc) in one byte. Firmware originals are often
-    # 0x5D; the public op1repacker settings (lc=3, lp=1, pb=2) produce 0x66.
-    if payload[0] >= 9 * 5 * 5:
-        errors.append(f"propriétés LZMA-Alone invalides: 0x{payload[0]:02X}")
-    archive: bytes | None = None
+        report["errors"].append(f"CRC32 invalide: attendu {stored_crc:08X}, calculé {actual_crc:08X}")
+        return report, None
     try:
-        archive = lzma.decompress(payload, format=lzma.FORMAT_ALONE)
-    except lzma.LZMAError as exc:
-        errors.append(f"décompression LZMA impossible: {exc}")
-    members: list[dict[str, Any]] = []
-    if archive is not None:
-        try:
-            with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-                if include_members:
-                    for member in bundle.getmembers():
-                        _safe_name(member.name)
-                        members.append({
-                            "name": member.name,
-                            "size": member.size,
-                            "type": "file" if member.isfile() else "directory" if member.isdir() else "other",
-                            "mode": f"0o{member.mode:o}",
-                        })
-        except (tarfile.TarError, ValueError) as exc:
-            errors.append(f"archive TAR invalide: {exc}")
-    return {
-        "format": "op1-container",
-        "size": len(raw),
-        "sha256": sha256(raw),
-        "payload_sha256": sha256(payload),
-        "stored_crc32": f"{stored_crc:08X}",
-        "calculated_crc32": f"{actual_crc:08X}",
-        "crc32_valid": stored_crc == actual_crc,
-        "lzma_properties": f"0x{payload[0]:02X}",
-        "lzma_dictionary_size": struct.unpack_from("<I", payload, 1)[0],
-        "tar_size": None if archive is None else len(archive),
-        "members": members,
-        "valid": not errors,
-        "errors": errors,
-    }
+        archive = _bounded_lzma(payload)
+        report["tar_size"] = len(archive)
+        members = _validate_tar(archive)
+    except (lzma.LZMAError, tarfile.TarError, ValueError, OverflowError) as exc:
+        report["errors"].append(f"conteneur invalide: {exc}")
+        return report, None
+    report["member_count"] = len(members)
+    if include_members:
+        report["members"] = members
+    report["valid"] = True
+    return report, archive
+
+
+def parse_op1(raw: bytes, include_members: bool = True) -> dict[str, Any]:
+    return _decode_op1(raw, include_members)[0]
 
 
 def inspect_path(path: Path) -> dict[str, Any]:
-    raw = path.read_bytes()
+    raw = _bounded_read(path)
     suffix = path.suffix.lower()
-    if suffix == ".op1" or (len(raw) >= 5 and raw[4] == 0x5D):
+    if suffix == ".op1" or (len(raw) >= 5 and raw[4] in (0x5D, 0x66)):
         report = parse_op1(raw)
     elif suffix == ".ldr" or (len(raw) >= 4 and struct.unpack_from("<I", raw)[0] & SIGNATURE_MASK == SIGNATURE):
         report = parse_ldr(raw)
@@ -175,39 +250,41 @@ def inspect_path(path: Path) -> dict[str, Any]:
 
 
 def unpack_op1(source: Path, output: Path) -> dict[str, Any]:
-    if output.exists() and any(output.iterdir()):
-        raise FileExistsError(f"destination non vide: {output}")
-    raw = source.read_bytes()
-    report = parse_op1(raw)
-    if not report["valid"]:
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"destination déjà existante: {output}")
+    raw = _bounded_read(source)
+    report, archive = _decode_op1(raw)
+    if not report["valid"] or archive is None:
         raise ValueError("; ".join(report["errors"]))
-    archive = lzma.decompress(raw[4:], format=lzma.FORMAT_ALONE)
-    output.mkdir(parents=True, exist_ok=True)
+    # Extract only after complete validation, onto a fresh private sibling.
+    output.parent.mkdir(parents=True, exist_ok=True)
+    stage = Path(tempfile.mkdtemp(prefix=".op1lab-stage-", dir=output.parent))
     extracted: list[str] = []
-    with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
-        for member in bundle.getmembers():
-            relative = _safe_name(member.name)
-            target = output.joinpath(*relative.parts)
-            if member.isdir():
-                target.mkdir(parents=True, exist_ok=True)
-                continue
-            if not member.isfile():
-                raise ValueError(f"type TAR refusé pour sécurité: {member.name}")
-            stream = bundle.extractfile(member)
-            if stream is None:
-                raise ValueError(f"contenu TAR illisible: {member.name}")
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_bytes(stream.read())
-            target.chmod(member.mode & 0o777)
-            extracted.append(relative.as_posix())
-    manifest = {
-        "schema": 1,
-        "source": source.name,
-        "source_sha256": sha256(raw),
-        "stored_crc32": report["stored_crc32"],
-        "files": extracted,
-    }
-    (output / ".op1lab-manifest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    try:
+        with tarfile.open(fileobj=io.BytesIO(archive), mode="r:") as bundle:
+            for member in bundle:
+                relative = _safe_name(member.name)
+                target = stage.joinpath(*relative.parts)
+                if member.isdir():
+                    target.mkdir(parents=True, exist_ok=True)
+                    continue
+                stream = bundle.extractfile(member)
+                if stream is None:
+                    raise ValueError(f"contenu TAR illisible: {member.name}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                with stream, target.open("xb") as destination:
+                    shutil.copyfileobj(stream, destination)
+                target.chmod(0o600)
+                extracted.append(relative.as_posix())
+        manifest = {"schema": 1, "source": source.name, "source_sha256": sha256(raw),
+                    "stored_crc32": report["stored_crc32"], "files": extracted}
+        (stage / MANIFEST_NAME).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+        if output.exists() or output.is_symlink():
+            raise FileExistsError(f"destination déjà existante: {output}")
+        os.rename(stage, output)
+    finally:
+        if stage.exists():
+            shutil.rmtree(stage)
     return {"output": str(output), "files": len(extracted), "manifest": manifest}
 
 
@@ -224,17 +301,22 @@ def _iter_repack_paths(root: Path) -> Iterable[Path]:
 def repack_op1(source: Path, output: Path) -> dict[str, Any]:
     if not source.is_dir():
         raise NotADirectoryError(source)
-    if output.exists():
+    if output.exists() or output.is_symlink():
         raise FileExistsError(f"sortie existante: {output}")
     archive_io = io.BytesIO()
     with tarfile.open(fileobj=archive_io, mode="w", format=tarfile.GNU_FORMAT) as bundle:
-        for path in _iter_repack_paths(source):
+        for index, path in enumerate(_iter_repack_paths(source)):
+            if index >= MAX_TAR_MEMBERS:
+                raise ValueError("trop de membres TAR")
             relative = path.relative_to(source).as_posix()
+            _safe_name(relative)
             info = bundle.gettarinfo(str(path), arcname=relative)
             info.uid = info.gid = 0
             info.uname = info.gname = "root"
             info.mtime = 0
             if path.is_file():
+                if archive_io.tell() + info.size + 2048 > MAX_ARCHIVE_BYTES:
+                    raise ValueError("archive TAR au-delà de la limite")
                 with path.open("rb") as stream:
                     bundle.addfile(info, stream)
             elif path.is_dir():
@@ -248,7 +330,8 @@ def repack_op1(source: Path, output: Path) -> dict[str, Any]:
     if not verification["valid"]:
         raise RuntimeError("échec de vérification interne du repack")
     output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_bytes(raw)
+    with output.open("xb") as stream:
+        stream.write(raw)
     return {"output": str(output), "size": len(raw), "sha256": sha256(raw),
             "crc32": f"{crc:08X}", "members": len(verification["members"])}
 
