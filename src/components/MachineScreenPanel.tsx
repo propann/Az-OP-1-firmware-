@@ -6,7 +6,7 @@ import { Op1Machine } from './Op1Machine';
 import { LineInputPanel } from './LineInputPanel';
 import { buildControl, buildNoteOff, buildNoteOn, describeOutgoing, IDENTITY_REQUEST } from '../midi/outgoing';
 import { defaultEncoderValues } from '../midi/keyLayout';
-import type { EmulatorFrame, EmulatorStatus } from '../desktop/api';
+import type { EmulatorFrame, EmulatorProfile, EmulatorStatus } from '../desktop/api';
 
 const card = 'rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5';
 const label = 'text-[11px] uppercase tracking-widest text-zinc-500';
@@ -28,6 +28,8 @@ export const MachineScreenPanel: React.FC = () => {
   const [emulator, setEmulator] = useState<EmulatorStatus | null>(null);
   const [emulatorFrame, setEmulatorFrame] = useState<EmulatorFrame | null>(null);
   const [emulatorBusy, setEmulatorBusy] = useState(false);
+  const [profiles, setProfiles] = useState<EmulatorProfile[]>([]);
+  const [selectedProfile, setSelectedProfile] = useState('');
 
   useEffect(() => {
     if (!api) return;
@@ -44,6 +46,7 @@ export const MachineScreenPanel: React.FC = () => {
     if (!api) return undefined;
     let alive = true;
     api.emulatorStatus().then(status => { if (alive) setEmulator(status); }).catch(() => undefined);
+    api.emulatorProfiles().then(list => { if (alive) setProfiles(list); }).catch(() => undefined);
     const offFrame = api.onEmulatorFrame(frame => setEmulatorFrame(frame));
     const offState = api.onEmulatorState(partial => {
       setEmulator(previous => (previous ? { ...previous, ...partial } : (partial as EmulatorStatus)));
@@ -170,6 +173,40 @@ export const MachineScreenPanel: React.FC = () => {
           </span>
         </div>
 
+        {profiles.length > 0 && (
+          <div className="mt-3" data-shot="firmware-bench">
+            <p className={label}>banc de firmwares — cochez, démarrez, regardez</p>
+            <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+              {profiles.map(profile => (
+                <label
+                  key={profile.id}
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-xl border p-2.5 text-left transition-colors ${
+                    selectedProfile === profile.id
+                      ? 'border-cyan-700 bg-cyan-950/30'
+                      : 'border-zinc-800 bg-zinc-950/40 hover:border-zinc-700'
+                  } ${!profile.ready || emulator?.running ? 'opacity-60' : ''}`}
+                  data-shot={`profile-${profile.id}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-cyan-500"
+                    checked={selectedProfile === profile.id}
+                    disabled={!profile.ready || Boolean(emulator?.running)}
+                    onChange={() => setSelectedProfile(current => (current === profile.id ? '' : profile.id))}
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-xs font-semibold text-zinc-100">{profile.label}</span>
+                    {profile.note && <span className="mt-0.5 block text-[11px] leading-relaxed text-zinc-400">{profile.note}</span>}
+                    <span className="mt-0.5 block font-mono text-[10px] text-zinc-500">
+                      {profile.ldr} · {profile.ready ? 'prêt' : `manque : ${profile.missing.join(', ')}`}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
             className={btn}
@@ -178,7 +215,7 @@ export const MachineScreenPanel: React.FC = () => {
             onClick={() => {
               if (!api) return;
               setEmulatorBusy(true);
-              api.emulatorStart()
+              api.emulatorStart(selectedProfile ? { profileId: selectedProfile } : undefined)
                 .then(result => {
                   setNote(result.ok ? '' : result.reason ?? 'démarrage refusé');
                   return api.emulatorStatus();
