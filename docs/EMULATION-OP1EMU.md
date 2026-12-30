@@ -3,8 +3,10 @@
 > Résultat mesuré le 2026-12-30 sur GAMMA. **Le firmware 2.45 complet démarre dans `op1emu`**,
 > charge son contenu d'usine depuis le NAND, dessine son interface — **dans l'atelier comme en
 > headless**. Le blocage NAND (`MT29F4G08: Unknown command 0x50`) est levé. **Les touches
-> n'atteignent pas le firmware** : l'écran ne réagit pas (expérience contrôlée, voir « Le
-> clavier ») — la chaîne d'interruptions des expanders est le prochain chantier.
+> atteignent le firmware** (soirée du 2026-12-30 : trois défauts MCP23017 corrigés selon
+> l'audit, temporisation des taps réparée — voir « Le clavier ») : l'interruption cascade
+> jusqu'à l'ISR, le firmware lit la touche pressée, et l'écran change au tap `synth`.
+> **Le 2.46 et Hundekraft atteignent leur UI** sur machine au calme (voir leur section).
 
 ## Correction d'une fausse piste
 
@@ -43,6 +45,16 @@ python -I tools/ldr_decrypt.py c78a072a70a862345921a081159ce97b \
 Résultat mesuré : le 2.46 **et** Hundekraft démarrent (plus de double fault), le splash se
 dessine. Le NAND de Hundekraft se provisionne depuis son `content/` avec le même outil que le
 2.45 (`tools/provision_nand.py --content-dir …`, bloc 132 — 0,5 s).
+
+**Ils atteignent leur UI (mesuré le 2026-12-30 soir, machine au calme)** : à 2,5 s invité le
+Hundekraft rend 53 frames et son écran fait 5 847 px allumés répartis sur toute la largeur
+(l'accueil, même gabarit que le 2.45 : 6 246 px) — contre 390 px pour le splash. Le blocage
+« splash à 12 s » des runs précédents n'est **pas** une propriété du firmware : il est
+**sporadique et sensible à la charge**. Trois runs bloqués ce soir-là tournaient avec un run
+op1emu zombie de 11 h de CPU et des builds en parallèle ; machine nettoyée, six runs
+d'affilée (245, 246, HK × NAND 245/HK, vieux et nouveau wasm) progressent tous normalement.
+Le forum amont rapporte la même classe de blocages écran noir chez des utilisateurs —
+lancer les boots sur une machine au calme et ne pas conclure d'un seul run bloqué.
 
 ## Le banc de firmwares (cases à cocher, à la op1-workshop)
 
@@ -138,7 +150,13 @@ d'être rejetée).
 > contrôlée (deux instants différents du boot, sans run témoin). Les expériences contrôlées
 > ci-dessous montrent que le firmware **ne voit pas** les touches.
 
-## Le clavier : les touches n'atteignent pas le firmware (mesuré, contrôlé)
+## Le clavier : les touches atteignent le firmware (corrigé le 2026-12-30 soir)
+
+> Historique : l'expérience A/B ci-dessous (début de soirée) mesurait « l'écran ne bouge
+> pas » — juste, à l'époque. Deux causes se cumulaient : les trois défauts du modèle
+> MCP23017 (audit `docs/AUDIT-EMULATION-BF524-2026-12-30.md`) et une temporisation de tap
+> fausse dans nos harnais. Corrigés tous les deux, la chaîne complète vit — preuves en
+> fin de section.
 
 Expérience A/B en harnais (processus fils, `boot245.ldr`, émulateur déterministe) :
 `t1` (bank 3, pin 6) pressé à ~5,1 s invité, relâché 150 puis 600 ms plus tard ; écran haché
@@ -174,17 +192,48 @@ le câblage dans `src/cpu/cpu.cpp` et reconstruire le module wasm.
 En attendant, tout ce qui passe par les touches — le MIDI de l'app vers le firmware, les
 preuves d'interaction — reste **non prouvé** pour le firmware (il l'est pour le menu te-boot).
 
+### Fait : la chaîne vit, du press à l'écran (2026-12-30 soir)
+
+L'instrumentation demandée ci-dessus a été faite (`ForwardInterrupt` journalise chaque INT ;
+`op1_pc()` exporte le PC du guest). Le signal ne mourait pas dans le câblage `cpu.cpp` —
+le câblage deviné est bon — mais **dans le modèle de puce MCP23017** : les trois défauts
+prouvés par l'audit (BANK=1 mal décodé, ODR inversé, INTCAP n'acquittant pas) cassaient la
+cascade dès le premier étage. S'y ajoutait une **temporisation de tap fausse dans nos deux
+harnais** : `op1_key(bank, pin, pressed, delayMs)` prend un délai **relatif** (« après le
+prochain regard du CPU ») ; `boot.mjs` et `electron/emulator-worker.cjs` lui passaient
+l'horloge invité courante — le tap atterrissait 3,5 s invité **après** la fin du run.
+Les « touches délivrées mais sans effet » du paragraphe précédent n'ont donc jamais
+touché une puce.
+
+Après les correctifs (patch `a17ca22`, wasm reconstruit), boot 2.45, `--tap t1` à 3,5 s
+invité, machine au calme — mesuré dans le journal :
+
+1. `MCP23: INTA ACTIVE` — le press arme l'interruption de l'expander de t1 ;
+2. cascade immédiate `MCP22: INTA ACTIVE` (l'expander collecteur voit son entrée 0 tomber) ;
+3. **l'ISR du firmware lit** : `I2C read @0x22 : fe` (INTF/INTCAP — bit 0 bas = l'entrée de
+   cascade), puis `I2C read @0x23 : bf` — **bit 6 bas = T1 pressée** ; l'acquittement
+   (lecture GPIO/INTCAP, défaut 3 corrigé) repasse les INT au repos, le release les réarme ;
+4. au tap `synth` (bank 3, pin 2), **l'écran change** : 1 050 px concentrés (l'écran
+   synth) contre 6 246 px pleins (l'accueil) pour le run témoin sans touche.
+
+Le firmware voit donc les touches par la voie interruptions — comme sur l'appareil — et le
+MIDI de l'app vers le firmware a maintenant un chemin prouvé jusqu'à l'ISR. Reste à
+vérifier chaque geste (un tap simple peut être ignoré selon l'écran — l'amont documente le
+même comportement) et à brancher le banc de l'atelier sur ce chemin.
+
 ## Le correctif complet
 
-`native/patches/op1emu-050-tolerant-nand-et-windows.patch` (5 fichiers, s'applique sur `op1emu`
+`native/patches/op1emu-050-tolerant-nand-et-windows.patch` (7 fichiers, s'applique sur `op1emu`
 `build-main` @ 2649570 — commité aussi dans la copie de travail `patches/op1emu-build/`
-@ `b4a2c44`) :
+@ `b4a2c44` puis `a17ca22`) :
 
 | Fichier | Correctif |
 |---|---|
 | `src/peripheral/MT29F4G08.cpp` | `0x50` = READ STATUS, commandes inconnues tolérées + trace 64 événements |
 | `src/cpu/twi.cpp` | journal I2C par périphérique (`OP1EMU_I2C_TRACE`), pour lire l'expander clavier |
 | `src/cpu/otp.cpp` | journal des lectures de pages OTP |
+| `src/peripheral/mcp230xx.cpp` | conforme DS20001952D : BANK=1 décale le port B de 0x10 (pointeur séquentiel 0x0A→0x10), ODR actif **bas** (INTPOL ignoré), GPIO **ou** INTCAP acquittent ; journal `MCPxx: INTA/B ACTIVE/repos` |
+| `web/src/op1_web.cpp` | export `op1_pc()` : le PC du guest au point de rendement (échantillonnage des blocages) |
 | `web/tools/split-module.mjs` | compatibilité Windows (`fileURLToPath`, `pathToFileURL`) — le POST_BUILD échouait sinon avec `ERR_INVALID_MODULE_SPECIFIER` |
 | `tools/provision_nand.py` | séquence YAFFS2 multi-blocs acceptée |
 
