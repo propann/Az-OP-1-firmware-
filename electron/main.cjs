@@ -1252,6 +1252,15 @@ app.whenReady().then(async () => {
             // attendre plus longtemps pour que l'etat vise apparaisse vraiment.
             const settle = Number(process.env.OP1_SHOT_WAIT);
             await new Promise(resolve => setTimeout(resolve, Number.isFinite(settle) && settle > 0 ? settle : 400));
+            // Deuxième clic optionnel : un parcours réel (ouvrir l'entrée, puis écouter) ne tient
+            // pas dans un seul clic, et c'est ce parcours qu'on veut lire, pas l'état initial.
+            if (process.env.OP1_SHOT_CLICK2) {
+              const second = JSON.stringify(process.env.OP1_SHOT_CLICK2);
+              report.shotClick2 = await window.webContents.executeJavaScript(
+                `(() => { const node = document.querySelector(${second}); if (node) { node.click(); return true; } return false; })()`,
+              ).catch(() => false);
+              await new Promise(resolve => setTimeout(resolve, Number.isFinite(settle) && settle > 0 ? settle : 400));
+            }
             // Une fenêtre cachée peut ne pas recomposer : on lit l'état réel de la page, pas
             // seulement l'image, pour savoir si le clic a bien changé quelque chose.
             const textSelector = JSON.stringify(process.env.OP1_SHOT_TEXT || '[data-machine-legend]');

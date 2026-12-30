@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   analyseNoise, concatSamples, dbfs, describeLevel, encodeWav, isMachineInput, peak, pickInput, readWavPcm16, rms,
-  toneAmplitude, verdictFor, waveform, type AudioInput,
+  pickOutput, toneAmplitude, verdictFor, waveform, type AudioInput,
 } from './lineInput';
 
 /** Sinusoïde de test : amplitude et fréquence choisies, une seconde au taux demandé. */
@@ -104,6 +104,36 @@ describe('niveaux', () => {
     expect(verdictFor(1)).toContain('saturé');
     expect(describeLevel(0)).toBe('silence');
     expect(describeLevel(1)).toBe('0.0 dBFS');
+  });
+});
+
+describe('sortie d’écoute', () => {
+  const speakers = { deviceId: 'default', label: 'Haut-parleurs (Realtek)' };
+  const op1 = { deviceId: 'op1-out', label: 'Haut-parleurs (OP-1)' };
+  const headset = { deviceId: 'headset', label: 'Casque (Razer Barracuda X)' };
+
+  it('garde la sortie par défaut quand ce n’est pas la machine', () => {
+    const { output, why } = pickOutput([speakers, op1]);
+    expect(output?.deviceId).toBe('default');
+    expect(why).toBe('');
+  });
+
+  it('évite la machine quand elle est la sortie par défaut', () => {
+    const { output, why } = pickOutput([{ ...op1, deviceId: 'default' }, headset]);
+    expect(output?.deviceId).toBe('headset');
+    expect(why).toContain('par défaut est la machine');
+  });
+
+  it('refuse l’écoute quand la machine est la seule sortie', () => {
+    const { output, why } = pickOutput([{ ...op1, deviceId: 'default' }]);
+    expect(output).toBeNull();
+    expect(why).toContain('larsen');
+  });
+
+  it('ne propose rien quand le système n’a aucune sortie', () => {
+    const { output, why } = pickOutput([]);
+    expect(output).toBeNull();
+    expect(why).toContain('aucune sortie');
   });
 });
 

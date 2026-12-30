@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { desktopApi, type RecordingSaved } from '../desktop/api';
 import {
-  LineInput, describeLevel, isMachineInput, listInputs, pickInput, playTestTone, verdictFor,
-  type AudioInput, type NoiseReadout,
+  LineInput, describeLevel, isMachineInput, listInputs, listOutputs, pickInput, pickOutput,
+  playTestTone, verdictFor, type AudioInput, type NoiseReadout,
 } from '../audio/lineInput';
 
 const card = 'rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5';
@@ -13,11 +13,12 @@ const btnOn = 'inline-flex items-center gap-2 rounded-lg border border-cyan-700 
 const btnRec = 'inline-flex items-center gap-2 rounded-lg border border-red-800 bg-red-950/60 px-3 py-1.5 text-xs font-mono text-red-200 hover:bg-red-900/60 disabled:opacity-40';
 
 /**
- * Entrée ligne : le seul chemin mesuré pour entendre la machine.
+ * Entrée ligne : le chemin par lequel le son de la machine arrive dans l'atelier.
  *
- * L'OP-1 n'expose côté PC qu'une sortie audio (« Haut-parleurs (OP-1) ») : il reçoit du son, il
- * n'en envoie pas par l'USB. Le son sort du jack — donc vers l'entrée ligne du PC. Ce panneau
- * ouvre cette entrée, mesure son niveau, peut l'écouter et l'enregistrer dans l'atelier.
+ * L'OP-1 expose deux nœuds audio : « Haut-parleurs (OP-1) » en sortie et « Synthétiseur (OP-1) »
+ * en entrée. Le panneau ouvre l'entrée — USB d'abord, jack en second — mesure son niveau, peut
+ * l'écouter et l'enregistrer. L'écoute ne retourne jamais dans la machine : si la sortie par
+ * défaut de Windows est l'OP-1, le panneau route le son ailleurs ou refuse.
  * Le son fabriqué par l'application reste coupé : il n'y a qu'un seul son, celui de la machine.
  */
 export const LineInputPanel: React.FC = () => {
@@ -124,12 +125,31 @@ export const LineInputPanel: React.FC = () => {
     }
   };
 
-  const toggleListening = () => {
+  const toggleListening = async () => {
     const line = lineRef.current;
     if (!line) return;
-    const next = !monitoring;
-    line.setMonitoring(next);
-    setMonitoring(next);
+    if (monitoring) {
+      line.setMonitoring(false);
+      setMonitoring(false);
+      return;
+    }
+    // Écouter l'entrée de la machine dans sa propre sortie ferait une boucle : on vérifie où va
+    // le son avant de l'ouvrir, et on refuse plutôt que de laisser hurler un larsen.
+    const { output, why } = pickOutput(await listOutputs().catch(() => []));
+    if (!output) {
+      setNote(`écoute impossible : ${why}`);
+      return;
+    }
+    if (why) {
+      const routed = await line.setOutput(output.deviceId);
+      if (!routed.ok) {
+        setNote(`écoute impossible : ${routed.reason ?? 'sortie refusée'}`);
+        return;
+      }
+    }
+    line.setMonitoring(true);
+    setMonitoring(true);
+    setNote(why || `le son sort sur « ${output.label} »`);
   };
 
   const toggleHumFilter = () => {
@@ -229,7 +249,7 @@ export const LineInputPanel: React.FC = () => {
           <button className={btn} onClick={() => void openLine()} data-shot="line-input-open">ouvrir l’entrée</button>
         ) : (
           <>
-            <button className={monitoring ? btnOn : btn} onClick={toggleListening} data-shot="line-input-listen">
+            <button className={monitoring ? btnOn : btn} onClick={() => void toggleListening()} data-shot="line-input-listen">
               {monitoring ? 'écoute active' : 'écouter'}
             </button>
             <button className={recording ? btnRec : btn} onClick={() => void toggleRecording()} data-shot="line-input-record">
@@ -294,7 +314,7 @@ export const LineInputPanel: React.FC = () => {
           écrit : {saved.relative} · {saved.bytes} octets · SHA-256 {saved.sha256.slice(0, 16)}…
         </p>
       )}
-      {note && <p className="mt-2 text-[11px] font-mono text-amber-400">{note}</p>}
+      {note && <p className="mt-2 text-[11px] font-mono text-amber-400" data-shot="line-input-note">{note}</p>}
     </section>
   );
 };

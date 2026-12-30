@@ -1,9 +1,10 @@
-// Entrée ligne : le seul chemin par lequel le son de la machine remonte vers l'atelier.
+// Entrée ligne : le chemin par lequel le son de la machine remonte vers l'atelier.
 //
-// Mesuré le 2026-12-30 sur l'OP-1 branché en mode MIDI : l'appareil n'expose côté PC qu'une
-// **sortie** (« Haut-parleurs (OP-1) », une seule interface MI_00 en classe MEDIA). Il reçoit du
-// son du PC, il n'en envoie pas par l'USB. Le son de la machine sort donc par le jack : il faut
-// le câble vers l'entrée ligne du PC, et le lire ici.
+// Mesuré le 2026-12-30, appareil branché : Windows expose bien **deux** nœuds pour l'OP-1 —
+// « Haut-parleurs (OP-1) » en sortie et « Synthétiseur (OP-1) » (2367:0004) en entrée. L'entrée
+// USB se capte donc en numérique, en stéréo, sans câble analogique ni boucle de masse ; ce qu'elle
+// transporte dépend du réglage `TRACKS FROM` de l'écran `USB AUDIO` de l'appareil. Le jack reste
+// le second chemin, mono, pour les firmwares qui n'envoient rien par l'USB.
 //
 // Ce module ne produit aucun son de lui-même : il ne fait qu'ouvrir une entrée, mesurer son
 // niveau et, sur demande explicite, l'écouter ou l'enregistrer. Le son synthétisé par
@@ -264,6 +265,33 @@ export function readWavPcm16(bytes: Uint8Array): { sampleRate: number; channels:
 }
 
 /** Ce que le système expose comme entrées. Les libellés sont vides avant toute autorisation. */
+/**
+ * Sortie de l'atelier : celle qui reçoit le son écouté. Si la sortie par défaut de Windows est la
+ * machine elle-même, l'écouter la réinjecterait — boucle et larsen. On choisit donc explicitement.
+ */
+export function pickOutput(outputs: AudioInput[]): { output: AudioInput | null; why: string } {
+  if (outputs.length === 0) return { output: null, why: 'aucune sortie audio sur ce système' };
+  const preferred = outputs.find(item => item.deviceId === 'default') ?? outputs[0];
+  if (!isMachineInput(preferred.label)) return { output: preferred, why: '' };
+  const other = outputs.find(item => item.deviceId !== preferred.deviceId && !isMachineInput(item.label));
+  if (!other) {
+    return { output: null, why: 'la seule sortie est la machine : l’écouter la réinjecterait (larsen)' };
+  }
+  return {
+    output: other,
+    why: `la sortie par défaut est la machine : le son sort sur « ${other.label} » pour ne pas la réinjecter`,
+  };
+}
+
+/** Sorties audio du système, mêmes règles que `listInputs`. */
+export async function listOutputs(): Promise<AudioInput[]> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return [];
+  const devices = await navigator.mediaDevices.enumerateDevices();
+  return devices
+    .filter(device => device.kind === 'audiooutput')
+    .map(device => ({ deviceId: device.deviceId, label: device.label }));
+}
+
 export async function listInputs(): Promise<AudioInput[]> {
   if (typeof navigator === 'undefined' || !navigator.mediaDevices?.enumerateDevices) return [];
   const devices = await navigator.mediaDevices.enumerateDevices();
@@ -395,6 +423,19 @@ export class LineInput {
   }
 
   /** Écoute sur les haut-parleurs du PC. Explicitement demandé, jamais par défaut. */
+  /** Dirige l'écoute vers une sortie précise. Rend la raison si le système refuse. */
+  async setOutput(deviceId: string): Promise<{ ok: boolean; reason?: string }> {
+    const ctx = this.ctx as (AudioContext & { setSinkId?: (id: string) => Promise<void> }) | null;
+    if (!ctx) return { ok: false, reason: 'entrée non ouverte' };
+    if (typeof ctx.setSinkId !== 'function') return { ok: false, reason: 'ce système ne sait pas choisir la sortie' };
+    try {
+      await ctx.setSinkId(deviceId);
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, reason: (error as Error).message };
+    }
+  }
+
   setMonitoring(on: boolean): void {
     if (this.monitor && this.ctx) this.monitor.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02);
   }

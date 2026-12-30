@@ -257,6 +257,22 @@ Mesuré sur l'appareil branché, application **installée**, fenêtre cachée (2
 Deux pistes qui diffèrent sur presque toutes les trames, ce n'est pas du mono dupliqué : le chemin
 stéréo est réel. Le niveau, lui, reste à −59 dBFS — c'est le silence de la machine, pas la capture.
 
+## Écouter sans réinjecter dans la machine
+
+Écouter l'entrée de l'OP-1 dans la sortie de l'OP-1 ferait une boucle : larsen immédiat. Le bouton
+**écouter** vérifie donc où va le son avant de l'ouvrir :
+
+1. la sortie par défaut de Windows, si ce n'est pas la machine → le son y va, rien à changer ;
+2. si la sortie par défaut **est** l'OP-1 → le panneau route l'écoute sur une autre sortie
+   (`AudioContext.setSinkId`) et écrit laquelle ;
+3. si la machine est la **seule** sortie → l'écoute est refusée avec la raison, plutôt que de
+   laisser hurler un larsen.
+
+`pickOutput()` est la règle, testée sur quatre cas (défaut normal, défaut = machine, machine seule,
+aucune sortie). Mesuré en fenêtre cachée sur GAMMA : après « ouvrir l'entrée » puis « écouter »,
+le panneau écrit `le son sort sur « Default - Haut-parleurs (Razer Barracuda X 2.4) »` — le casque,
+pas l'appareil. Le microphone par défaut n'est jamais touché.
+
 ## Le réglage `USB AUDIO` n'est pas dans le NAND
 
 Piste fermée, et c'est un résultat utile. Le dump de la mémoire de masse
