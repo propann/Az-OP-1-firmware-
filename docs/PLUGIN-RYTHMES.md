@@ -101,7 +101,7 @@ deux dispositions, la table réglée, la borne des 24 pads et le texte affiché.
 | pads : dispositions STOCK/PACKED, table réglée à la main, borne des 24 pads | inclus | oui |
 | syntaxe contre les en-têtes du SDK | `./build.sh check` | **0 erreur, 0 avertissement** |
 | `.knl` contre un lien `bfin-elf-ld` | `tools/verify_knl.py` (DELTA) | identique octet pour octet, 2 bases |
-| `.knl` relu par l'atelier | `node build/check-knl.mjs rythmes.knl` | `ok`, 0 erreur, 0 avertissement |
+| `.knl` relu par l'atelier | `validateKnl` (via `build/check-knl.mjs`, hors dépôt) | `ok`, 0 erreur, 0 avertissement |
 
 `docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 32 barres telles
 qu'elles sonnent, pas une illustration.
