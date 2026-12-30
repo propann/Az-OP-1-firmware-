@@ -128,6 +128,9 @@ async function downloadToWorkspace(url) {
   return { path: `firmware/${name}`, name, bytes: buffer.length, sha256: crypto.createHash('sha256').update(buffer).digest('hex') };
 }
 
+/** Messages du rendu pendant une verification : une erreur d'interface doit se lire, pas se deviner. */
+const consoleLog = [];
+
 function createWindow() {
   // En mode vérification (OP1_SMOKE), la fenêtre naît cachée : aucune fenêtre ne doit
   // surgir par-dessus le travail en cours. paintWhenInitiallyHidden garde le rendu actif,
@@ -145,6 +148,10 @@ function createWindow() {
       sandbox: false,
       backgroundThrottling: false,
     },
+  });
+  window.webContents.on('console-message', (_event, level, message, line) => {
+    if (consoleLog.length >= 40) return;
+    consoleLog.push({ level, line, message: String(message).slice(0, 300) });
   });
   if (isDev) window.loadURL(process.env.VITE_DEV_SERVER_URL);
   else window.loadURL(pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).href);
@@ -1050,6 +1057,19 @@ app.whenReady().then(async () => {
           report.lineInput = { erreur: String(error && error.message ? error.message : error) };
         }
       }
+      if (process.env.OP1_INPUT_SCAN) {
+        // Toutes les entrees, l'une apres l'autre : niveau, raie dominante et part du secteur.
+        // C'est ce qui dit sur quelle prise on est branche et laquelle est la moins bruitee.
+        try {
+          const wanted = Number(process.env.OP1_INPUT_SCAN);
+          const ms = Number.isFinite(wanted) && wanted >= 300 ? Math.min(4000, wanted) : 1200;
+          report.inputScan = await window.webContents.executeJavaScript(
+            `window.__op1LineInput ? window.__op1LineInput.scan({ ms: ${ms} }) : { error: 'pont absent' }`,
+          ).catch(error => ({ error: String(error && error.message ? error.message : error) }));
+        } catch (error) {
+          report.inputScan = { erreur: String(error && error.message ? error.message : error) };
+        }
+      }
       if (process.env.OP1_HUNDEKRAFT_TEST) {
         try {
           const opened = await hundekraftOpen(process.env.OP1_HUNDEKRAFT_TEST);
@@ -1159,11 +1179,15 @@ app.whenReady().then(async () => {
             report.shotClick = await window.webContents.executeJavaScript(
               `(() => { const node = document.querySelector(${selector}); if (node) { node.click(); return true; } return false; })()`,
             ).catch(() => false);
-            await new Promise(resolve => setTimeout(resolve, 400));
+            // Un delai reglable : une fenetre cachee etrangle ses minuteurs, il faut parfois
+            // attendre plus longtemps pour que l'etat vise apparaisse vraiment.
+            const settle = Number(process.env.OP1_SHOT_WAIT);
+            await new Promise(resolve => setTimeout(resolve, Number.isFinite(settle) && settle > 0 ? settle : 400));
             // Une fenêtre cachée peut ne pas recomposer : on lit l'état réel de la page, pas
             // seulement l'image, pour savoir si le clic a bien changé quelque chose.
+            const textSelector = JSON.stringify(process.env.OP1_SHOT_TEXT || '[data-machine-legend]');
             report.shotText = await window.webContents.executeJavaScript(
-              `(() => { const node = document.querySelector('[data-machine-legend]'); return node ? node.innerText : null; })()`,
+              `(() => { const node = document.querySelector(${textSelector}); return node ? node.innerText : null; })()`,
             ).catch(() => null);
           }
           // Une fenêtre cachée ne compose pas ses mises à jour : sans ce repaint forcé,
@@ -1177,6 +1201,8 @@ app.whenReady().then(async () => {
           report.shot = `échec : ${String(error && error.message ? error.message : error)}`;
         }
       }
+      const errors = consoleLog.filter(entry => entry.level >= 2);
+      if (errors.length > 0) report.consoleErrors = errors;
       await fs.writeFile(reportPath, JSON.stringify(report, null, 2));
       console.log(JSON.stringify(report));
       setTimeout(() => app.quit(), 500);

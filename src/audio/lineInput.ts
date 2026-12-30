@@ -70,6 +70,99 @@ export function verdictFor(level: number): string {
   return 'signal présent';
 }
 
+/** Fréquences du secteur et de ses harmoniques basses : la signature d'une boucle de masse. */
+export const MAINS_HZ = [50, 60, 100, 120, 150, 180];
+
+/** Raies examinées pour désigner le bruit dominant. Grille assez dense pour ne rien manquer. */
+const PROBE_HZ = [
+  40, 50, 60, 70, 80, 90, 100, 120, 140, 160, 180, 200, 250, 300,
+  350, 400, 440, 500, 600, 700, 800, 1000, 1200, 1500, 2000, 2500, 3000, 4000,
+];
+
+/**
+ * Amplitude (0..1) de la composante à `freq` Hz, par l'algorithme de Goertzel : un seul bin de
+ * DFT, sans bibliothèque. Sert à nommer un bruit, pas à faire de l'analyse spectrale fine.
+ */
+export function toneAmplitude(samples: ArrayLike<number>, sampleRate: number, freq: number): number {
+  const count = samples.length;
+  if (count === 0 || !(sampleRate > 0) || !(freq > 0) || freq >= sampleRate / 2) return 0;
+  const bin = Math.round((count * freq) / sampleRate);
+  if (bin <= 0) return 0;
+  const omega = (2 * Math.PI * bin) / count;
+  const coeff = 2 * Math.cos(omega);
+  let s1 = 0;
+  let s2 = 0;
+  for (let i = 0; i < count; i += 1) {
+    const s0 = samples[i] + coeff * s1 - s2;
+    s2 = s1;
+    s1 = s0;
+  }
+  const power = s1 * s1 + s2 * s2 - coeff * s1 * s2;
+  return Math.min(1, (2 * Math.sqrt(Math.max(0, power))) / count);
+}
+
+export interface NoiseReadout {
+  dominantHz: number;
+  dominantDbfs: number;
+  /** Part de l'énergie totale portée par les raies du secteur (0..1). */
+  mainsShare: number;
+  rms: number;
+  verdict: string;
+}
+
+/**
+ * Nomme le bruit d'une entrée : raie dominante, part du secteur, et ce que ça veut dire.
+ * Un ronflement à 50/100/150 Hz qui domine, c'est un problème de masse (USB + jack), pas un
+ * réglage de volume — d'où un verdict explicite plutôt qu'un simple niveau.
+ */
+export function analyseNoise(samples: ArrayLike<number>, sampleRate: number): NoiseReadout {
+  // Un décalage continu n'est ni audible ni utile : il gonfle le niveau et fausse les raies
+  // basses. On le retire avant toute mesure.
+  let mean = 0;
+  for (let i = 0; i < samples.length; i += 1) mean += samples[i];
+  mean = samples.length > 0 ? mean / samples.length : 0;
+  const centred = new Float32Array(samples.length);
+  for (let i = 0; i < samples.length; i += 1) centred[i] = samples[i] - mean;
+
+  const level = rms(centred);
+  const totalEnergy = level * level;
+  if (level <= 1e-5 || totalEnergy <= 0) {
+    return { dominantHz: 0, dominantDbfs: -96, mainsShare: 0, rms: 0, verdict: 'silence — aucun signal sur cette entrée' };
+  }
+  let mainsEnergy = 0;
+  for (const freq of MAINS_HZ) {
+    const amplitude = toneAmplitude(centred, sampleRate, freq);
+    mainsEnergy += (amplitude * amplitude) / 2;
+  }
+  let dominantHz = 0;
+  let dominant = 0;
+  for (const freq of PROBE_HZ) {
+    const amplitude = toneAmplitude(centred, sampleRate, freq);
+    if (amplitude > dominant) { dominant = amplitude; dominantHz = freq; }
+  }
+  const mainsShare = Math.min(1, mainsEnergy / totalEnergy);
+  // Sous −62 dBFS environ il n'y a rien à écouter : c'est le fond de l'entrée. Le dire évite de
+  // prendre une mesure au repos pour un défaut de branchement, et inversement de crier « boucle
+  // de masse » sur une prise à vide.
+  const quiet = level < 8e-4;
+  let verdict: string;
+  if (mainsShare > 0.5) {
+    verdict = quiet
+      ? 'fond de bruit — ronflement du secteur capté par l’entrée (rien ne joue)'
+      : 'ronflement du secteur — boucle de masse probable (USB + jack)';
+  } else if (mainsShare > 0.15) {
+    verdict = quiet ? 'fond de bruit — un peu de secteur' : 'bruit du secteur présent';
+  } else if (dominant > 0.01) {
+    verdict = `bruit concentré autour de ${dominantHz} Hz`;
+  } else {
+    verdict = 'bruit continu, sans raie dominante';
+  }
+  return {
+    dominantHz, dominantDbfs: Number(dbfs(dominant).toFixed(1)),
+    mainsShare: Number(mainsShare.toFixed(3)), rms: Number(level.toFixed(5)), verdict,
+  };
+}
+
 /** Étiquette du niveau pour l'affichage. */
 export function describeLevel(level: number): string {
   if (level <= 1e-5) return 'silence';
@@ -173,9 +266,12 @@ export class LineInput {
   private analyser: AnalyserNode | null = null;
   private sink: GainNode | null = null;
   private monitor: GainNode | null = null;
+  private hub: GainNode | null = null;
+  private notches: BiquadFilterNode[] = [];
+  private humFilter = false;
   private processor: ScriptProcessorNode | null = null;
   private chunks: Float32Array[] = [];
-  private reading = new Float32Array(2048);
+  private reading = new Float32Array(8192);
   private chosen = '';
 
   get deviceId(): string { return this.chosen; }
@@ -213,8 +309,26 @@ export class LineInput {
     if (this.ctx.state === 'suspended') await this.ctx.resume();
 
     this.source = this.ctx.createMediaStreamSource(this.stream);
+    // Trois coupe-bandes sur le secteur (50, 100, 150 Hz). En allpass ils laissent tout passer :
+    // le filtre s'active sans recâbler le graphe, et le signal mesuré reste le signal brut.
+    this.notches = [50, 100, 150].map(freq => {
+      const notch = this.ctx!.createBiquadFilter();
+      notch.type = this.humFilter ? 'notch' : 'allpass';
+      notch.frequency.value = freq;
+      notch.Q.value = 12;
+      return notch;
+    });
+    this.hub = this.ctx.createGain();
+    let tail: AudioNode = this.source;
+    for (const notch of this.notches) {
+      tail.connect(notch);
+      tail = notch;
+    }
+    tail.connect(this.hub);
+
     this.analyser = this.ctx.createAnalyser();
-    this.analyser.fftSize = 2048;
+    // 8192 échantillons (~186 ms) : à 2048, le 50 Hz tombait dans le même bin que le continu.
+    this.analyser.fftSize = 8192;
     this.analyser.smoothingTimeConstant = 0;
     // Un nœud sans sortie n'est pas tiré par le moteur audio : ce gain à zéro sert de puits,
     // sans faire de bruit. L'écoute passe par un gain séparé, muet par défaut.
@@ -223,10 +337,10 @@ export class LineInput {
     this.monitor = this.ctx.createGain();
     this.monitor.gain.value = 0;
 
-    this.source.connect(this.analyser);
+    this.hub.connect(this.analyser);
     this.analyser.connect(this.sink);
     this.sink.connect(this.ctx.destination);
-    this.source.connect(this.monitor);
+    this.hub.connect(this.monitor);
     this.monitor.connect(this.ctx.destination);
     this.chosen = deviceId ?? '';
   }
@@ -240,6 +354,24 @@ export class LineInput {
     return { rms: value, peak: peak(this.reading), dbfs: dbfs(value) };
   }
 
+  /** Coupe le ronflement du secteur sur le signal écouté et enregistré. */
+  setHumFilter(on: boolean): void {
+    this.humFilter = on;
+    for (const notch of this.notches) notch.type = on ? 'notch' : 'allpass';
+  }
+
+  isHumFilter(): boolean { return this.humFilter; }
+
+  /** Nomme le bruit de l'entrée : raie dominante et part du secteur. */
+  readNoise(): NoiseReadout {
+    if (!this.analyser) {
+      return { dominantHz: 0, dominantDbfs: -96, mainsShare: 0, rms: 0, verdict: 'entrée non ouverte' };
+    }
+    if (this.reading.length !== this.analyser.fftSize) this.reading = new Float32Array(this.analyser.fftSize);
+    this.analyser.getFloatTimeDomainData(this.reading);
+    return analyseNoise(this.reading, this.sampleRate);
+  }
+
   /** Écoute sur les haut-parleurs du PC. Explicitement demandé, jamais par défaut. */
   setMonitoring(on: boolean): void {
     if (this.monitor && this.ctx) this.monitor.gain.setTargetAtTime(on ? 1 : 0, this.ctx.currentTime, 0.02);
@@ -247,7 +379,7 @@ export class LineInput {
 
   /** Démarre l'enregistrement en mémoire, au taux du contexte. */
   startRecording(): boolean {
-    if (!this.ctx || !this.source || !this.sink) return false;
+    if (!this.ctx || !this.hub || !this.sink) return false;
     if (this.processor) return true;
     this.chunks = [];
     const processor = this.ctx.createScriptProcessor(4096, 2, 1);
@@ -262,7 +394,7 @@ export class LineInput {
       }
       this.chunks.push(merged);
     };
-    this.source.connect(processor);
+    this.hub.connect(processor);
     processor.connect(this.sink);
     this.processor = processor;
     return true;
@@ -272,7 +404,7 @@ export class LineInput {
   stopRecording(): Uint8Array {
     if (this.processor) {
       try {
-        this.source?.disconnect(this.processor);
+        this.hub?.disconnect(this.processor);
         this.processor.disconnect();
       } catch { /* déjà détaché */ }
       this.processor.onaudioprocess = null;
@@ -284,7 +416,7 @@ export class LineInput {
   close(): void {
     if (this.processor) {
       try {
-        this.source?.disconnect(this.processor);
+        this.hub?.disconnect(this.processor);
         this.processor.disconnect();
       } catch { /* déjà détaché */ }
       this.processor.onaudioprocess = null;
@@ -298,6 +430,9 @@ export class LineInput {
     this.analyser = null;
     this.monitor?.disconnect();
     this.monitor = null;
+    this.hub?.disconnect();
+    this.hub = null;
+    this.notches = [];
     this.sink?.disconnect();
     this.sink = null;
     const ctx = this.ctx;
@@ -320,6 +455,7 @@ export interface CaptureReport {
   dbfs: number;
   verdict: string;
   waveform: number[];
+  noise?: NoiseReadout;
   wavBase64?: string;
   error?: string;
 }
@@ -367,6 +503,7 @@ export async function captureLineInput(options: { ms?: number; deviceId?: string
     report.dbfs = Number(dbfs(report.peak).toFixed(1));
     report.verdict = verdictFor(report.peak);
     report.waveform = waveform(floats, 240);
+    report.noise = analyseNoise(floats, report.sampleRate || 44100);
     report.wavBase64 = toBase64(wav);
     report.deviceId = line.deviceId || chosen.deviceId;
   } catch (error) {
@@ -378,12 +515,37 @@ export async function captureLineInput(options: { ms?: number; deviceId?: string
 }
 
 /**
+ * Mesure toutes les entrées, l'une après l'autre : c'est ce qui dit sur quelle prise on est
+ * branché et laquelle est la moins bruitée. Sans fenêtre, c'est le seul moyen de comparer.
+ */
+export async function scanInputs(options: { ms?: number } = {}): Promise<{
+  total: number;
+  results: Array<{ deviceId: string; label: string; dbfs: number; verdict: string; noise: NoiseReadout | null; error?: string }>;
+}> {
+  const ms = Math.max(300, Math.min(4000, options.ms ?? 1200));
+  const inputs = await listInputs();
+  const results = [];
+  for (const input of inputs) {
+    const report = await captureLineInput({ ms, deviceId: input.deviceId });
+    results.push({
+      deviceId: input.deviceId,
+      label: input.label,
+      dbfs: report.dbfs,
+      verdict: report.error ? `erreur : ${report.error}` : report.verdict,
+      noise: report.noise ?? null,
+    });
+  }
+  return { total: results.length, results };
+}
+
+/**
  * Expose la capture au processus principal pour les vérifications sans fenêtre.
  * Rien n'est ouvert tant que personne n'appelle `capture`.
  */
 export function installLineInputBridge(): void {
   if (typeof window === 'undefined') return;
   (window as unknown as { __op1LineInput?: unknown }).__op1LineInput = {
-    listInputs, pickInput, capture: captureLineInput, encodeWav, readWavPcm16, verdictFor,
+    listInputs, pickInput, capture: captureLineInput, scan: scanInputs,
+    encodeWav, readWavPcm16, verdictFor, analyseNoise,
   };
 }

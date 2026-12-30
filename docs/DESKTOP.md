@@ -307,6 +307,53 @@ Le panneau « Le son de la machine, par le jack » (onglet *Écran*) fait le res
 Ce que le panneau ne fait pas : fabriquer du son. Le moteur de synthèse de l'application reste muet
 par défaut (`src/audio/engine.ts`) — il n'y a qu'un seul son, celui de l'appareil.
 
+### Nommer le bruit
+
+Sous le niveau, le panneau nomme ce qu'il entend : raie dominante, part du secteur (50/100/150 Hz)
+et ce que ça implique. Mesure de Goertzel sur une fenêtre de 8192 échantillons (~186 ms), continu
+retiré — sans ça, le 50 Hz tombait dans le même bin que l'offset et la mesure désignait 40 Hz.
+
+| Ce qui s'affiche | Ce que ça veut dire |
+|---|---|
+| `fond de bruit — ronflement du secteur capté par l'entrée (rien ne joue)` | jack vide : le −64 dBFS entendu est la prise qui capte le secteur, pas une panne |
+| `ronflement du secteur — boucle de masse probable (USB + jack)` | signal utile **et** secteur dominant : l'alimentation USB et le câble audio forment une boucle |
+| `bruit concentré autour de N Hz` | pas de secteur, mais une raie : écran, alimentation à découpage, ventilateur |
+| `bruit continu, sans raie dominante` | souffle large bande (gain d'entrée trop haut, préampli micro) |
+
+Une case **couper le ronflement du secteur** insère trois coupe-bandes (50 / 100 / 150 Hz, Q = 12)
+sur le signal écouté et enregistré. Elle est décochée par défaut : le signal brut est la vérité,
+le filtre est un dépannage, pas un maquillage. Un coupe-bande étroit retire le ronflement sans
+manger les basses de l'appareil (le 40 Hz du kick reste).
+
+Relevé jack vide, 2026-12-30 : `bruit dominant 50 Hz (-64,5 dBFS) · secteur 78 %`.
+
+### L'USB, jusqu'où il peut aller
+
+Les mises à jour officielles de l'OP-1 (#243) ont ajouté le streaming audio USB ; le manuel parle
+de sélectionner l'USB comme **source d'entrée** de la machine, et d'utiliser l'OP-1 comme interface.
+Ce qui est mesuré ici, avec cet appareil et ce firmware : `enumerateDevices()` ne renvoie que des
+`audiooutput` (deux : « Haut-parleurs (OP-1) » et sa variante Communications), aucune `audioinput`.
+Un appareil qui déclarerait une entrée apparaîtrait dans la liste du panneau et serait sélectionnable
+tel quel — c'est le test à refaire appareil branché, dans chaque mode (firmware, disk, bootloader).
+
+Le crochet qui scanne **toutes** les entrées, une par une, dit laquelle est la moins bruitée :
+
+```bash
+OP1_SMOKE=1 OP1_INPUT_SCAN=1200 ./node_modules/.bin/electron .
+```
+
+Relevé du 2026-12-30, rien de branché sur l'OP-1 :
+
+| Entrée | Crête | Dominante | Secteur |
+|---|---|---|---|
+| Entrée ligne (High Definition Audio) | −62,0 dBFS | 50 Hz | 24 % |
+| Microphone (Razer Barracuda X) | −60,2 dBFS | 300 Hz | 0 % |
+| Microphone (EMEET PIXY 2K) | −20,0 dBFS | 300 Hz | 0 % |
+| EMEET Virtual Audio | −90,5 dBFS | 1500 Hz | 0 % |
+
+Les micros à −20/−25 dBFS captent la pièce : ce sont des entrées à fort gain, à éviter pour une
+ligne. L'entrée ligne est la plus silencieuse en valeur absolue.
+
 Relevé du 2026-12-30, **jack non branché** : `peak 0.00076`, `-62.4 dBFS`, verdict « signal très
 faible — vérifier le câble et le volume de la machine ». Autrement dit : le plancher de bruit de
 l'entrée. C'est exactement ce qu'on doit lire quand le câble manque ; ce n'est pas une panne de
@@ -350,6 +397,9 @@ En mode `OP1_SMOKE=1`, trois variables supplémentaires :
 | `OP1_SHOT_HEIGHT` | agrandit la fenêtre pour photographier toute une page |
 | `OP1_INPUT_TEST` | millisecondes de mesure de l'entrée ligne, puis WAV écrit par le pont IPC |
 | `OP1_INPUT_DEVICE` | force l'entrée à ouvrir (identifiant de périphérique) |
+| `OP1_INPUT_SCAN` | millisecondes par entrée ; mesure **toutes** les entrées et rend leur bruit |
+| `OP1_SHOT_WAIT` | délai après le clic avant la photo (défaut 400 ms) |
+| `OP1_SHOT_TEXT` | sélecteur CSS du texte à lire dans la page (défaut `[data-machine-legend]`) |
 
 Ces captures ont déjà servi : elles ont révélé une **page blanche** dans le paquet (assets en
 `/assets/...` absolu, que `file://` ne résout pas). `base: './'` corrige, et la vérification se

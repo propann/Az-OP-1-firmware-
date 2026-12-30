@@ -107,7 +107,13 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 - Le MIDI de l'appareil entre dans l'émulateur par `op1_key(bank, pin, pressed)` : notes → touches,
   CC 1..4 → impulsions d'encodeur. **Prouvé** : `t1` (bank 3, pin 6) fait passer l'écran émulé du
   menu `TE-BOOT v2.28` à `=== Firmware Upload ===`.
-- `tsc` 0 erreur, **242 tests** verts sur 27 fichiers.
+- `tsc` 0 erreur, **250 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
+  (Goertzel, fenêtre 8192, continu retiré) et offre un coupe-bande 50/100/150 Hz, décoché par
+  défaut. Mesure jack vide : `50 Hz, -64,5 dBFS, secteur 78 %` → « fond de bruit », pas une panne.
+- Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
+  (`-62 dBFS`), les micros casque/caméra sont à `-20/-25 dBFS` (ils captent la pièce — à éviter
+  pour une ligne). L'USB de cet appareil ne déclare **aucune** entrée audio ; le #243 officiel a
+  ajouté le streaming audio, donc le test est à refaire appareil branché (voir `docs/DESKTOP.md`).
 - **Entrée ligne — le son de la machine** (onglet *Écran*, panneau « Le son de la machine, par le
   jack »). Mesuré : l'OP-1 n'expose **aucune entrée** audio USB (une seule interface `MI_00`, classe
   MEDIA ; `enumerateDevices` ne voit que « Haut-parleurs (OP-1) »). Le son ne remonte donc **pas**
@@ -146,7 +152,7 @@ make test               # tout le dépôt : web, outils Python, ressources, plug
 make build
 
 npm run lint            # tsc --noEmit
-npm run test            # vitest run  (attendre 242 tests)
+npm run test            # vitest run  (attendre 250 tests)
 npm run build           # tsc + vite
 
 # capture sans fenêtre (jamais sans OP1_SMOKE)
@@ -165,7 +171,8 @@ Crochets de développement (détail dans `docs/DESKTOP.md`) : `OP1_SMOKE`, `OP1_
 `OP1_SHOT_TAB`, `OP1_SHOT_HEIGHT`, `OP1_SHOT_CLICK` (joué **juste avant** la photo),
 `OP1_SELFTEST`, `OP1_DEVICE_TEST`, `OP1_MIDI_TEST`, `OP1_HUNDEKRAFT_TEST`, `OP1_SCREENS_TEST`,
 `OP1_INPUT_TEST` (millisecondes de mesure de l'entrée ligne ; `OP1_INPUT_DEVICE` pour forcer une
-entrée), `OP1_WORKSHOP_DIR`.
+entrée), `OP1_INPUT_SCAN` (mesure toutes les entrées), `OP1_SHOT_WAIT` (délai avant la photo),
+`OP1_SHOT_TEXT` (sélecteur du texte lu dans la page), `OP1_WORKSHOP_DIR`.
 
 Commits : message utile + pied obligatoire
 

@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { desktopApi, type RecordingSaved } from '../desktop/api';
-import { LineInput, describeLevel, listInputs, pickInput, verdictFor, type AudioInput } from '../audio/lineInput';
+import {
+  LineInput, describeLevel, listInputs, pickInput, verdictFor,
+  type AudioInput, type NoiseReadout,
+} from '../audio/lineInput';
 
 const card = 'rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5';
 const label = 'text-[11px] uppercase tracking-widest text-zinc-500';
@@ -31,6 +34,8 @@ export const LineInputPanel: React.FC = () => {
   const [level, setLevel] = useState(0);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
+  const [noise, setNoise] = useState<NoiseReadout | null>(null);
+  const [humFilter, setHumFilter] = useState(false);
   const [saved, setSaved] = useState<RecordingSaved | null>(null);
   const [note, setNote] = useState('');
 
@@ -64,6 +69,7 @@ export const LineInputPanel: React.FC = () => {
     setRecording(false);
     setLevel(0);
     setSeconds(0);
+    setNoise(null);
   }, []);
 
   useEffect(() => () => close(), [close]);
@@ -79,9 +85,14 @@ export const LineInputPanel: React.FC = () => {
       void refresh();
       // Un intervalle plutôt qu'une boucle d'animation : la mesure continue même quand la
       // fenêtre est masquée ou recouverte, là où requestAnimationFrame est suspendu.
+      // Le niveau toutes les 50 ms ; le nom du bruit toutes les 400 ms, c'est assez pour lire.
+      let tick = 0;
       const loop = () => {
-        if (!lineRef.current) return;
-        setLevel(lineRef.current.level().peak);
+        const line = lineRef.current;
+        if (!line) return;
+        setLevel(line.level().peak);
+        tick += 1;
+        if (tick % 8 === 0) setNoise(line.readNoise());
       };
       meterRef.current = window.setInterval(loop, 50);
       loop();
@@ -97,6 +108,14 @@ export const LineInputPanel: React.FC = () => {
     const next = !monitoring;
     line.setMonitoring(next);
     setMonitoring(next);
+  };
+
+  const toggleHumFilter = () => {
+    const line = lineRef.current;
+    if (!line) return;
+    const next = !humFilter;
+    line.setHumFilter(next);
+    setHumFilter(next);
   };
 
   const toggleRecording = async () => {
@@ -195,6 +214,21 @@ export const LineInputPanel: React.FC = () => {
             <span className="text-zinc-400">{describeLevel(level)} · crête</span>
             <span className={level > 0.001 ? 'text-emerald-300' : 'text-amber-300'} data-shot="line-input-verdict">{verdict}</span>
           </div>
+          {noise && noise.rms > 1e-5 && (
+            <p className="mt-1 text-[11px] font-mono text-zinc-500" data-shot="line-input-noise">
+              bruit dominant {noise.dominantHz} Hz ({noise.dominantDbfs} dBFS) · secteur {Math.round(noise.mainsShare * 100)} % · {noise.verdict}
+            </p>
+          )}
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-[11px] font-mono text-zinc-400">
+            <input
+              type="checkbox"
+              checked={humFilter}
+              onChange={toggleHumFilter}
+              className="h-3.5 w-3.5 accent-cyan-500"
+              data-shot="line-input-hum"
+            />
+            couper le ronflement du secteur (coupe-bandes 50 / 100 / 150 Hz)
+          </label>
         </div>
       )}
 

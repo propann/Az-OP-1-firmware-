@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
-  concatSamples, dbfs, describeLevel, encodeWav, peak, pickInput, readWavPcm16, rms,
-  verdictFor, waveform, type AudioInput,
+  analyseNoise, concatSamples, dbfs, describeLevel, encodeWav, peak, pickInput, readWavPcm16, rms,
+  toneAmplitude, verdictFor, waveform, type AudioInput,
 } from './lineInput';
+
+/** Sinusoïde de test : amplitude et fréquence choisies, une seconde au taux demandé. */
+function tone(freq: number, amplitude = 0.25, sampleRate = 44100, seconds = 1): Float32Array {
+  const samples = new Float32Array(Math.round(sampleRate * seconds));
+  for (let i = 0; i < samples.length; i += 1) {
+    samples[i] = amplitude * Math.sin((2 * Math.PI * freq * i) / sampleRate);
+  }
+  return samples;
+}
 
 const inputs: AudioInput[] = [
   { deviceId: 'mic-1', label: 'Microphone (Razer Barracuda X 2.4)' },
@@ -113,6 +122,59 @@ describe('WAV', () => {
 
   it('rassemble les blocs dans l’ordre d’arrivée', () => {
     expect(Array.from(concatSamples(chunks))).toEqual([0, 0.5, -0.5, 1, -1, 0.25]);
+  });
+});
+
+describe('nommer le bruit', () => {
+  it('mesure l’amplitude d’une raie à sa fréquence', () => {
+    expect(toneAmplitude(tone(100, 0.25), 44100, 100)).toBeCloseTo(0.25, 2);
+  });
+
+  it('ne voit rien là où il n’y a pas de raie', () => {
+    expect(toneAmplitude(tone(100, 0.25), 44100, 1000)).toBeLessThan(0.01);
+  });
+
+  it('désigne le ronflement du secteur et le nomme', () => {
+    const hum = tone(50, 0.3);
+    const readout = analyseNoise(hum, 44100);
+    expect(readout.dominantHz).toBe(50);
+    expect(readout.mainsShare).toBeGreaterThan(0.9);
+    expect(readout.verdict).toContain('boucle de masse');
+    expect(readout.dominantDbfs).toBeCloseTo(-10.5, 0);
+  });
+
+  it('reconnaît aussi le 60 Hz et ses harmoniques', () => {
+    expect(analyseNoise(tone(120, 0.2), 44100).dominantHz).toBe(120);
+    expect(analyseNoise(tone(120, 0.2), 44100).mainsShare).toBeGreaterThan(0.5);
+  });
+
+  it('ne crie pas au secteur sur un la 440 pur', () => {
+    const readout = analyseNoise(tone(440, 0.3), 44100);
+    expect(readout.mainsShare).toBeLessThan(0.15);
+    expect(readout.verdict).toContain('440');
+  });
+
+  it('ignore un décalage continu qui masquerait le 50 Hz', () => {
+    const samples = tone(50, 0.2);
+    for (let i = 0; i < samples.length; i += 1) samples[i] += 0.4; // Offset DC franc
+    const readout = analyseNoise(samples, 44100);
+    expect(readout.dominantHz).toBe(50);
+    expect(readout.mainsShare).toBeGreaterThan(0.9);
+  });
+
+  it('annonce le silence quand il n’y a rien', () => {
+    const readout = analyseNoise(new Float32Array(2048), 44100);
+    expect(readout.verdict).toContain('silence');
+    expect(readout.mainsShare).toBe(0);
+  });
+
+  it('trouve le secteur même noyé sous du signal utile', () => {
+    const mixed = tone(220, 0.2);
+    const hum = tone(50, 0.12);
+    for (let i = 0; i < mixed.length; i += 1) mixed[i] += hum[i];
+    const readout = analyseNoise(mixed, 44100);
+    expect(readout.mainsShare).toBeGreaterThan(0.1);
+    expect(readout.mainsShare).toBeLessThan(0.9);
   });
 });
 
