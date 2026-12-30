@@ -13,7 +13,7 @@ const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { MAX_DOWNLOAD_BYTES, isAllowedUrl, safeName, assertInsidePath, extractCandidates } = require('./shared.cjs');
 const {
-  isPluginFile, pluginDirectory, classifyVolume, planSend, describePlan, idIssue,
+  isPluginFile, pluginDirectory, classifyVolume, canSendPlugins, planSend, describePlan, idIssue,
   MAX_PLUGIN_BYTES, MAX_PLUGIN_COUNT,
 } = require('./device.cjs');
 
@@ -304,12 +304,82 @@ async function scanVolume(root) {
   const signature = classifyVolume(entries.map(entry => ({ name: entry.name, isDirectory: entry.isDirectory() })));
   if (!signature.isOp1) return null;
   const pluginDir = pluginDirectory(root, signature.contentDir);
+  const pluggable = canSendPlugins(signature);
   let writable = true;
   try { fssync.accessSync(root, fssync.constants.W_OK); } catch { writable = false; }
   return {
     id: root, root, label: path.basename(root) || root, signature, pluginDir, writable,
-    plugins: await readDevicePlugins(pluginDir).catch(() => []),
+    layout: signature.layout,
+    canSendPlugins: pluggable,
+    plugins: pluggable ? await readDevicePlugins(pluginDir).catch(() => []) : [],
     firmware: entries.filter(entry => entry.isFile() && /\.op1$/i.test(entry.name)).map(entry => entry.name),
+  };
+}
+
+/** Inventaire complet d'un volume : dossiers, espace, fichiers récents. */
+async function deviceState(volumeId) {
+  const volume = await requireVolume(volumeId);
+  const folders = [];
+  const files = [];
+  let entries = [];
+  try { entries = await fs.readdir(volume.root, { withFileTypes: true }); } catch { entries = []; }
+
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    if (/^System Volume Information$/i.test(entry.name)) continue;
+    let count = 0;
+    let bytes = 0;
+    const stack = [path.join(volume.root, entry.name)];
+    while (stack.length > 0) {
+      const dir = stack.pop();
+      let list;
+      try { list = await fs.readdir(dir, { withFileTypes: true }); } catch { continue; }
+      for (const item of list) {
+        const full = path.join(dir, item.name);
+        if (item.isDirectory()) { stack.push(full); continue; }
+        if (!item.isFile()) continue;
+        const stat = await fs.stat(full).catch(() => null);
+        if (!stat) continue;
+        count += 1;
+        bytes += stat.size;
+        if (files.length < 800) {
+          files.push({
+            path: path.relative(volume.root, full).split(path.sep).join('/'),
+            bytes: stat.size,
+            modified: stat.mtime.toISOString(),
+          });
+        }
+      }
+    }
+    folders.push({ name: entry.name, files: count, bytes });
+  }
+
+  let space = null;
+  try {
+    const stats = await fs.statfs(volume.root);
+    space = { total: Number(stats.blocks) * Number(stats.bsize), free: Number(stats.bfree) * Number(stats.bsize) };
+  } catch { space = null; }
+
+  files.sort((a, b) => (a.modified < b.modified ? 1 : -1));
+  const totalFiles = folders.reduce((sum, folder) => sum + folder.files, 0);
+  const totalBytes = folders.reduce((sum, folder) => sum + folder.bytes, 0);
+
+  return {
+    root: volume.root,
+    label: volume.label,
+    layout: volume.layout,
+    canSendPlugins: volume.canSendPlugins,
+    pluginDir: volume.canSendPlugins ? volume.pluginDir : null,
+    reasons: volume.signature.reasons,
+    userDirs: volume.signature.userDirs || [],
+    writable: volume.writable,
+    space,
+    totals: { folders: folders.length, files: totalFiles, bytes: totalBytes },
+    folders: folders.sort((a, b) => b.bytes - a.bytes),
+    firmware: volume.firmware,
+    plugins: volume.plugins,
+    newest: files.slice(0, 8),
+    scannedAt: new Date().toISOString(),
   };
 }
 
@@ -360,6 +430,8 @@ async function devicePlan(volumeId, names, options) {
   const plan = planSend(volume.plugins, incoming, { allowReplace: Boolean(options && options.allowReplace) });
   return { root: volume.root, pluginDir: volume.pluginDir, plan, summary: describePlan(plan) };
 }
+
+ipcMain.handle('device:state', (_event, volumeId) => deviceState(volumeId));
 
 ipcMain.handle('device:plan', (_event, volumeId, names, options) => devicePlan(volumeId, names, options));
 
@@ -568,6 +640,17 @@ app.whenReady().then(async () => {
           }
         } catch (error) {
           report.device = { error: String(error && error.message ? error.message : error) };
+        }
+      }
+      if (process.env.OP1_SHOT) {
+        try {
+          if (process.env.OP1_SHOT_HEIGHT) window.setSize(1280, Number(process.env.OP1_SHOT_HEIGHT));
+          await new Promise(resolve => setTimeout(resolve, 3500));
+          const image = await window.webContents.capturePage();
+          await fs.writeFile(path.resolve(process.env.OP1_SHOT), image.toPNG());
+          report.shot = path.resolve(process.env.OP1_SHOT);
+        } catch (error) {
+          report.shot = `échec : ${String(error && error.message ? error.message : error)}`;
         }
       }
       await fs.writeFile(reportPath, JSON.stringify(report, null, 2));

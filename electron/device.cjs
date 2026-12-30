@@ -13,6 +13,11 @@ const MAX_PLUGIN_COUNT = 64;
 const LOADER_DIR = 'plugins';
 /** Fichiers de l'arbre firmware : leur présence à côté de `content/` trahit un OP-1. */
 const CONTENT_MARKERS = ['kerntable.db', 'op1.db', 'op1_factory.db', 'tape.db'];
+/**
+ * Ce que le disk mode expose réellement (mesuré sur un OP-1 branché) : la partition
+ * utilisateur, pas `/yaffs2/content` ni `/yaffs2/plugins`.
+ */
+const USER_DIRS = ['album', 'drum', 'synth', 'tape'];
 
 /** Un nom de plugin acceptable : pas de séparateur, pas de fichier caché, bonne extension. */
 function isPluginFile(name) {
@@ -36,7 +41,9 @@ function idIssue(name) {
 }
 
 /**
- * Reconnaît la racine d'un OP-1 d'après ses entrées de premier niveau.
+ * Reconnaît la racine d'un OP-1 et le type de montage.
+ * - `user` : disk mode standard (album/, drum/, synth/, tape/) — pas d'accès aux plugins.
+ * - `firmware` : arbre `content/` + `plugins/` — plugins joignables.
  * @param {{name: string, isDirectory: boolean}[]} entries
  */
 function classifyVolume(entries) {
@@ -46,18 +53,31 @@ function classifyVolume(entries) {
   const reasons = [];
 
   const contentDir = dirs.has('content') ? 'content' : null;
-  if (contentDir) reasons.push('dossier content/');
-  if (dirs.has(LOADER_DIR)) reasons.push('dossier plugins/');
-
   const ldr = [...files].filter(name => /\.ldr$/i.test(name));
-  if (ldr.length > 0) reasons.push(`${ldr.length} fichier(s) .ldr`);
   const markers = CONTENT_MARKERS.filter(name => files.has(name));
-  if (markers.length > 0) reasons.push(`${markers.join(', ')}`);
+  const userDirs = USER_DIRS.filter(name => dirs.has(name));
 
-  const isOp1 = (contentDir !== null && (dirs.has(LOADER_DIR) || ldr.length > 0 || markers.length > 0))
-    || (dirs.has(LOADER_DIR) && ldr.length > 0);
+  const firmware = contentDir !== null && (dirs.has(LOADER_DIR) || ldr.length > 0 || markers.length > 0);
+  const user = userDirs.length >= 2;
 
-  return { isOp1, contentDir, reasons };
+  if (firmware) {
+    reasons.push('dossier content/');
+    if (dirs.has(LOADER_DIR)) reasons.push('dossier plugins/');
+    if (ldr.length > 0) reasons.push(`${ldr.length} fichier(s) .ldr`);
+    if (markers.length > 0) reasons.push(markers.join(', '));
+  }
+  if (user) reasons.push(userDirs.map(name => `${name}/`).join(' '));
+
+  let layout = null;
+  if (firmware) layout = 'firmware';
+  else if (user) layout = 'user';
+
+  return { isOp1: layout !== null, layout, contentDir: firmware ? contentDir : null, userDirs, reasons };
+}
+
+/** Les plugins ne sont joignables que sur un montage qui expose l'arbre firmware. */
+function canSendPlugins(classification) {
+  return Boolean(classification && classification.layout === 'firmware');
 }
 
 /** Dossier où le firmware cherche les plugins, pour une racine et un `content/` donnés. */
@@ -127,6 +147,7 @@ function describePlan(plan) {
 }
 
 module.exports = {
+  USER_DIRS,
   PLUGIN_EXTENSIONS,
   MAX_PLUGIN_BYTES,
   MAX_PLUGIN_COUNT,
@@ -136,6 +157,7 @@ module.exports = {
   pluginId,
   idIssue,
   classifyVolume,
+  canSendPlugins,
   pluginDirectory,
   planSend,
   describePlan,

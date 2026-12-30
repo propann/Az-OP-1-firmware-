@@ -24,7 +24,13 @@ export interface BuiltArchive { name: string; path: string; bytes: number; modif
 
 export interface DevicePlugin { name: string; bytes: number; sha256: string | null; warning: string | null }
 
-export interface VolumeSignature { isOp1: boolean; contentDir: string | null; reasons: string[] }
+export interface VolumeSignature {
+  isOp1: boolean;
+  layout: 'user' | 'firmware' | null;
+  contentDir: string | null;
+  userDirs: string[];
+  reasons: string[];
+}
 
 export interface DeviceVolume {
   id: string;
@@ -33,8 +39,34 @@ export interface DeviceVolume {
   signature: VolumeSignature;
   pluginDir: string;
   writable: boolean;
+  layout: 'user' | 'firmware' | null;
+  canSendPlugins: boolean;
   plugins: DevicePlugin[];
   firmware: string[];
+}
+
+export interface DeviceFolder { name: string; files: number; bytes: number }
+
+export interface DeviceFileEntry { path: string; bytes: number; modified: string }
+
+export interface SpaceInfo { total: number; free: number }
+
+export interface DeviceState {
+  root: string;
+  label: string;
+  layout: 'user' | 'firmware' | null;
+  canSendPlugins: boolean;
+  pluginDir: string | null;
+  reasons: string[];
+  userDirs: string[];
+  writable: boolean;
+  space: SpaceInfo | null;
+  totals: { folders: number; files: number; bytes: number };
+  folders: DeviceFolder[];
+  firmware: string[];
+  plugins: DevicePlugin[];
+  newest: DeviceFileEntry[];
+  scannedAt: string;
 }
 
 export interface DeviceScan {
@@ -106,6 +138,7 @@ export interface DesktopApi {
   importPlugins(): Promise<{ imported: string[] }>;
   installPlugins(studyName: string, names: string[]): Promise<{ study: string; installed: InstalledPlugin[] }>;
   scanDevices(): Promise<DeviceScan>;
+  deviceState(volumeId: string): Promise<DeviceState>;
   planSend(volumeId: string, names: string[], options?: { allowReplace?: boolean }): Promise<SendPlanResult>;
   sendPlugins(volumeId: string, names: string[], options?: { allowReplace?: boolean }): Promise<SendResult>;
   removeDevicePlugin(volumeId: string, name: string): Promise<{ removed: string; plugins: DevicePlugin[] }>;

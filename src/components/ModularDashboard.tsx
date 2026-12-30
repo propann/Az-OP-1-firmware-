@@ -66,7 +66,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
   tapeState,
   onSwitchToHardwareView
 }) => {
-  const [activeTab, setActiveTab] = useState<DashboardTab | 'cockpit'>('cockpit');
+  const [activeTab, setActiveTab] = useState<DashboardTab | 'cockpit'>('atelier-local');
 
   const [hexRequest, setHexRequest] = useState(0);
   const handleTabChange = (tab: DashboardTab | 'cockpit') => {

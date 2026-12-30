@@ -48,7 +48,8 @@ const createDefaultTrack = (id: number, name: string): TapeTrack => ({
 
 export const App: React.FC = () => {
   // Mode & Navigation
-  const [viewMode, setViewMode] = useState<'hardware' | 'dashboard'>('hardware');
+  // L'application s'ouvre sur l'atelier : c'est là qu'on lit l'appareil et charge un firmware.
+  const [viewMode, setViewMode] = useState<'hardware' | 'dashboard'>('dashboard');
   const [currentEngine, setCurrentEngine] = useState<SynthEngineType>('drwave');
   
   // Modals state

@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   importPlugins: () => ipcRenderer.invoke('plugins:import'),
   installPlugins: (studyName, names) => ipcRenderer.invoke('plugins:install', studyName, names),
   scanDevices: () => ipcRenderer.invoke('device:scan'),
+  deviceState: (volumeId) => ipcRenderer.invoke('device:state', volumeId),
   planSend: (volumeId, names, options) => ipcRenderer.invoke('device:plan', volumeId, names, options),
   sendPlugins: (volumeId, names, options) => ipcRenderer.invoke('device:send', volumeId, names, options),
   removeDevicePlugin: (volumeId, name) => ipcRenderer.invoke('device:remove', volumeId, name),

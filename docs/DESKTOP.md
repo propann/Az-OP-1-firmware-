@@ -55,7 +55,8 @@ principal sont toujours **relatifs** à ce dossier, et refusés s'ils en sortent
    firmware, comparer deux états.
 5. **Éditer l'étude, fichier par fichier** : remplacer un son, une image d'écran ou un `.knl` dans
    `content/`, supprimer ce qui ne doit pas partir — chaque écriture est relue et comparée par SHA-256.
-6. **Envoyer les plugins sur l'appareil** en disk mode : plan relu, écriture vérifiée, retrait.
+6. **Envoyer les plugins** quand le montage expose l'arbre firmware : plan relu, écriture vérifiée,
+   retrait. En disk mode standard, le dossier des plugins n'est pas visible et l'atelier refuse.
 7. **Déposer un firmware préparé** à la racine de l'appareil, prêt pour son menu de démarrage.
 
 ## Garde-fous
@@ -108,49 +109,42 @@ Désinstallation : *Paramètres → Applications*, ou `Uninstall Atelier OP-1.ex
 
 ## L'appareil, concrètement
 
-L'OP-1 se monte comme un disque en **disk mode**. Le firmware y cherche ses plugins au démarrage
-dans deux dossiers (`ext/kennel/synth_sdk/kennel/kn_boot.c`) :
+Relevé sur un OP-1 réellement branché (voir `docs/OP1-APPAREIL-RELEVE.md`) : le **disk mode**
+n'expose que la partition utilisateur.
 
-```c
-#define DIR_PLUGINS   "/yaffs2/plugins"
-#define DIR_CONTENT   "/yaffs2/content"
+```
+F:├── album/   2 fichiers
+├── tape/    4 fichiers
+├── drum/   19 fichiers (drum/user/*.aif)
+└── synth/  43 fichiers (synth/user/*.aif, synth/snapshot/)
 ```
 
-D'où le comportement de l'atelier :
+Pas de `content/`, pas de `plugins/`, pas de `.ldr`. Or le firmware lit ses plugins dans
+`/yaffs2/plugins` puis `/yaffs2/content` (`ext/kennel/synth_sdk/kennel/kn_boot.c`), deux dossiers
+internes que ce montage ne montre pas. L'atelier en tire deux comportements distincts :
 
-| Étape | Ce que fait l'atelier |
-|---|---|
-| Reconnaissance | un volume n'est proposé que si sa racine ressemble à un OP-1 : `content/`, `plugins/`, `.ldr`, ou les bases `op1.db`, `kerntable.db`, `tape.db` (au moins deux indices) |
-| Cible | `plugins/` posé **à côté** de `content/`, jamais ailleurs |
-| Avant écriture | plan affiché : ajouts, remplacements, inchangés, refusés |
-| Écriture | fichier temporaire `.part`, relecture, SHA-256 comparé à la source, puis renommage |
-| Remplacement | refusé par défaut ; il faut cocher « autoriser le remplacement », et l'ancien SHA-256 reste affiché |
-| Limites | 512 Kio par plugin, 64 plugins par envoi |
-| Retrait | suppression explicite d'un plugin présent, avec liste rafraîchie |
+| Montage reconnu | Indices | Ce qui est possible |
+|---|---|---|
+| `user` (disk mode réel) | `album/`, `drum/`, `synth/`, `tape/` | état complet de l'appareil, dépôt d'un `.op1`, **pas** d'envoi de plugin |
+| `firmware` (arbre complet) | `content/` + `plugins/` et/ou `.ldr` | tout le reste, dont l'envoi vérifié de `.knl` dans `plugins/` |
 
-Ce qui n'est **pas** fait : aucun flash, aucune écriture ailleurs que dans `plugins/` (ou la racine
-pour un `.op1`), et pas de SysEx. L'atelier utilise le disk mode, pas le chemin USB MIDI du
-Hundekraft Workshop : ce dernier est plus rapide mais demande une session MIDI et un protocole
-propre, non implémenté ici.
+En disk mode, l'onglet Plugins l'explique et refuse d'écrire : un `.knl` déposé à la racine ne
+serait jamais chargé. L'envoi de plugins demande le **USB MIDI (SysEx)** du firmware — hors
+périmètre pour l'instant.
 
-## Auto-test appareil (volume factice)
+## État de la machine
 
-Sous Windows, un dossier peut être monté en lettre sans droits admin :
+L'onglet **Machine** lit l'appareil et affiche : volume, type de montage, nombre de fichiers,
+occupation et espace libre, contenu dossier par dossier, fichiers les plus récents, espace
+réellement inscriptible. C'est une lecture seule : rien n'est écrit sans action explicite.
 
-```bash
-mkdir -p /tmp/faux-op1/{content,plugins}
-printf 'db' > /tmp/faux-op1/content/kerntable.db
-printf 'b'  > /tmp/faux-op1/te-boot.ldr
-cmd //c "subst Z: $(cygpath -w /tmp/faux-op1)"
+## Charger un firmware
 
-OP1_SMOKE=1 OP1_DEVICE_TEST=Z: OP1_DEVICE_PLUGINS=content_clouds.knl npm run desktop
-```
+Onglet **Machine** → « Charger un firmware sur l'appareil » : le `.op1` est copié à la racine en
+`.part`, relu, comparé par SHA-256, puis renommé. Les étapes restantes (éjection, menu de démarrage
+de l'OP-1) sont affichées après le dépôt ; aucune n'est pilotée depuis l'ordinateur.
 
-Variables reconnues par le crochet : `OP1_DEVICE_TEST` (lettre du volume), `OP1_DEVICE_PLUGINS`
-(noms séparés par des virgules, pris dans `workspace/plugins`), `OP1_DEVICE_FIRMWARE` (chemin
-relatif à déposer), `OP1_DEVICE_REMOVE` (plugin à retirer), `OP1_DEVICE_ALLOW_REPLACE=1`.
-
-## Ce qui a été vérifié
+## Ce qui a été vérifié## Ce qui a été vérifié
 
 | Quoi | Où | Résultat |
 |---|---|---|

@@ -4,13 +4,16 @@ import { describe, expect, it } from 'vitest';
 import device from './device.cjs';
 
 const {
-  isPluginFile, pluginId, idIssue, classifyVolume, pluginDirectory, planSend, describePlan,
+  isPluginFile, pluginId, idIssue, classifyVolume, canSendPlugins, pluginDirectory, planSend, describePlan,
   MAX_PLUGIN_BYTES,
 } = device as {
   isPluginFile(v: unknown): boolean;
   pluginId(name: string): string;
   idIssue(name: string): string | null;
-  classifyVolume(entries: { name: string; isDirectory: boolean }[]): { isOp1: boolean; contentDir: string | null; reasons: string[] };
+  classifyVolume(entries: { name: string; isDirectory: boolean }[]): {
+    isOp1: boolean; layout: 'user' | 'firmware' | null; contentDir: string | null; userDirs: string[]; reasons: string[];
+  };
+  canSendPlugins(classification: { layout: 'user' | 'firmware' | null }): boolean;
   pluginDirectory(root: string, contentDir: string | null): string;
   planSend(
     existing: { name: string; bytes?: number; sha256?: string }[],
@@ -72,6 +75,24 @@ describe('classifyVolume', () => {
     const result = classifyVolume([dir('DCIM'), file('photo.jpg'), dir('Musique')]);
     expect(result.isOp1).toBe(false);
     expect(result.reasons).toEqual([]);
+  });
+
+  it('reconnaît un OP-1 en disk mode réel (album/drum/synth/tape)', () => {
+    const result = classifyVolume([dir('album'), dir('drum'), dir('synth'), dir('tape'), dir('System Volume Information')]);
+    expect(result.isOp1).toBe(true);
+    expect(result.layout).toBe('user');
+    expect(result.userDirs).toEqual(['album', 'drum', 'synth', 'tape']);
+    expect(result.reasons).toContain('album/ drum/ synth/ tape/');
+  });
+
+  it('ne donne pas accès aux plugins en disk mode', () => {
+    expect(canSendPlugins(classifyVolume([dir('album'), dir('drum'), dir('synth'), dir('tape')]))).toBe(false);
+  });
+
+  it('donne accès aux plugins sur un arbre firmware', () => {
+    const result = classifyVolume([dir('content'), dir('plugins'), file('OP1_vdk.ldr')]);
+    expect(result.layout).toBe('firmware');
+    expect(canSendPlugins(result)).toBe(true);
   });
 
   it('refuse un dossier vide ou une entrée invalide', () => {
