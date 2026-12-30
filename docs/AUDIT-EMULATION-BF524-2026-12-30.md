@@ -55,8 +55,10 @@ décrit trois segments L1 instruction :
 La fenêtre continue de 80 Kio autorise à tort une zone réservée de 16 Kio.
 La carte de référence [op1emu CPU](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/cpu/cpu.cpp#L140-L148)
 distingue les trois parties ; elle modélise 128 Mio de SDRAM alors que
-nous avons 64 Mio. Faire confirmer la capacité réelle de l'OP-1 cible par
-documentation/traces, ne pas augmenter au hasard.
+nous avons 64 Mio. La [fiche officielle Teenage Engineering OP-1 original](https://teenage.engineering/products/op-1/original/modules)
+confirme 64 MB de SDRAM basse consommation (12 ns) et 512 MB de flash NAND.
+Conserver donc 64 Mio comme profil mémoire cible ; les 128 Mio d'op1emu
+sont un choix d'émulation, pas une preuve de capacité physique.
 
 Le fork QEMU modèle effectivement MMU/EVT/trace, mais son initialiseuse
 de périphériques système est décrite comme spécifique BF537 et se limite
@@ -182,3 +184,115 @@ cases = {
 Suite urgente : introduire des tests de régression rouges sur ces
 fixtures avant de corriger les trois implémentations. Le reste de la
 qualification native exige le binaire existant sur le poste Vibe.
+
+
+## Complément d'audit — mémoire physique et format de travail NAND
+
+Source fabricant : [Teenage Engineering, OP-1 original — hardware](https://teenage.engineering/products/op-1/original/modules).
+Il ne faut pas confondre RAM de travail (volatile), stockage intégré NAND
+(non volatile) et SRAM interne du BF524.
+
+| Ressource | Profil OP-1 original | Effet attendu dans le laboratoire |
+|---|---|---|
+| SDRAM externe | 64 Mo officiels | 64 Mio mappés de 0 jusqu'à 0x03FFFFFF ; 0x04000000 hors RAM. Le profil de référence op1emu mappe 128 Mio, ne pas recopier cette valeur sans raison. |
+| SRAM instruction L1 | 64 Kio effectivement mappés (32 + 16 + 16), avec trou de 16 Kio | Pas de fenêtre contiguë 80 Kio ; tester accès au dernier octet de chaque zone et refus du trou. |
+| SRAM données L1 | Deux banques de 32 Kio chacune, dont partie SRAM/cache selon contrôle | Cartographier séparément les plages, ne pas simuler un cache absent par un changement de mémoire globale. |
+| Scratch SRAM | 4 Kio | 0xFFB00000–0xFFB00FFF. |
+| NAND | 512 Mo officiels ; le modèle MT29F4G08 (4 Gbit) d'op1emu emploie 262 144 pages de 2048 octets + 64 octets auxiliaires OOB | 536 870 912 octets de données + 16 777 216 d'OOB = 553 648 128 octets (528 Mio). L'image attendue par op1emu a deux zones séparées, pas des pages alternées data/OOB. |
+
+Source géométrie : [op1emu documentation NAND](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/docs/nand-provisioning.md#L1-L12). Le fabricant
+[Micron](https://www.micron.com/products/storage/nand-flash/slc-nand/part-catalog/part-detail/mt29f4g08abbdahc-it-d)
+confirme la famille 4 Gbit, x8 et technologie SLC. Le suffixe d'une puce
+particulière et son boîtier ne sont pas prouvés pour tous les OP-1 : pas de
+recommandation d'achat/remplacement de chip sans relever le marquage réel.
+Aucune lecture, création ou publication d'une image de NAND personnelle
+n'est nécessaire pour les essais de structure ; fixtures de pages synthétiques.
+
+### P0 bis — preuve statique du chargement différé et du risque au reset
+
+Le [chargeur générique QEMU](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/core/loader.c#L119-L141)
+ne fait pas seulement une copie brute immédiate : `load_image_targphys_as`
+programme l'image via `rom_add_file_fixed_as`. La
+[fonction rom_reset](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/core/loader.c#L1250-L1300)
+copie ce contenu enregistré dans la mémoire au reset. La
+[finalisation machine](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/core/machine.c#L1577-L1602)
+enregistre ces opérations puis déclenche le reset inaugural.
+
+**Conséquence** : le flux LDR générique à l'adresse zéro peut être appliqué
+*après* les écritures décodées de notre chargeur. Si un bloc veut charger la
+SDRAM basse, il risque aussi de voir sa charge utile écrasée au reset. Ce
+n'est donc pas qu'un problème de bon PC. En revanche, la trace effective
+du poste Vibe n'est pas disponible et ne prouve pas encore qu'il y a eu
+écrasement de ce bloc du firmware précis.
+
+Contre-test natif isolé à faire en plus des cinq précédents :
+
+1. Utiliser uniquement une fixture synthétique à données connues, avec un
+   bloc DATA dans la SDRAM basse de marqueur différent de l'en-tête brut,
+   FIRST/FINAL distincts et une boucle minimale valide si le CPU est lancé.
+2. Journaliser les écritures du chargeur OP-1 et vérifier à l'arrêt initial
+   (`-S`) avec le moniteur la SDRAM basse, la zone d'entrée et le PC.
+3. Vérifier `loader_write_rom` via `-trace help`, puis activer l'événement
+   s'il est disponible. La
+   [déclaration d'événement](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/core/trace-events#L2)
+   donne adresse et taille et permet de distinguer l'écriture du ROM loader
+   du chargement LDR direct. Sur la machine OP-1 fixée, aucune copie
+   générique à zéro attribuée au fichier LDR ne doit subsister.
+4. Redémarrer la fixture et vérifier mêmes états au second reset. Ne pas
+   masquer un échec en forçant manuellement le PC. Vérifier que les
+   machines BF537 historiques gardent leur fonctionnement ELF/brut.
+   Le CPU Blackfin est initialisé au reset à 0xEF000000 selon
+   [cpu.c](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/target/bfin/cpu.c#L42-L73) ;
+   la finalisation machine ne couvre que les appareils reliés à son
+   arbre de bus. L'état CPU effectivement restauré doit être mesuré,
+   pas déduit du seul appel de reset.
+
+Un autre constat statique : le C teste FILL avant IGNORE, donc une
+combinaison des deux atteint l'écriture mémoire en C (tant que FINAL
+n'est pas présent), alors que TS la saute. Il faut refuser les
+combinaisons non documentées ou leur donner un contrat commun
+indépendamment du traitement de FINAL/INIT. Ne pas inventer la sémantique
+d'un drapeau.
+
+### P1 bis — périphériques annoncés mais réellement factices
+
+| Composant dans le fork QEMU épinglé | Constat statique concret | Test/ordre de correction |
+|---|---|---|
+| [SIC](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/bfin/bfin_sic.c#L62-L100) | Les écritures ne font que tracer, les lectures retournent zéro ; aucun traitement des masques, source IRQ et réveil. | Test avec fixture qui écrit/lit IMASK0/IMASK1 ; oracle ADI et op1emu. Tester IRQ avec un timer synthétique, assertion puis acquittement. |
+| [MMU](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/bfin/bfin_mmu.c#L78-L110) et [CPLB/TLB](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/target/bfin/helper.c#L50-L72) | Les MMIO CPLB ignorent les écritures et renvoient zéro ; le helper donne une translation identique, n'interprète pas les tables. | Tester registres et permissions indépendamment du boot ; signaler un accès non supporté plutôt que déclarer MMU fonctionnelle. |
+| [PLL](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/bfin/bfin_pll.c#L41-L99) | CHIPID fixé à 0x1234, état PLL constant au reset, pas d'évolution démontrée du verrouillage. | Ne pas placer des constantes supposées pour franchir les boucles ; confronter aux valeurs/reset et transitions documentées BF524. |
+| [EVT](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/bfin/bfin_evt.c#L20-L72) | Registres vecteurs présents en stockage, mais pas de lien démontré avec exécution du handler. L'exception système reste un abort. | Fixture avec vecteur connu, vérification de prise en compte et retour d'interruption ; la simple relecture d'un registre ne suffit pas. |
+
+**Attention au traçage SIC lui-même** : le tableau des noms de SIC
+du fork contient 10 entrées (indices 0 à 9). Or
+[mmr_name(off)](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/hw/bfin/bfin_devices.h#L13-L22)
+indexe sans contrôle de bornes sur `off/4`, tandis que la structure
+BF52x comporte un deuxième groupe. L'offset 0x4C de SIC_IMASK1
+est indice 19. Il est donc dans la plage déclarée de MMIO,
+mais hors du tableau utilisé pour le nom de trace ; risque statique
+de lecture hors limites du processus hôte (aucun crash reproduit).
+Avant d'activer la trace SIC détaillée, borner la résolution de noms
+et nommer les deux banques, sinon afficher l'adresse seule.
+Référence de comportement du second groupe :
+[op1emu SIC](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/cpu/sic.cpp#L22-L67).
+La [documentation ADI, chapitre 4](https://www.analog.com/media/en/dsp-documentation/processor-manuals/ADSP-BF52x_hwr_rev1.2.pdf)
+décrit également les deux séries de masques, pending et routage des
+interruptions.
+
+**Preuve manquante dans les logs existants** : `-d guest_errors,unimp`
+n'est pas équivalent à l'activation des événements trace. Les
+[événements bfin_reg_memory_read/write](https://github.com/vapier/qemu/blob/ae8fe9a85080fab503230411af068507af91a36c/trace-events#L33-L35)
+sont explicitement séparés : le read donne adresse/nom/largeur, sans
+valeur lue ; le write ajoute la valeur. Après sécurisation des noms,
+vérifier leur disponibilité via `-trace help` puis activer les
+événements dans une session bornée. Pour un read il faut instrumenter
+la valeur retournée, associer le PC à chaque accès, et enregistrer les
+codes d'arrêt. Ne pas conclure « aucune MMIO » sur absence de message
+dans la sortie actuelle.
+
+Ces constats proviennent directement du code épinglé et des
+spécifications ; aucun QEMU complet, firmware, dump ou OP-1 physique
+n'a été exécuté pour ce complément. La prochaine cible est d'abord
+le chargeur/initialisation validés en natif, ensuite la première
+exception ou MMIO distincte. Un faux succès de lecture MMIO à zéro
+ne constitue pas un progrès.
