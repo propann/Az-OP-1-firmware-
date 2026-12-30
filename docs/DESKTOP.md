@@ -144,6 +144,21 @@ Onglet **Machine** → « Charger un firmware sur l'appareil » : le `.op1` est 
 `.part`, relu, comparé par SHA-256, puis renommé. Les étapes restantes (éjection, menu de démarrage
 de l'OP-1) sont affichées après le dépôt ; aucune n'est pilotée depuis l'ordinateur.
 
+## Navigation : trois entrées, quatre onglets
+
+L'interface a été resserrée. Il n'y a plus ni grille de cartes, ni pastilles décoratives, ni barre
+redondante.
+
+| Niveau | Entrées | Ce qui est derrière |
+|---|---|---|
+| Application | **Atelier**, **Plugins**, **Outils ▾**, **Console matérielle** | les cinq vues historiques (cockpit, firmware & rack, modifications, studio, pipeline) sont dans le menu *Outils* |
+| Atelier | **Appareil**, **Écran**, **Firmware**, **Plugins** | l'édition d'étude vit dans *Firmware*, le journal est une bande repliée en bas |
+
+Règle appliquée : une action dominante par écran, et tout ce qui est décoratif ou redondant est
+supprimé. Les extractions transitoires (identité du core, écrans) vont dans le dossier temporaire du
+système, plus dans l'espace de travail ; les dossiers de comparaison restent dans
+`study/.compare-*`, hors des listes, et sont balayés s'ils datent de plus de six heures.
+
 ## Onglet Écran : machine et écrans réels
 
 L'onglet **Écran** dessine la machine (quatre encodeurs aux couleurs de l'appareil, 24 touches,

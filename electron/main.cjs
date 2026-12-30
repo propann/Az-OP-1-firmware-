@@ -35,6 +35,19 @@ async function ensureWorkspace() {
   return root;
 }
 
+/** Retire les dossiers de travail cachés laissés par une session précédente. */
+async function sweepHiddenStudies() {
+  const root = workspaceRoot();
+  const entries = await fs.readdir(path.join(root, 'study'), { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    if (!entry.isDirectory() || !entry.name.startsWith('.')) continue;
+    const full = path.join(root, 'study', entry.name);
+    const stat = await fs.stat(full).catch(() => null);
+    if (!stat || Date.now() - stat.mtimeMs < 6 * 3600 * 1000) continue;
+    await fs.rm(full, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
 /** Chemin relatif -> chemin absolu confiné dans l'espace de travail. */
 function resolveInWorkspace(root, relative) {
   if (typeof relative !== 'string' || !relative.trim()) throw new Error('chemin relatif attendu');
@@ -152,7 +165,7 @@ ipcMain.handle('workspace:list', async () => {
     root,
     firmware: await read('firmware'),
     plugins: await read('plugins'),
-    study: study.filter(e => e.isDirectory()).map(e => e.name),
+    study: study.filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name),
     built: await Promise.all(study
       .filter(e => e.isFile() && /\.op1$/i.test(e.name))
       .map(async entry => {
@@ -518,7 +531,7 @@ async function firmwareCore(relative) {
   const source = resolveInWorkspace(root, relative);
   if (!/\.op1$/i.test(source)) throw new Error('identité limitée aux .op1');
   const stamp = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
-  const target = path.join(root, 'study', `.core-${stamp}`);
+  const target = path.join(app.getPath('temp'), 'az-op-1', `core-${stamp}`);
   try {
     const run = await runPython(['unpack', source, '-o', target]);
     if (run.code !== 0) throw new Error(`extraction impossible : ${run.stderr.slice(-200).trim()}`);
@@ -560,7 +573,7 @@ async function firmwareScreensUncached(relative) {
   if (cached) return cached;
 
   const stamp = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
-  const target = path.join(root, 'study', `.screens-${stamp}`);
+  const target = path.join(app.getPath('temp'), 'az-op-1', `screens-${stamp}`);
   try {
     const run = await runPython(['unpack', source, '-o', target]);
     if (run.code !== 0) throw new Error(`extraction impossible : ${run.stderr.slice(-200).trim()}`);
@@ -735,6 +748,7 @@ ipcMain.handle('study:deleteFile', async (_event, studyName, relative) => {
 
 app.whenReady().then(async () => {
   await ensureWorkspace();
+  await sweepHiddenStudies();
   const window = createWindow();
   if (process.env.OP1_SMOKE === '1') {
     // mode verification automatisee : on charge, on rapporte, on quitte
@@ -814,6 +828,13 @@ app.whenReady().then(async () => {
             const target = JSON.stringify(String(process.env.OP1_SHOT_TAB).toLowerCase());
             await window.webContents.executeJavaScript(`window.location.hash = ${target}; true`).catch(() => false);
             await new Promise(resolve => setTimeout(resolve, 1500));
+          }
+          if (process.env.OP1_SHOT_CLICK) {
+            const selector = JSON.stringify(process.env.OP1_SHOT_CLICK);
+            await window.webContents.executeJavaScript(
+              `(() => { const node = document.querySelector(${selector}); if (node) { node.click(); return true; } return false; })()`,
+            ).catch(() => false);
+            await new Promise(resolve => setTimeout(resolve, 600));
           }
           await new Promise(resolve => setTimeout(resolve, 3500));
           report.url = window.webContents.getURL();

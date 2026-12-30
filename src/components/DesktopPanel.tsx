@@ -8,15 +8,13 @@ import {
 import { humanBytes } from '../studio/knlFormat';
 import { MachineScreenPanel } from './MachineScreenPanel';
 
-type Tab = 'machine' | 'ecran' | 'firmware' | 'plugins' | 'etude' | 'journal';
+type Tab = 'appareil' | 'ecran' | 'firmware' | 'plugins';
 
 const TABS: { id: Tab; label: string }[] = [
-  { id: 'machine', label: 'Machine' },
+  { id: 'appareil', label: 'Appareil' },
   { id: 'ecran', label: 'Écran' },
   { id: 'firmware', label: 'Firmware' },
   { id: 'plugins', label: 'Plugins' },
-  { id: 'etude', label: 'Étude' },
-  { id: 'journal', label: 'Journal' },
 ];
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
@@ -66,7 +64,7 @@ export const DesktopPanel: React.FC = () => {
   const api = desktopApi();
   const [tab, setTab] = useState<Tab>(() => {
     const fromHash = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
-    return TABS.some(item => item.id === fromHash) ? (fromHash as Tab) : 'machine';
+    return TABS.some(item => item.id === fromHash) ? (fromHash as Tab) : 'appareil';
   });
   const [info, setInfo] = useState<DesktopInfo | null>(null);
   const [listing, setListing] = useState<WorkspaceListing | null>(null);
@@ -92,6 +90,7 @@ export const DesktopPanel: React.FC = () => {
   const [core, setCore] = useState<CoreIdentity | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [showLog, setShowLog] = useState(false);
 
   const say = useCallback((line: string) => setLog(prev => [line, ...prev].slice(0, 60)), []);
   const volume = scan?.volumes.find(item => item.id === volumeId) ?? scan?.volumes[0] ?? null;
@@ -197,7 +196,7 @@ export const DesktopPanel: React.FC = () => {
           {state?.canSendPlugins && <Pill tone="ok">plugins joignables</Pill>}
           {state?.space && <Pill tone="muted">{humanBytes(state.space.free)} libres</Pill>}
           <Pill tone="muted">Electron {info?.versions.electron ?? '…'}</Pill>
-          <Pill tone={info?.python ? 'muted' : 'warn'}>python {info?.python ?? 'absent'}</Pill>
+          <Pill tone={info?.python ? 'muted' : 'warn'}>{info?.python ? 'Python prêt' : 'Python absent'}</Pill>
         </div>
         <button className={btnGhost} onClick={() => void run('actualisation', async () => {
           await refresh();
@@ -223,13 +222,14 @@ export const DesktopPanel: React.FC = () => {
         ))}
       </nav>
 
-      {tab === 'machine' && (
+      {tab === 'appareil' && (
         <div className="space-y-4">
           {!scan && <Section title="Recherche de l’appareil" hint="Branchez l’OP-1 en disk mode." />}
           {scan && scan.volumes.length === 0 && (
-            <Section title="Aucun appareil reconnu" hint={`${scan.scanned} volume(s) inspecté(s). Un OP-1 en disk mode montre album/ drum/ synth/ tape/.`}>
-              <button className={btn} onClick={() => void run('recherche', async () => { await findDevice(); })}>chercher à nouveau</button>
-            </Section>
+            <Section
+              title="Aucun appareil reconnu"
+              hint={`${scan.scanned} volume(s) inspecté(s). Branchez l’OP-1 en disk mode — il montre alors album/ drum/ synth/ tape/ — puis actualisez.`}
+            />
           )}
           {scan && scan.volumes.length > 1 && (
             <div className="flex items-center gap-2">
@@ -487,7 +487,7 @@ export const DesktopPanel: React.FC = () => {
                 <li key={file.path} className="flex items-center gap-2 py-2 text-xs font-mono">
                   <span className="flex-1 truncate text-zinc-300">{file.name}</span>
                   <span className="text-zinc-500">{humanBytes(file.bytes)}</span>
-                  <button className={btnGhost} disabled={busy !== null} onClick={() => { setPushTarget(file.path); setTab('machine'); }}>déposer…</button>
+                  <button className={btnGhost} disabled={busy !== null} onClick={() => { setPushTarget(file.path); setTab('appareil'); }}>déposer…</button>
                 </li>
               ))}
               {(listing?.built ?? []).length === 0 && <li className="py-2 text-xs text-zinc-500">aucune archive reconstruite</li>}
@@ -565,7 +565,7 @@ export const DesktopPanel: React.FC = () => {
         </div>
       )}
 
-      {tab === 'etude' && (
+      {tab === 'firmware' && (
         <div className="space-y-4">
           <Section title="Modifier une étude" hint="Un dossier extrait : remplacer un son, une image d’écran, un .knl dans content/, ou supprimer ce qui ne doit pas partir.">
             <div className="flex flex-wrap items-center gap-2">
@@ -616,13 +616,20 @@ export const DesktopPanel: React.FC = () => {
         </div>
       )}
 
-      {tab === 'journal' && (
-        <Section title="Journal" hint="Les dernières actions, la plus récente en haut.">
-          <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl border border-zinc-800 bg-zinc-950/60 p-4 text-[11px] font-mono text-zinc-400">
+      <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40">
+        <button
+          onClick={() => setShowLog(open => !open)}
+          className="flex w-full items-center justify-between px-4 py-2 text-xs text-zinc-500 transition hover:text-zinc-200 cursor-pointer"
+        >
+          <span>Journal · {log.length ? `${log.length} ligne(s)` : 'rien pour l’instant'}</span>
+          <span>{showLog ? '▴' : '▾'}</span>
+        </button>
+        {showLog && (
+          <pre className="max-h-56 overflow-auto whitespace-pre-wrap border-t border-zinc-800 px-4 py-3 text-[11px] font-mono text-zinc-400">
 {log.length ? log.join('\n') : 'rien pour l’instant'}
           </pre>
-        </Section>
-      )}
+        )}
+      </div>
     </div>
   );
 };
