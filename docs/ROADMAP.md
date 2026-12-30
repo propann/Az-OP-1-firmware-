@@ -1,5 +1,16 @@
 # Plan précis vers l'émulation de machine
 
+> **État du 2026-12-30** : ce plan était bâti autour d'un backend QEMU à créer.
+> `op1emu` a depuis rattrapé plusieurs paliers : P2/P3 (chargeur, boot),
+> P4 (NAND — provisionné YAFFS2, ECC OTP corrigé) et P5 en partie (écran
+> framebuffer, clavier par expander, touche → écran prouvé) sont **faits dans
+> op1emu** avec notre correctif (`patches/op1emu-050-tolerant-nand-et-windows.patch`,
+> preuves dans `labo-web/docs/EMULATION-OP1EMU.md`). Restent P6 (validation
+> différentielle — une seule version prouvée, pas trois) et P7 (cockpit :
+> l'onglet Écran charge encore le module officiel + te-boot). L'« ordre de
+> priorité immédiat » ci-dessous est historique (backend QEMU) ; la priorité
+> réelle est dans `AGENTS.md` §9.
+
 ## P0 — Laboratoire de formats
 
 Livrables : validation `.op1`, unpack sûr, repack, analyse LDR, comparaison et

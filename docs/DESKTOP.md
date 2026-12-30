@@ -202,9 +202,12 @@ L'onglet affiche **deux choses distinctes**, et l'interface le dit :
 - les **SVG de `content/display`** restent le dessin statique du firmware, utile pour juger un écran
   sans rien exécuter.
 
-Ce qui n'existe pas encore, c'est le **démarrage du firmware applicatif** : le loader s'arrête sur son
-menu, qui n'offre que l'envoi par câble USB ou des actions destructrices (format, reset). Le chemin
-utile est un NAND dont l'OTP autorise le démarrage direct — voir `docs/BOOT.md`.
+Ce qui n'existe pas encore **dans l'application**, c'est le **démarrage du firmware applicatif** :
+l'onglet charge le module officiel avec te-boot, qui s'arrête sur son menu (envoi par câble USB ou
+actions destructrices). **Headless, le firmware 2.45 démarre désormais** (2026-12-30) : LDR en
+clair + NAND provisionné + OTP à ECC recalculé, module patché — preuves et recette dans
+`docs/EMULATION-OP1EMU.md`. Brancher ce module patché dans l'onglet est la prochaine étape
+(`AGENTS.md` §9.3) ; le chemin par l'OTP décrit dans `docs/BOOT.md` n'est plus le seul.
 
 ## MIDI : l'OP-1 branché pilote l'atelier
 

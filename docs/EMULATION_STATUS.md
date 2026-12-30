@@ -8,8 +8,12 @@
 - **Émulateur de machine** : ajoute la mémoire, les interruptions et tous les
   périphériques nécessaires au firmware.
 
-Le projet fournit aujourd’hui un analyseur de formats et un petit émulateur CPU
-expérimental. Il ne fournit pas encore un émulateur complet de l’OP-1.
+Le projet fournit aujourd'hui un analyseur de formats, un petit émulateur CPU
+expérimental, et — depuis le 2026-12-30 — un **émulateur de machine** :
+`op1emu` (MIT, module WebAssembly) **boote le firmware OP-1 2.45 réel** avec
+son contenu d'usine, UI animée et réaction prouvée aux touches
+(`docs/EMULATION-OP1EMU.md`). Le statut « émulateur OP-1 fonctionnel » au
+sens strict reste conditionné aux critères ci-dessous.
 
 ## Corrections issues de l’audit
 
@@ -26,6 +30,13 @@ expérimental. Il ne fournit pas encore un émulateur complet de l’OP-1.
 
 ## Limites bloquant le démarrage d’un firmware réel
 
+> **État du 2026-12-30** : cette liste décrivait le cœur TypeScript et le port QEMU.
+> Pour `op1emu` (retenu comme émulateur de machine), le firmware 2.45 démarre
+> effectivement — limites restantes pour lui : intégration dans l’application,
+> identification fine des écrans, validation différentielle, audio non prouvé.
+
+Pour le cœur TypeScript et le port QEMU public :
+
 - Couverture incomplète du jeu d’instructions Blackfin, notamment les
   instructions parallèles DSP.
 - Pas de modèle BF524 complet dans le port QEMU public étudié.
@@ -37,20 +48,28 @@ expérimental. Il ne fournit pas encore un émulateur complet de l’OP-1.
 ## Critères avant d’écrire « émulateur OP-1 fonctionnel »
 
 - Les tests d’instructions Blackfin publics passent sur le cœur choisi.
-- te-boot.ldr atteint une boucle stable avec interruptions cohérentes.
+- te-boot.ldr atteint une boucle stable avec interruptions cohérentes. **Fait**
+  dans op1emu (menu TE-BOOT v2.28 stable, 400 frames / 14 s invitées).
 - Les lectures/écritures MMIO inconnues sont journalisées et bloquantes.
 - Le firmware principal atteint son initialisation sans opcode ignoré.
+  **Fait mesuré le 2026-12-30** : firmware 2.45 booté via LDR en clair, YAFFS
+  monté sur NAND provisionné, 40 frames animées sur 2 s invitées
+  (`prov245.png`, recette reproductible au bit près).
 - L’audio et l’écran proviennent des sorties du firmware, pas d’une animation
-  parallèle créée par l’interface.
+  parallèle créée par l’interface. **Écran : fait** (framebuffer PPI, touche →
+  écran prouvé : `tap1.png`). **Audio : pas prouvé.**
 - Trois versions de firmware fournies par l’utilisateur produisent des traces
-  de démarrage reproductibles.
+  de démarrage reproductibles. **Une version prouvée** (2.45) ; l’hybride 2.46
+  crashe (tranches L1 incertaines — analyse seulement, ne pas booter).
 
-## Backend recommandé
+## Backend retenu
 
-Le candidat le plus crédible est le cœur de la branche bfin de vapier/qemu,
-lui-même dérivé du GNU Simulator. Son port système est déclaré expérimental et
-ses cartes publiques sont BF537. Il faut donc créer un modèle de machine OP-1
-BF524 au lieu de renommer une carte existante.
+> **Mise à jour 2026-12-30** : le candidat retenu n’est plus QEMU mais **`op1emu`**
+> (MIT), qui implémente déjà BF524, PPI, NAND, DMA, expander clavier et sort un
+> framebuffer — et boote le firmware réel avec notre correctif
+> (`patches/op1emu-050-tolerant-nand-et-windows.patch`). Le port QEMU `bfin`
+> (dérivé du GNU Simulator, cartes BF537 expérimentales) reste une **référence
+> CPU** pour la validation différentielle, pas le moteur de l’atelier.
 
 Le frontend doit communiquer avec ce moteur via un protocole versionné :
 chargement des blocs, run/pause/step, registres, mémoire, interruptions,
