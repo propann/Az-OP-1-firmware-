@@ -107,6 +107,13 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 - Le MIDI de l'appareil entre dans l'émulateur par `op1_key(bank, pin, pressed)` : notes → touches,
   CC 1..4 → impulsions d'encodeur. **Prouvé** : `t1` (bank 3, pin 6) fait passer l'écran émulé du
   menu `TE-BOOT v2.28` à `=== Firmware Upload ===`.
+- **Le firmware 2.45 tourne dans l'émulateur** (2026-12-30, headless, `emu/test-050/`) : le LDR du
+  firmware en clair (`boot245.ldr`) booté directement sur un NAND provisionné avec le contenu
+  d'usine (`nand245.bin`) et un `otp.bin` à ECC recalculé. UI animée (40 frames / 2 s invitées,
+  `prov245.png`) et **touche → écran prouvé** (`tap1.png` : 4 396 px → 6 246 px, SHA différents
+  après `t1` à 5 s). Correctif complet : `patches/op1emu-050-tolerant-nand-et-windows.patch`
+  (`0x50` NAND toléré, trace 64 événements, split-module Windows, provision YAFFS2 multi-blocs).
+  Détail et recette : `docs/EMULATION-OP1EMU.md`.
 - `tsc` 0 erreur, **250 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
   (Goertzel, fenêtre 8192, continu retiré) et offre un coupe-bande 50/100/150 Hz, décoché par
   défaut. Mesure jack vide : `50 Hz, -64,5 dBFS, secteur 78 %` → « fond de bruit », pas une panne.
@@ -140,14 +147,14 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 
 **Ne fonctionne pas / pas prouvé :**
 
-- Le boot s'arrête sur le **menu `TE-BOOT v2.28`**, parce qu'il attend une touche — ce n'est pas un
-  blocage. Le corriger : envoyer la touche voulue (mais « Upload firmware » attend ensuite un câble
-  USB que l'émulateur n'a pas).
-- Le warning `MT29F4G08: Unknown command 0x50` reste présent mais **n'empêche pas l'affichage** :
-  400 frames ont été produites en 14 s de temps invité. Ne pas le présenter comme la cause d'un
-  blocage (erreur commise le 2026-12-30, corrigée).
-- Sans le LDR `te-boot`, en revanche, aucune frame.
-- Aucune écriture sur l'appareil : pas de flash, pas de dépôt de plugin sans ordre explicite.
+- **Dans l'application**, l'onglet *Écran* charge toujours le module officiel avec te-boot : il
+  affiche le menu `TE-BOOT v2.28`, pas le firmware. Le module patché qui boote le firmware
+  n'y est pas encore branché (c'est la prochaine étape, §9).
+- L'identification fine des écrans du firmware (quel mode, quel menu) reste à faire : le
+  décodeur de police ne reconnaît pas tous les glyphes.
+- **Aucune écriture sur l'appareil** : pas de flash, pas de dépôt de plugin sans ordre explicite.
+- Le firmware **hybride 2.46** (`analysis/OP1_vdk_246_hybridL1.ldr`) crashe dans l'émulateur
+  (`Data alignment fault` sur les tranches incertaines) — réservé à l'analyse, ne pas booter avec.
 
 ## 7. Ce qui vient d'ailleurs (licences)
 
@@ -201,12 +208,12 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
    c'est le plancher de bruit qu'on mesure — ne pas le lire comme un échec de capture.
 2. **Envoyer le WAV de l'entrée ligne vers l'OP-1** (album, cassette) une fois le disk mode
    disponible : le même encodeur WAV mono 16 bits 44,1 kHz sert des deux côtés.
-3. **Sortir du menu TE-BOOT** : il n'offre que des actions qui supposent un câble USB (upload) ou
-   détruisent le NAND (format, reset). Le chemin utile est de laisser te-boot charger le firmware
-   sans intervention, ce qui demande un NAND dont l'OTP 0xD8 autorise le démarrage direct.
-4. **Corriger le `0x50`** dans `src/peripheral/MT29F4G08.cpp` d'op1emu — mais recompiler exige
-   **LLVM 23 compilé pour wasm** (`find_package(LLVM 23 REQUIRED)` inconditionnel), hors de portée :
-   Emscripten seul ne suffit pas.
+3. **Brancher le firmware dans l'application** : l'onglet *Écran* doit charger le module patché
+   (`emu/test-050/`) avec `boot245.ldr` + `nand245.bin` au lieu du module officiel + te-boot —
+   changement dans `electron/main.cjs` et l'onglet Écran. Le headless le prouve déjà
+   (`docs/EMULATION-OP1EMU.md`).
+4. **Identifier les écrans** du firmware (splash, mode par défaut, réaction à `t1`) en complétant
+   le décodeur de police — les PNG de preuve sont dans `emu/test-050/`.
 5. **Choisir le NAND depuis l'interface** au lieu de `OP1_EMU_DIR`, et proposer la copie des
    572 Mo de binaires dans `%APPDATA%`.
 6. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,

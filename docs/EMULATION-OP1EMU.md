@@ -1,111 +1,137 @@
-# L'émulateur boote : ce qui a été mesuré
+# Le firmware OP-1 tourne dans l'émulateur
 
-> Résultat reproductible, obtenu le 2026-12-30 sur GAMMA. Le splash du firmware apparaît dans le
-> framebuffer de l'émulateur. Le boot ne va pas plus loin, et la raison est identifiée.
+> Résultat mesuré le 2026-12-30 sur GAMMA. **Le firmware 2.45 complet démarre dans `op1emu`**,
+> charge son contenu d'usine depuis le NAND, anime son interface en continu, et **l'écran
+> réagit aux touches**. Les deux blocages de la feuille de route (`MT29F4G08: Unknown command
+> 0x50` et « prouver l'effet du MIDI ») sont levés.
 
-## Ce qui tourne
+## Correction d'une fausse piste
 
-`op1emu` (MIT) compilé en **WebAssembly** par ses auteurs, lancé **sous Node** sans fenêtre :
+Les captures précédentes « R. 00241 » ne montraient **pas** le firmware : c'est le menu du
+`te-boot` patché de Tolsi, qui affiche la version du firmware inscrite dans le NAND. Le
+firmware n'avait jamais tourné avant cette session. Les preuves ci-dessous passent par le LDR
+du firmware en clair, booté directement — sans te-boot.
 
-| Élément | Valeur mesurée |
-|---|---|
-| Module | `op1emu-web.97cb9daeec72.mjs` (153 981 o) + `op1emu-web.97cb9daeec72.wasm` (45 586 655 o) |
-| NAND | `nand.bin`, **553 648 128 o** — taille exacte attendue par l'émulateur (dump Tolsi, fw 2.41) |
-| OTP | `otp.bin`, 8 192 o construit depuis `TE-OP-1-BF524-OTP-dump.txt` ; la page 7 relit `ADSP-BF524C2`, ce qui valide la conversion little-endian |
-| Boot ROM | `bootrom.bin`, 32 768 o extrait de `ext/bfin_sim/bf526-0.2.h` |
-| LDR | `boot.ldr` = `te-boot-otp-ops-2.28-10.ldr` (258 708 o) |
-| Exécution | `Start executing DXE` → `Finished executing DXE`, puis 1,06 s de temps invité en 5,21 s réels |
-| Écran | **2 frames reçues, 200 × 400**, affichant `R. 00241` — le splash du firmware 2.41 |
+## La chaîne de boot qui fonctionne
 
-Le panneau est rendu **tourné d'un quart de tour** (200 × 400 pour un écran 320 × 160) : c'est le
-sens dans lequel `gui/ui.json` place l'écran, il faut donc pivoter l'image pour l'afficher.
-
-## Où ça en est, et ce qui avait été mal dit
-
-Avec le LDR, l'émulateur affiche le **menu `TE-BOOT v2.28`** et **attend une touche**. Ce n'est pas
-un blocage : 400 frames ont été produites sur 14 s de temps invité (~8 s réelles par seconde
-invitée). Le warning `MT29F4G08: Unknown command 0x50` apparaît mais n'empêche pas l'affichage.
-
-> Correction du 2026-12-30 : la version précédente de ce document présentait ce warning et le
-> « firmware 2.41 formaté vide » comme la cause d'un arrêt. C'était faux — l'écran restait sur le
-> menu, faute d'entrée clavier.
-
-Sans LDR, en revanche, l'émulateur tourne mais n'affiche **jamais** une frame.
-
-## L'entrée clavier fonctionne, c'est prouvé
-
-`op1_key(bank, pin, pressed, instantMs)` — attention, le 4ᵉ argument est un **instant de temps
-invité en millisecondes**, pas un délai : passer `0` programme l'appui au début du boot, avant que
-le menu n'existe, et rien ne se passe.
-
-| Touche envoyée | GPIO | Effet mesuré |
+| Élément | Fichier | Rôle |
 |---|---|---|
-| `t1` (bouton T1 du panneau) | bank 3, pin 6 | le menu `TE-BOOT v2.28` laisse place à `=== Firmware Upload ===` |
-| touches du clavier (f3…f4) | — | aucun effet sur ce menu (normal) |
+| Module wasm | `op1emu-web.mjs` (158 942 o) + `.wasm` (45 589 737 o) + `.deferred.wasm` (29 078 128 o) | notre build patché (voir ci-dessous), `emu/test-050/` |
+| LDR | `boot245.ldr` (2 171 560 o) = `firmware/op1_245/OP1_vdk.ldr` | **le firmware 2.45 en clair** (0 bloc chiffré), booté directement |
+| NAND | `nand245.bin` (553 648 128 o) | NAND provisionné : contenu d'usine 2.45 écrit en YAFFS2 (11 826 pages, bloc 132) |
+| OTP | `otp.bin` (8 192 o) | dump Tolsi **avec ECC recalculé** (voir ci-dessous) |
+| Boot ROM | `bootrom.bin` (32 768 o) | inchangée |
 
-C'est la preuve que l'appareil branché en MIDI **contrôle** le cœur émulé : une note MIDI devient
-un appui sur la touche correspondante, et l'écran change.
+Tout est dans `emu/test-050/` (bac à sable de preuve). Le lancement :
+
+```bash
+cd emu/test-050
+node boot.mjs --ldr boot245.ldr --nand nand245.bin --frames 40 --guest-seconds 2 --out prov245.png
+# touche envoyée à 5 s de temps invité (t1 = bank 3, pin 6) :
+node boot.mjs --ldr boot245.ldr --nand nand245.bin --tap t1 --tap-at 5 --guest-seconds 7 --out tap1.png
+```
+
+Un boot LDR est ~14× plus lent en temps réel qu'en temps invité : 5 s invitées ≈ 90 s réelles.
+
+## Les trois problèmes qui bloquaient, et leur correction
+
+### 1. `MT29F4G08: Unknown command 0x50` — corrigé et compris
+
+`0x50` est émis par la **Boot ROM ADI** (auto-détection NAND petites pages, cf. EE-344) puis
+par te-boot. Une MT29F4G08 grande page l'ignore physiquement ; mais l'émulateur empoisonnait
+son état machine et gelait la lecture. Correctif dans `src/peripheral/MT29F4G08.cpp` :
+
+- `case 0x50` traité comme un READ STATUS (la Boot ROM attend un octet lisible) ;
+- les commandes inconnues ne remettent plus `addressCycle` à 0 inconditionnellement ;
+- toute commande inconnue est ignorée avec un avertissement et un historique des 64 derniers
+  événements NAND (ring buffer `TraceOp`/`TraceDump`).
+
+### 2. L'OTP sans ECC — la vraie raison du « 0xD8 non programmé »
+
+La Boot ROM **vérifie le ECC Hamming de chaque page OTP**. Notre `otp.bin` reconstruit depuis
+le dump texte de Tolsi n'avait pas de pages ECC (0xE0-0xFF) : statut d'erreur, et te-boot en
+déduisait que la page 0xD8 n'était pas programmée. Correction : ECC recalculé avec la formule
+`OTP::CalculateEcc` de l'émulateur (page P → page ECC `0xE0 + P/8`, slot `P % 8`, u16 =
+`lo | hi << 8`), écrit dans `emu/otp.bin` (sauvegarde `otp.bak-20261230-avant-ecc`). La page
+0xD8 relit `01 00…` avec ECC `0x83` en slot 0 : **le firmware démarre sans intervention**.
+
+### 3. Le NAND « formaté vide » — le firmware bouclait sur le montage YAFFS
+
+Le dump Tolsi est un firmware 2.41 formaté vide : le firmware bootait mais bouclait
+indéfiniment sur le montage YAFFS (`long245.log`). Correction : NAND provisionné avec le vrai
+contenu d'usine 2.45, construit avec `mkyaffs2` (compilé pour Windows dans
+`~/.cache/yaffs2utils/`) depuis `content/` extrait de l'archive d'usine, injecté par
+`tools/provision_nand.py` de l'émulateur (correctif : séquence YAFFS2 par bloc acceptée au lieu
+d'être rejetée).
+
+## Preuves mesurées
+
+| Preuve | Fichier | Mesure |
+|---|---|---|
+| Splash du firmware | `d245.png` | écran affiche `2.45` au boot |
+| UI animée en continu | `prov245.png` | 40 frames sur 2 s de temps invité, contenu différent à chaque frame |
+| **Touche → écran** | `tap1.png` | après `--tap t1` à 5 s : 6 246 pixels allumés (7,8 %) vs 4 396 (5,5 %) avant, SHA-256 différents (`accf780d…` → `cf59cc6c…`) ; l'écran passe d'un motif répété à une interface structurée (boîtes arrondies, icônes, barre de défilement, barre d'état) |
+
+La touche `t1` est une touche du clavier musical (bank 3, pin 6 dans `gui/ui.json`) : le
+firmware l'a traitée et a changé d'écran. C'est le chemin exact qu'empruntera le MIDI.
+
+## Le correctif complet
+
+`patches/op1emu-050-tolerant-nand-et-windows.patch` (5 fichiers, s'applique sur `op1emu`
+`build-main` @ 2649570) :
+
+| Fichier | Correctif |
+|---|---|
+| `src/peripheral/MT29F4G08.cpp` | `0x50` = READ STATUS, commandes inconnues tolérées + trace 64 événements |
+| `src/cpu/twi.cpp` | journal I2C par périphérique (`OP1EMU_I2C_TRACE`), pour lire l'expander clavier |
+| `src/cpu/otp.cpp` | journal des lectures de pages OTP |
+| `web/tools/split-module.mjs` | compatibilité Windows (`fileURLToPath`, `pathToFileURL`) — le POST_BUILD échouait sinon avec `ERR_INVALID_MODULE_SPECIFIER` |
+| `tools/provision_nand.py` | séquence YAFFS2 multi-blocs acceptée |
+
+La copie de travail patchée est `patches/op1emu-build/` (branche `build-main`, build complet
+dans `build-wasm/`, rebuild incrémental ~2-3 min).
+
+## Recommander l'émulateur sous Windows
+
+Le build web exige la chaîne épinglée par `bcore` — **pas** l'emsdk 7.0.5 de `emu/emsdk` :
+
+```bash
+# chaîne : ~/.cache/bcore-wasm/ (emsdk 4.0.9 + LLVM 23.1.2) — ext/bcore/tools/wasm/setup.sh
+export EMSDK=/c/Users/azoth/.cache/bcore-wasm/emsdk-4.0.9; source $EMSDK/emsdk_env.sh
+NODEBIN=$(cygpath -m "$(command -v node)")
+LLVMDIR=$(cygpath -m /c/Users/azoth/.cache/bcore-wasm/llvm-23.1.2/lib/cmake/llvm)
+FATFS=$(cygpath -m /c/Users/azoth/.cache/fatfs-src)   # ff16.zip téléchargé à la main
+
+emcmake cmake -S . -B build-wasm -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DLLVM_DIR="$LLVMDIR" -DCMAKE_CROSSCOMPILING_EMULATOR="$NODEBIN" \
+  -DFETCHCONTENT_SOURCE_DIR_FATFS="$FATFS"
+cmake --build build-wasm --target op1emu-web -j 8
+node web/tools/split-module.mjs build-wasm/web "$(cygpath -m $EMSDK/upstream/bin/wasm-split.exe)"
+```
 
 ## Ce qui reste hors de portée
 
-- **Sortir du menu TE-BOOT** : ses options supposent un câble USB (« Upload firmware ») ou
-  détruisent le NAND (format, factory reset).
-- **Recompiler l'émulateur** pour corriger le `0x50` : `bcore/CMakeLists.txt` fait un
-  `find_package(LLVM 23 REQUIRED)` inconditionnel et, pour WebAssembly, il faut LLVM **compilé pour
-  wasm**. Emscripten seul (installé ici, 7.0.5) ne suffit pas.
-- **Le NAND complet** : l'OP-1 branché est en mode MIDI, pas en disk mode ; le dump utilisé est un
-  firmware 2.41 formaté vide.
-
-## L'émulateur tourne maintenant dans l'atelier
-
-Démarré **à la demande** depuis l'onglet *Écran* (« démarrer l'émulateur »), dans un **worker** :
-un slice peut durer plusieurs secondes quand un bloc est compilé, et la fenêtre ne doit pas se
-figer.
-
-Mesuré sur l'app, avec `OP1_EMU_DIR` pointant sur les binaires :
-
-| Élément | Résultat |
-|---|---|
-| Fichiers exigés | `op1emu-web.mjs` 153 981 o, `op1emu-web.wasm` 45 586 655 o, `nand.bin` 553 648 128 o, `otp.bin` 8 192 o, `bootrom.bin` 32 768 o, `boot.ldr` 258 708 o |
-| État | `en marche`, **19 images** reçues, écran **200 × 400** tourné dans la découpe 2:1 |
-| Affichage | l'image émulée **remplace le SVG** dans la découpe du panneau : le texte du firmware apparaît à l'écran |
-| Arrêt | le worker est terminé à la fermeture (`before-quit`), sinon il garde le processus en vie |
-
-Le MIDI de l'appareil y entre par **`op1_key(bank, pin, pressed)`** : chaque note est traduite en
-touche du panneau (`controlForNote`), chaque CC 1..4 en impulsions d'encodeur
-(`OP1_ENCODERS`, `encoderSteps`). Quand l'émulateur est arrêté, l'appel IPC répond simplement
-« arrêté » — rien ne casse.
-
-Ce qui manque encore pour un boot complet : la commande NAND `0x50` (non gérée, le firmware
-l'attend) et un NAND avec firmware complet côté contenu utilisateur.
-
-## Ce que ça change
-
-1. **Il existe un framebuffer réel** là où QEMU n'en a aucun : la comparaison « rendu émulé vs
-   rendu sur appareil » redevient possible, et l'écran de l'atelier montre désormais l'un ou
-   l'autre sans ambiguïté (SVG étiqueté « rendu statique », émulateur étiqueté « cœur émulé »).
-2. **Le clavier passe par `op1_key(bank, pin, pressed, delayMs)`** et `gui/ui.json` donne le GPIO
-   de chaque bouton : c'est le point d'entrée exact du MIDI, sans passer par l'interface.
-3. Le chemin d'intégration ne demande plus de compiler quoi que ce soit : le module wasm et son
-   `.wasm` se chargent depuis un worker.
+- **L'intégration dans l'application** : l'onglet *Écran* charge encore le module **officiel**
+  (`emu/op1emu-web.mjs`) avec `boot.ldr` = te-boot — il affiche donc le menu, pas le firmware.
+  Brancher le module patché + `boot245.ldr` + `nand245.bin` est un changement de code dans
+  `electron/main.cjs` et l'onglet Écran.
+- **L'identification des écrans** : les captures prouvent le changement d'écran, mais le
+  décodeur de police ne reconnaît pas encore les glyphes de tous les écrans du firmware.
+- **L'hybride 2.46** (`analysis/OP1_vdk_246_hybridL1.ldr`) **crashe** — `Data alignment fault
+  PC=01a9c554 ADDR=818181a1` sur les tranches incertaines (pattern 0x81). Réservé à
+  l'analyse, ne pas l'utiliser pour booter.
+- **Aucune écriture sur l'appareil** : pas de flash, pas d'écriture OTP. L'OTP corrigé est
+  celui de l'émulateur uniquement.
 
 ## Reproduire
 
-Les binaires (572 Mo) ne sont pas dans le dépôt. Ils se reconstituent ainsi :
+Les binaires (572 Mo + 553 Mo de NAND) ne sont pas dans le dépôt. En plus de la recette
+précédente (module officiel, dump Tolsi), il faut :
 
-```bash
-# 1. module et wasm officiels
-curl -O https://op1emu.github.io/op1emu/op1emu-web.97cb9daeec72.mjs
-curl -O https://op1emu.github.io/op1emu/op1emu-web.97cb9daeec72.wasm
-
-# 2. NAND (553 648 128 o) depuis le zip de Tolsi, OTP 8 192 o, boot ROM 32 768 o et LDR te-boot
-python -c "import zipfile; zipfile.ZipFile('...BIN.zip').extractall('.')"
-
-# 3. boot headless, image dans frame.png
-node tools/op1emu/boot.mjs --frames 2 --guest-seconds 60 --out frame.png
-```
-
-`tools/op1emu/boot.mjs` corrige au passage un défaut du lanceur amont : il monte
-`/host${path.resolve(file)}`, ce qui donne `/hostC:\…` sous Windows et fait échouer l'ouverture du
-NAND. Ici le dossier est monté directement (`/store`), et le script refuse de démarrer si un
-fichier n'a pas la taille attendue.
+1. construire l'émulateur patché (chaîne ci-dessus) et copier
+   `op1emu-web.mjs/.wasm/.deferred.wasm` dans `emu/test-050/` ;
+2. copier `firmware/op1_245/OP1_vdk.ldr` en `boot245.ldr` ;
+3. provisionner `nand245.bin` : `python tools/provision_nand.py …` (mkyaffs2 sur le `content/`
+   d'usine 2.45, injecté au bloc 132 du NAND) ;
+4. recalculer l'ECC OTP (`OTP::CalculateEcc`, layout ci-dessus) dans `otp.bin` ;
+5. lancer les deux boots de preuve ci-dessus.
