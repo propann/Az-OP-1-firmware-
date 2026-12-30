@@ -322,6 +322,16 @@ Ces captures ont déjà servi : elles ont révélé une **page blanche** dans le
 `/assets/...` absolu, que `file://` ne résout pas). `base: './'` corrige, et la vérification se
 refait à l'œil, pas au jugé.
 
+**La fenêtre ne s'ouvre plus pendant ces vérifications** : en `OP1_SMOKE=1`, elle naît cachée
+(`show: false`, `paintWhenInitiallyHidden`, `skipTaskbar`) et le rendu reste actif
+(`backgroundThrottling: false`). Deux conséquences à connaître :
+
+- le clic de capture (`OP1_SHOT_CLICK`) est joué **juste avant la photo**, sinon l'état visé
+  (touche allumée, message envoyé) a déjà expiré ;
+- une fenêtre cachée ne recompose pas ses mises à jour : l'image montre l'état du premier rendu.
+  Le crochet écrit donc aussi `shotText` (le texte réel de la légende de la machine), ce qui
+  permet de prouver un changement d'état sans rouvrir de fenêtre.
+
 ## Ce qui a été vérifié
 
 | Quoi | Où | Résultat |

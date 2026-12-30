@@ -1013,7 +1013,16 @@ app.whenReady().then(async () => {
               `(() => { const node = document.querySelector(${selector}); if (node) { node.click(); return true; } return false; })()`,
             ).catch(() => false);
             await new Promise(resolve => setTimeout(resolve, 400));
+            // Une fenêtre cachée peut ne pas recomposer : on lit l'état réel de la page, pas
+            // seulement l'image, pour savoir si le clic a bien changé quelque chose.
+            report.shotText = await window.webContents.executeJavaScript(
+              `(() => { const node = document.querySelector('[data-machine-legend]'); return node ? node.innerText : null; })()`,
+            ).catch(() => null);
           }
+          // Une fenêtre cachée ne compose pas ses mises à jour : sans ce repaint forcé,
+          // la capture montrerait l'état du premier rendu, pas la touche qui vient de s'allumer.
+          window.webContents.invalidate();
+          await new Promise(resolve => setTimeout(resolve, 120));
           const image = await window.webContents.capturePage();
           await fs.writeFile(path.resolve(process.env.OP1_SHOT), image.toPNG());
           report.shot = path.resolve(process.env.OP1_SHOT);

@@ -43,7 +43,9 @@ export const Op1Machine: React.FC<Op1MachineProps> = ({ screen, notes, encoders,
     releaseTimers.current.forEach(timer => window.clearTimeout(timer));
     releaseTimers.current = [];
     setPointerNotes(previous => (previous.includes(note) ? previous : [...previous, note]));
-    onPlayNote?.(note);
+    // L'audio peut refuser de démarrer (pas de sortie, contexte bloqué) : la touche doit
+    // quand même s'allumer, sinon l'écran donne l'impression que le clic n'a rien fait.
+    try { onPlayNote?.(note); } catch { /* visuel prioritaire */ }
     // Un clic rapide doit rester visible : la note s'éteint 900 ms après le relâchement.
     releaseTimers.current.push(window.setTimeout(() => {
       setPointerNotes(previous => previous.filter(item => item !== note));
@@ -137,7 +139,7 @@ export const Op1Machine: React.FC<Op1MachineProps> = ({ screen, notes, encoders,
         </svg>
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-mono text-zinc-500">
+      <div data-machine-legend className="mt-2 flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] font-mono text-zinc-500">
         <span>{caption ?? '320 × 160'}</span>
         <span className="text-zinc-400">
           {held.length > 0 ? `tenues : ${held.join(' ')}` : 'aucune touche tenue'}
