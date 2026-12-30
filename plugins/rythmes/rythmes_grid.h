@@ -49,6 +49,14 @@ void rg_pad_preset(uint8_t pads[RG_ROWS], int map);
 /* Pad visé par une ligne : la valeur écrite, bornée aux 24 pads de la machine. */
 int rg_pad_of(const uint8_t pads[RG_ROWS], int row);
 
+/* Nom court de la ligne (KICK, SNARE, CHAT, OHAT, CLAP, TOM), pour l'écran. */
+extern const char *const rg_row_names[RG_ROWS];
+
+/* Ligne d'écran du réglage courant : « KICK PAD 11 », pad compté à partir de 1
+ * comme sur la machine. `row` hors bornes ou table absente donnent « -- PAD 1 ».
+ * La composition du texte vit ici pour être testée sur l'hôte, pas dans l'écran. */
+void rg_pad_text(char *out, const uint8_t pads[RG_ROWS], int row);
+
 /* Replie un pattern dans des masques. Rend 0 si une ligne n'a pas 16 caractères
  * ou contient autre chose que x X o . — le plugin refuse alors le style. */
 int rg_fold(rg_bar *bar, int style, int variation);

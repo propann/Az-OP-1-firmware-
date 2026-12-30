@@ -171,6 +171,26 @@ int main(int argc, char **argv)
         check(rg_pad_of(hors, RG_LOW) == 23, "pad hors bornes : borne a 24", NULL);
         check(rg_pad_of(NULL, RG_KICK) == 0, "table absente : zero, pas de plantage", NULL);
         check(rg_pad_of(hors, 99) == 0, "ligne hors bornes : zero", NULL);
+
+        /* Ce que l'ecran ecrit : nom de la ligne et pad compte a partir de 1. */
+        char txt[24];
+        rg_pad_text(txt, boombap2, RG_KICK);
+        check(strcmp(txt, "KICK PAD 11") == 0, "ecran : ligne kick, pad 11", txt);
+        rg_pad_text(txt, boombap2, RG_SNARE);
+        check(strcmp(txt, "SNARE PAD 24") == 0, "ecran : ligne snare, pad 24", txt);
+        rg_pad_text(txt, boombap2, RG_LOW);
+        check(strcmp(txt, "TOM PAD 2") == 0, "ecran : ligne tom, pad 2 (un chiffre)", txt);
+        rg_pad_text(txt, hors, RG_OHAT);
+        check(strcmp(txt, "OHAT PAD 11") == 0, "ecran : charleston ouvert, pad 11", txt);
+        rg_pad_text(txt, hors, RG_LOW);
+        check(strcmp(txt, "TOM PAD 24") == 0, "ecran : pad hors bornes borne a 24", txt);
+        rg_pad_text(txt, boombap2, RG_ROWS);
+        check(strcmp(txt, "-- PAD 1") == 0, "ecran : ligne hors bornes, pas de plantage", txt);
+        rg_pad_text(txt, NULL, RG_CLAP);
+        check(strcmp(txt, "CLAP PAD 1") == 0, "ecran : table absente, pad 1", txt);
+        rg_pad_text(NULL, boombap2, RG_KICK);      /* ne doit rien faire, ni planter */
+        for (int row = 0; row < RG_ROWS; row += 1)
+            check(rg_row_names[row][0] != 0, "chaque ligne a un nom", rg_row_names[row]);
     }
 
     /* 9. Hors bornes : refuse, ne devine pas. */

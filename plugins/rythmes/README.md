@@ -25,7 +25,7 @@ d'autres). Les six valeurs à saisir pour les kits de l'appareil sont dans
 ## Ce qui est prouvé, et comment
 
 ```bash
-./build.sh test     # 490 contrôles de la grille, gcc natif, 0 échec
+./build.sh test     # 505 contrôles de la grille, gcc natif, 0 échec
 ./build.sh check    # syntaxe du plugin contre les en-têtes du SDK (gcc -m32)
 ./rythmes_grid_test.exe --grid   # les 32 barres, lisibles
 ```

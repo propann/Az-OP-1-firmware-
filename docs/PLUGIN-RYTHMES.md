@@ -64,12 +64,13 @@ chaque pad dépend du **fichier du kit** : le kit d'usine place kick 1, snare 3,
 charleston 9, charleston ouvert 11, tom bas 13 ; un kit communautaire range souvent ses
 échantillons à la suite depuis le premier pad. D'où deux réglages, et pas une supposition :
 
-- **Shift + vert** — disposition : `STOCK` (kit d'usine) ou `PACKED` (rangé à la suite) ;
-- **Shift + rouge** — écart de 0 à 11 pads, appliqué à toutes les pistes, borné aux 24 pads.
+- **vert** (appui) ou **Shift + vert** — disposition : `STOCK` (kit d'usine) ;
+- **rouge** (appui) ou **Shift + rouge** — disposition : `PACKED` (rangé à la suite) ;
+- **Shift + bleu** — la ligne à régler (1 à 6), puis **bleu** — son pad, de 1 à 24.
 
-Les deux sont sauvegardés avec le son, et l'écran écrit `KIT STOCK +0` (ou autre) pour qu'on sache
-toujours ce qui est visé. Le test couvre chaque position des deux dispositions, le décalage et la
-borne : on ne devine pas un pad.
+Chaque ligne garde son pad, la table est sauvegardée avec le son, et l'écran écrit la ligne et son
+pad (`KICK PAD 11`) : on voit ce qu'on règle, on ne devine pas. Le test couvre chaque position des
+deux dispositions, la table réglée, la borne des 24 pads et le texte affiché.
 
 ## Le firmware
 
@@ -92,30 +93,74 @@ borne : on ne devine pas un pad.
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille et formats | `./build.sh test` | **492 contrôles, 0 échec** |
+| grille et formats | `./build.sh test` | **505 contrôles, 0 échec** |
 | 8 styles, 4 variations chacun, non vides et distinctes | inclus | oui |
 | relecture identique au texte écrit | inclus | oui, 192 lignes |
 | swing : pas pairs intacts, 50 % = 6 ticks, 100 % = 12 | inclus | oui |
 | fills déterministes, rien à 0, pas 16 tenu | inclus | oui |
 | pads : dispositions STOCK/PACKED, table réglée à la main, borne des 24 pads | inclus | oui |
 | syntaxe contre les en-têtes du SDK | `./build.sh check` | **0 erreur, 0 avertissement** |
+| `.knl` contre un lien `bfin-elf-ld` | `tools/verify_knl.py` (DELTA) | identique octet pour octet, 2 bases |
+| `.knl` relu par l'atelier | `node build/check-knl.mjs rythmes.knl` | `ok`, 0 erreur, 0 avertissement |
 
 `docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 32 barres telles
 qu'elles sonnent, pas une illustration.
 
+## Le `.knl` : construit et vérifié le 2026-12-30
+
+La chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) est construite sur
+**DELTA**, dans `/opt/bfin-elf` ; le plugin y est copié dans
+`/root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk/plugins/rythmes`.
+
+    cd /root/op1/hundekraft-3.3.3-src/ext/kennel
+    PATH=/opt/bfin-elf/bin:$PATH python3 tools/kennel/pack.py synth_sdk/plugins/rythmes -o /root/rythmes.knl
+
+| Mesure | Valeur |
+|---|---|
+| fichier | **13 888 octets** |
+| SHA-256 | `3b1ed293d033423131ac52767c9a57c344eec218c2719929985015920ac6fecd` |
+| sections | `.text 5 104`, `.rodata 2 180`, `.data 72`, `.bss 624` |
+| image chargée | **7 356 octets**, 399 relocations, 10 imports |
+| en-tête | `KNPL` v1, api 1, sorte `feature`, `type rythmes`, **à l'offset 1 400** |
+| CRC32 | `0x8fdf6bb5` |
+| entrée / écran | `0x1424` / `0x14A4` dans l'image |
+| lien `ld` à `0x0299F000` | 7 356 octets identiques, entrée `0x029A0424` |
+| lien `ld` à `0x02A40000` | 7 356 octets identiques, entrée `0x02A41424` |
+
+Deux pièges à retenir, tous deux mesurés sur ce fichier :
+
+- **Le SVG d'écran est en tête.** Le fichier commence par `<?xml` ; l'en-tête de 144 octets vient
+  après (aligné sur 4). Un `struct.unpack` sur les 8 premiers octets lit `<?xm` et déclare le
+  magic faux. C'est `kn_load.c` (`header_offset`) qui a raison, et l'atelier l'imite.
+- **Les 4 premiers octets ne disent pas le format.** `detectPluginKind` classe ce `.knl` en
+  `op1r-xml` ; seule la recherche de l'en-tête `KNPL` après le SVG dit la vérité
+  (`headerOffset` + `parseKnlHeader`).
+
+Le test du SDK (`tools/kennel/test_plugin_format.py`) empaquette **tous** les plugins ; pour un
+seul, `tools/verify_knl.py` du dépôt reprend `pack.compile_plugin` + `pack.link_relocatable` +
+`reloc.relocate` et compare au lien `bfin-elf-ld` aux deux bases :
+
+    PATH=/opt/bfin-elf/bin:$PATH python3 tools/verify_knl.py         --sdk /root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk         --out /root/rythmes.knl         /root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk/plugins/rythmes
+
+Deux constructions successives du même dossier donnent le **même SHA-256** : le `.knl` se
+reconstruit depuis les sources, il n'a pas besoin d'être archivé. Le fichier construit pour GAMMA
+vit **hors dépôt** : `PROJETS/OP1/build/rythmes.knl`.
+
+**Rien n'a tourné sur l'appareil** : le `.knl` n'a été ni copié sur la machine, ni chargé, ni
+entendu.
+
 ## Ce qui reste, dans l'ordre
 
-1. **Compiler pour Blackfin** : la chaîne `bfin-elf-gcc` 13.3.0 + binutils 2.42 n'existe pas sur
-   GAMMA (recette dans `docs/TOOLCHAIN.md`, construction sur Linux). Tant qu'elle n'est pas là,
-   aucun `.knl` n'est produit et **rien n'a tourné sur l'appareil**.
-2. Empaqueter avec `tools/kennel/pack.py`, vérifier l'en-tête de 144 octets et le CRC32 avec
-   l'onglet **Studio plugins → Vérifier un .knl** de l'atelier.
-3. Charger sur la machine (mode disque, `/yaffs2/plugins`), puis vérifier sur l'appareil :
-   le nom apparaît dans les séquenceurs, chaque touche change de variation, le swing s'entend,
-   l'écran montre les deux batteurs et la grille. **Aucune de ces quatre choses n'est prouvée
-   aujourd'hui.**
-4. Écouter ce que le kit fait des pads : la disposition est celle du kit standard ; un kit
-   remanié déplacera les frappes.
+1. **Charger sur la machine** : le firmware lit les plugins dans `/yaffs2/plugins` (et
+   `/yaffs2/content`), que le mode disque montre à la racine du disque (`F:\plugins`, à côté de
+   `album`, `drum`, `synth`, `tape` — ce dossier n'existait pas lors du relevé). L'autre chemin
+   prévu par le firmware est le SysEx `devupd`, qui prend `plugins/<fichier>.knl` sans démonter le
+   disque. Ensuite vérifier sur l'appareil : le nom apparaît dans les séquenceurs, chaque touche
+   change de variation, le swing s'entend, l'écran montre les deux batteurs et la grille.
+   **Aucune de ces quatre choses n'est prouvée aujourd'hui**, et la copie sur la machine est une
+   action de l'opérateur, pas de l'agent.
+2. Écouter ce que le kit fait des pads : la disposition est celle du kit standard ; un kit remanié
+   déplacera les frappes (voir `docs/CONVENTION-SONS-OP1.md` pour les six lignes par kit).
 
 ## Vérifier
 

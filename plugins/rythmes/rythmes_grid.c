@@ -34,6 +34,24 @@ int rg_pad_of(const uint8_t pads[RG_ROWS], int row)
     return pads[row] > 23 ? 23 : pads[row];
 }
 
+const char *const rg_row_names[RG_ROWS] = {"KICK", "SNARE", "CHAT", "OHAT", "CLAP", "TOM"};
+
+void rg_pad_text(char *out, const uint8_t pads[RG_ROWS], int row)
+{
+    if (!out) return;
+    const char *name = (row >= 0 && row < RG_ROWS) ? rg_row_names[row] : "--";
+    while (*name) *out++ = *name++;
+    *out++ = ' ';
+    *out++ = 'P';
+    *out++ = 'A';
+    *out++ = 'D';
+    *out++ = ' ';
+    const int pad = (pads && row >= 0 && row < RG_ROWS) ? rg_pad_of(pads, row) + 1 : 1;
+    if (pad >= 10) *out++ = (char)('0' + pad / 10);
+    *out++ = (char)('0' + pad % 10);
+    *out = 0;
+}
+
 #define _ "................"
 
 const rg_pattern rg_patterns[RG_STYLES][RG_VARS] = {

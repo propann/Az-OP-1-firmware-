@@ -361,6 +361,11 @@ static void screen_update(void *scr, int dt)
     *p = 0;
     text(r, 12, 34, OP1_Q10(0.9), line, green);
 
+    /* La ligne qu'on regle et le pad qu'elle vise : sans ca, Shift+bleu et le bleu
+     * changeraient un reglage invisible. */
+    rg_pad_text(line, s->pads, s->row);
+    text(r, 12, 52, OP1_Q10(0.9), line, white);
+
     /* Les 16 pas : largeur 14, hauteur 8, à partir de x = 12. */
     const int y = 96;
     for (int step = 0; step < RG_STEPS; step += 1) {

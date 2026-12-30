@@ -57,6 +57,14 @@ Makefiles de binutils écrasent la variable et la compilation meurt sur
 `doc/bfd.info: Error 127` faute de `makeinfo`. Le script passe donc
 `MAKEINFO=true` sur la ligne de commande de `make`.
 
+Mesure du 2026-12-30 sur DELTA (Debian 13) : la chaîne construite vit dans `/opt/bfin-elf`,
+`bfin-elf-gcc (GCC) 13.3.0`, `bfin-elf-ld` 2.42, `libgcc.a` sous
+`/opt/bfin-elf/lib/gcc/bfin-elf/13.3.0/`. Elle a servi telle quelle à empaqueter un vrai plugin
+(`plugins/rythmes` → **13 888 octets**, image 7 356 octets, 399 relocations), vérifié identique
+octet pour octet à un lien `bfin-elf-ld` aux deux bases de `tools/kennel/test_plugin_format.py`.
+Le `.knl` obtenu est relu par l'atelier (`knlFormat.validateKnl` → `ok`). Détail :
+`docs/PLUGIN-RYTHMES.md`, section « Le `.knl` ».
+
 ## Poste isolé (sans git ni réseau)
 
 `native/build-qemu-bfin.sh` sait fonctionner hors-ligne ; trois choses doivent

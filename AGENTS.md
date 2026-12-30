@@ -96,6 +96,7 @@ src/components/MachineScreenPanel.tsx  onglet Écran : écran du firmware, monit
 electron/main.cjs            fenêtre, IPC, workspace, appareil, MIDI de vérification, captures
 public/op1/panel.svg          panneau réel de l'OP-1 (op1emu, MIT) — voir §8
 tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
+tools/verify_knl.py          un plugin kennel contre un lien bfin-elf-ld (à lancer là où la chaîne existe)
 ```
 
 ## 6. Convention des sons (batterie) — à respecter
@@ -171,11 +172,20 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
   refuse si elle est la seule — jamais de larsen, jamais toucher au micro par défaut.
 - **Plugin `rythmes`** (`plugins/rythmes/`) : séquenceur de rythmes *feature* pour le firmware
   Hundekraft, 8 styles × 4 variations = **32 barres écrites en clair**, swing, tenue, fills.
-  Gestes : bleu = style, touches 1-4 = variations A-D, vert = swing, blanc = tenue, rouge = fills,
-  Shift+vert = disposition du kit (STOCK/PACKED), Shift+rouge = écart 0-11 pads (24 pads sur la machine).
-  Preuves : `./build.sh test` → **490 contrôles, 0 échec** ; `./build.sh check` → syntaxe conforme
-  aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement). **Rien n'a tourné sur l'appareil** :
-  la chaîne `bfin-elf-gcc` n'est pas sur GAMMA, donc aucun `.knl` n'existe encore.
+  Gestes (quatre encodeurs) : **bleu** = pad de la ligne courante, Shift+bleu = ligne (6 lignes de
+  frappe), appui = marche/arrêt ; **vert** = style, Shift+vert ou appui = disposition STOCK ;
+  **blanc** = swing, Shift+blanc = tenue (gate), appui = 50 % / 70 % ; **rouge** = fills 0-3,
+  Shift+rouge ou appui = disposition PACKED ; l'écran écrit la ligne réglée et son pad
+  (`KICK PAD 11`). Preuves : `./build.sh test` →
+  **505 contrôles, 0 échec** ; `./build.sh check` → syntaxe conforme aux en-têtes du SDK 3.3.3
+  (`gcc -m32`, 0 avertissement). **Le `.knl` existe** : construit sur DELTA avec la chaîne
+  `bfin-elf` 13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **13 888 octets**, SHA-256
+  `3b1ed293…ac6fecd`, `.text 5 104 / .rodata 2 180 / .data 72 / .bss 624`, image 7 356 octets,
+  399 relocations, 10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32
+  `0x8fdf6bb5`. Vérifié deux fois : identique octet pour octet à un lien `bfin-elf-ld` aux bases
+  `0x0299F000` et `0x02A40000`, et relu par `validateKnl` de l'atelier (`ok`, 0 erreur). Deux
+  constructions du même dossier donnent le **même SHA-256** : le `.knl` se reconstruit depuis les
+  sources. Fichier hors dépôt : `PROJETS/OP1/build/rythmes.knl`. **Rien n'a tourné sur l'appareil.**
   Détail : `docs/PLUGIN-RYTHMES.md`, barres : `docs/RYTHMES-GRILLES.md`.
 - **Étude des placements de pads** (`tools/op1drumstudy.py`, 7 tests) : 163 kits de batterie lus,
   **3 459 tranches distinctes**, médiane 24 sons par kit, 122 kits remplissent les 24 pads. Aucune
