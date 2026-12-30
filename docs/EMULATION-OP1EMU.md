@@ -22,16 +22,19 @@ du firmware en clair, booté directement — sans te-boot.
 | OTP | `otp.bin` (8 192 o) | dump Tolsi **avec ECC recalculé** (voir ci-dessous) |
 | Boot ROM | `bootrom.bin` (32 768 o) | inchangée |
 
-Tout est dans `emu/test-050/` (bac à sable de preuve). Le lancement :
+Tout est dans `emu/test-050/` (bac à sable de preuve). Le NAND utilisé est toujours
+`nand.bin` (copie de `nand245.bin` — le script l'exige à cette taille exacte). Le lancement :
 
 ```bash
 cd emu/test-050
-node boot.mjs --ldr boot245.ldr --nand nand245.bin --frames 40 --guest-seconds 2 --out prov245.png
+node boot.mjs --ldr boot245.ldr --frames 40 --guest-seconds 2 --out prov245.png
 # touche envoyée à 5 s de temps invité (t1 = bank 3, pin 6) :
-node boot.mjs --ldr boot245.ldr --nand nand245.bin --tap t1 --tap-at 5 --guest-seconds 7 --out tap1.png
+node boot.mjs --ldr boot245.ldr --tap t1 --tap-at 5 --guest-seconds 7 --out tap1.png
 ```
 
-Un boot LDR est ~14× plus lent en temps réel qu'en temps invité : 5 s invitées ≈ 90 s réelles.
+Un boot LDR est bien plus lent en temps réel qu'en temps invité : mesuré, **2 s invitées ≈ 58 s
+réelles** (29×) pour les 40 frames de `prov245.png` — vérifié en rejouant la commande ci-dessus,
+qui régénère un PNG **identique au bit près** (SHA-256 `accf780d…`, émulateur déterministe).
 
 ## Les trois problèmes qui bloquaient, et leur correction
 
