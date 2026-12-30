@@ -39,7 +39,8 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   saveRecording: (name, bytes) => ipcRenderer.invoke('audio:save', name, bytes),
   // Emulateur : demarre sur demande explicite, jamais au lancement.
   emulatorStatus: () => ipcRenderer.invoke('emulator:status'),
-  emulatorStart: () => ipcRenderer.invoke('emulator:start'),
+  emulatorStart: (options) => ipcRenderer.invoke('emulator:start', options),
+  emulatorProfiles: () => ipcRenderer.invoke('emulator:profiles'),
   emulatorStop: () => ipcRenderer.invoke('emulator:stop'),
   emulatorKey: (bank, pin, pressed, delayMs) => ipcRenderer.invoke('emulator:key', bank, pin, pressed, delayMs),
   onEmulatorFrame: (handler) => {

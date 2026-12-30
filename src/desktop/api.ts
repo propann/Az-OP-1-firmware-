@@ -200,6 +200,17 @@ export interface EmulatorFile {
   required?: boolean;
 }
 
+/** Une entrée du banc de firmwares (profiles.json du dossier d'émulation). */
+export interface EmulatorProfile {
+  id: string;
+  label: string;
+  note: string;
+  dir: string;
+  ldr: string;
+  ready: boolean;
+  missing: string[];
+}
+
 export interface EmulatorStatus {
   state: string;
   frames: number;
@@ -258,9 +269,10 @@ export interface DesktopApi {
   deleteStudyFile(studyName: string, relative: string): Promise<{ removed: string; bytes: number }>;
   emulatorStatus(): Promise<EmulatorStatus>;
   saveRecording(name: string, bytes: ArrayBuffer): Promise<RecordingSaved>;
-  emulatorStart(): Promise<{ ok: boolean; reason?: string; info?: unknown }>;
   emulatorStop(): Promise<{ ok: boolean }>;
   emulatorKey(bank: number, pin: number, pressed: boolean, delayMs?: number): Promise<{ ok: boolean; reason?: string }>;
+  emulatorStart(options?: { profileId?: string; dir?: string; ldr?: string }): Promise<{ ok: boolean; already?: boolean; reason?: string }>;
+  emulatorProfiles(): Promise<EmulatorProfile[]>;
   onEmulatorFrame(handler: (frame: EmulatorFrame) => void): () => void;
   onEmulatorState(handler: (state: Partial<EmulatorStatus>) => void): () => void;
 }
