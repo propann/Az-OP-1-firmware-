@@ -53,6 +53,16 @@ export const LineInputPanel: React.FC = () => {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  // Un endpoint qui s'active (OP-1 en USB, casque rebranché) doit apparaître sans rouvrir l'app :
+  // c'est Windows qui prévient, pas nous qui devinons.
+  useEffect(() => {
+    const media = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+    if (!media?.addEventListener) return undefined;
+    const onChange = () => { void refresh(); };
+    media.addEventListener('devicechange', onChange);
+    return () => media.removeEventListener('devicechange', onChange);
+  }, [refresh]);
+
   const stopLoop = () => {
     if (meterRef.current !== null) window.clearInterval(meterRef.current);
     if (tickRef.current !== null) window.clearInterval(tickRef.current);
@@ -201,6 +211,16 @@ export const LineInputPanel: React.FC = () => {
           </>
         )}
       </div>
+
+      {!inputs.some(item => /op[ ._-]?1/i.test(item.label)) && (
+        <p className="mt-2 rounded-lg border border-amber-900/60 bg-amber-950/20 p-2 text-[11px] leading-relaxed text-amber-300" data-shot="line-input-no-op1">
+          Aucune entrée au nom de la machine. L'OP-1 n'expose que « Haut-parleurs (OP-1) » : côté
+          Windows, son entrée <span className="font-mono">Synthétiseur (OP-1)</span> existe mais
+          reste inactive. Son → onglet <span className="font-mono">Enregistrement</span> → clic
+          droit → <span className="font-mono">Afficher les périphériques désactivés</span> → activer
+          <span className="font-mono"> Synthétiseur (OP-1)</span>. Elle apparaîtra ici toute seule.
+        </p>
+      )}
 
       {open && (
         <div className="mt-3">

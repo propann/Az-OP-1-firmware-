@@ -388,6 +388,21 @@ Les descripteurs USB sont **fixes par compilation** : si ce firmware déclarait 
 isochrone, Windows créerait l'endpoint à chaque branchement. Il ne le crée pas — donc, en l'état,
 cet appareil envoie du son **vers** lui-même et pas vers l'ordinateur.
 
+### La bonne piste, confirmée par les forums : l'entrée est désactivée dans Windows
+
+Deux recherches indépendantes sur « OP-1 usb audio » sous Windows donnent la même réponse : l'entrée
+de la machine apparaît dans l'onglet **Enregistrement** sous le nom **« Synthétiseur (OP-1) »**, et
+elle est **souvent désactivée par défaut** ; il faut la réactiver (clic droit → Activer). C'est
+exactement le nom de l'entrée qu'on trouve dans le registre. Marche à suivre, sans admin :
+
+Son → onglet **Enregistrement** → clic droit dans la liste → **Afficher les périphériques
+désactivés** → **Synthétiseur (OP-1)** → **Activer**.
+
+L'atelier suit le branchement tout seul : il écoute `devicechange` et rafraîchit sa liste, donc
+l'entrée apparaît dans le panneau dès qu'elle s'active, sans relancer l'application. Et quand aucune
+entrée au nom de la machine n'existe, le panneau affiche cette marche à suivre au lieu de laisser
+croire à un câble débranché.
+
 Reste une porte, et elle est côté machine : l'écran **`USB AUDIO`** du firmware (voir plus haut).
 Si ce réglage existe et qu'il coupe l'envoi, le rebrancher après l'avoir activé fera réénumérer
 l'appareil — et l'entrée apparaîtra. À vérifier sur l'appareil ; en attendant, le jack est le seul
