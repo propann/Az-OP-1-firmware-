@@ -1,0 +1,12 @@
+{
+  "name": "rythmes",
+  "kind": "feature",
+  "symbol": "FEATURE_rythmes",
+  "loadable": true,
+  "sources": ["rythmes.c", "rythmes_grid.c"],
+  "claims": [],
+  "sequencer": true,
+  "screen": { "svg": "rythmes.svg", "symbol": "SCREEN_rythmes" },
+  "author": "Azoth",
+  "version": "1"
+}

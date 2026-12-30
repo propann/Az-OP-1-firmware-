@@ -12,3 +12,4 @@ corpus/
 
 # paquets de bureau (electron-builder)
 /release/
+plugins/rythmes/*.exe

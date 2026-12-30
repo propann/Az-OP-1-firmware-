@@ -66,6 +66,8 @@ Deux surfaces, une seule base de code :
 | `docs/DESKTOP.md` | **l'application de bureau** : workspace, appareil, panneau, MIDI, crochets de capture |
 | `docs/AUDIO-OP1.md` | **le son de l'appareil** : USB vs jack, doc officielle, endpoints Windows, spectre du bourdonnement, guetteur |
 | `docs/EMULATION-OP1EMU.md` | ce que l'émulateur fait vraiment, mesures et limites |
+| `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur de rythmes 8 styles × 4 variations, gestes, preuves, ce qui reste |
+| `docs/RYTHMES-GRILLES.md` | les 32 barres du plugin, sortie du binaire de test (pas une illustration) |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
 | `docs/POINT-FIRMWARE.md` | point complet des fonctions du firmware |
 | `docs/CORPUS-FIRMWARES.md` | comparaisons mesurées entre versions |
@@ -130,6 +132,13 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   moyenne les canaux pour ne pas doubler la fréquence lue. **Écoute** : `pickOutput()` route le son
   vers la sortie par défaut, ou vers une autre sortie si la machine est la sortie par défaut, et
   refuse si elle est la seule — jamais de larsen, jamais toucher au micro par défaut.
+- **Plugin `rythmes`** (`plugins/rythmes/`) : séquenceur de rythmes *feature* pour le firmware
+  Hundekraft, 8 styles × 4 variations = **32 barres écrites en clair**, swing, tenue, fills.
+  Gestes : bleu = style, touches 1-4 = variations A-D, vert = swing, blanc = tenue, rouge = fills.
+  Preuves : `./build.sh test` → **476 contrôles, 0 échec** ; `./build.sh check` → syntaxe conforme
+  aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement). **Rien n'a tourné sur l'appareil** :
+  la chaîne `bfin-elf-gcc` n'est pas sur GAMMA, donc aucun `.knl` n'existe encore.
+  Détail : `docs/PLUGIN-RYTHMES.md`, barres : `docs/RYTHMES-GRILLES.md`.
 - Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
   (`-62 dBFS`), les micros casque/caméra sont à `-20/-25 dBFS` (ils captent la pièce — à éviter
   pour une ligne).

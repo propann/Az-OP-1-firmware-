@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- rythmes: grille des 16 pas (dessinee en code) et les deux batteurs.
+     Commandes M L C Z seulement, aucun nombre a plus de 4 decimales (regle du noyau). -->
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="160" viewBox="0 0 320 160">
+  <g id="rythmes" stroke="#FFFFFF" stroke-width="2" fill="none" stroke-linecap="butt">
+    <!-- batteur de gauche: tete, buste, caisse claire -->
+    <path id="drummer_left_head" d="M 206,52 C 206,44 224,44 224,52 C 224,60 206,60 206,52 Z" />
+    <path id="drummer_left_body" d="M 215,60 L 215,74 M 215,66 L 204,70 M 215,66 L 226,70" />
+    <path id="drummer_left_kit" d="M 198,88 L 232,88 L 227,76 L 203,76 Z" />
+    <path id="drummer_left_stand" d="M 215,88 L 215,96 M 206,96 L 224,96" />
+    <!-- batteur de droite -->
+    <path id="drummer_right_head" d="M 266,52 C 266,44 284,44 284,52 C 284,60 266,60 266,52 Z" />
+    <path id="drummer_right_body" d="M 275,60 L 275,74 M 275,66 L 264,70 M 275,66 L 286,70" />
+    <path id="drummer_right_kit" d="M 258,88 L 292,88 L 287,76 L 263,76 Z" />
+    <path id="drummer_right_stand" d="M 275,88 L 275,96 M 266,96 L 284,96" />
+    <!-- mesure: quatre reperes de temps au-dessus de la grille des 16 pas -->
+    <path id="beats" d="M 12,116 L 12,121 M 84,116 L 84,121 M 156,116 L 156,121 M 228,116 L 228,121 M 300,116 L 300,121" />
+  </g>
+</svg>

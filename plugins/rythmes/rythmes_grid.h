@@ -1,0 +1,71 @@
+/* rythmes — grille rythmique : styles, variations, pas, swing, fills.
+ *
+ * Partie pure : aucune dépendance au firmware, aucun accès mémoire, compilable et testable sur
+ * l'hôte (x86) comme sur le Blackfin. Le plugin (rythmes.c) ne fait que la lire et émettre des
+ * notes ; c'est ici que vit la musique, donc c'est ici qu'on prouve.
+ *
+ * Copyright (C) 2026 Azoth (projet OP-1). GPL-3.0-or-later avec la permission firmware OP-1.
+ */
+#ifndef RYTHMES_GRID_H
+#define RYTHMES_GRID_H
+
+#include <stdint.h>
+
+#define RG_STYLES 8
+#define RG_VARS   4
+#define RG_STEPS  16
+#define RG_ROWS   6
+
+/* Une ligne de pattern : 16 caractères, un par double-croche.
+ *   'x' frappe, 'X' frappe accentuée, 'o' note fantôme, '.' silence. */
+enum { RG_KICK = 0, RG_SNARE, RG_CHAT, RG_OHAT, RG_CLAP, RG_LOW };
+
+/* Barre repliée : deux bits par pas et par piste (0 silence, 1 fantôme, 2 frappe,
+ * 3 accent), donc 32 bits par piste. Un simple booléen perdrait les accents. */
+typedef struct {
+    uint32_t mask[RG_ROWS];
+} rg_bar;
+
+typedef struct {
+    const char *row[RG_ROWS];
+} rg_pattern;
+
+extern const char *const rg_style_names[RG_STYLES];
+extern const rg_pattern rg_patterns[RG_STYLES][RG_VARS];
+
+/* Position des pads de la batterie standard de l'OP-1, comptée depuis 0
+ * (kick 1, snare 3, clap 6, closed hat 9, open hat 11, low tom 13 sur le clavier). */
+extern const uint8_t rg_pad[RG_ROWS];
+
+/* Replie un pattern dans des masques. Rend 0 si une ligne n'a pas 16 caractères
+ * ou contient autre chose que x X o . — le plugin refuse alors le style. */
+int rg_fold(rg_bar *bar, int style, int variation);
+
+/* Vitesse d'un pas pour une piste : 0 silence, 60 fantôme, 100 frappe, 127 accent. */
+int rg_velocity(uint32_t mask, int step);
+
+/* Retard de swing en ticks (24 ticks = une double-croche, 96 = une noire) :
+ * seuls les pas impairs reculent, de 0 à 12 ticks pour un swing de 0 à 100 %. */
+int rg_swing_ticks(int step, int swing);
+
+/* Une ligne de 16 caractères vers un masque. Rend 1, ou 0 si la ligne est invalide
+ * (longueur, caractère inconnu) : une ligne vide est valide, c'est un masque nul. */
+int rg_mask_of(const char *row, uint32_t *mask);
+
+/* Rend la ligne lisible (16 caractères, '.' remis) : la relecture doit redonner
+ * exactement le texte d'origine, sinon le repli perd de l'information. */
+void rg_row_text(uint32_t mask, char *out);
+
+/* Fills : ajoute, sur le dernier temps (pas 12..15), une descente toms/caisse
+ * d'autant plus dense que `fills` est élevé (0 = aucun). Déterministe : même
+ * graine, même barre. */
+void rg_fill(rg_bar *bar, int fills, uint32_t seed);
+
+/* Nombre de frappes d'une barre, toutes pistes : sert de contrôle (une barre
+ * vide n'est pas une variation). */
+int rg_hits(const rg_bar *bar);
+
+/* Vrai si le style est complet : 4 variations non vides et deux à deux différentes. */
+int rg_style_ok(int style);
+
+#endif
