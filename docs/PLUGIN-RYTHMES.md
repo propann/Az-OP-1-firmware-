@@ -17,22 +17,46 @@ ici, on parle du plugin lui-même, de sa musique et de ses preuves.
 | balancer le groove | encodeur **vert** (swing 0–100 %, appui = 50 %) |
 | raccourcir les notes | encodeur **blanc** (tenue 5–100 %, appui = 70 %) |
 | remplir le dernier temps | encodeur **rouge** (fills 0–3, appui = retour à la barre écrite) |
+| caler le kit | **Shift + vert** = disposition (STOCK / PACKED), **Shift + rouge** = écart 0–11 pads |
 
 **Sur chaque touche, un nouveau séquenceur** : les quatre premières touches ne transposent pas,
 elles changent de barre. C'est le geste demandé — une touche, une variation, sans menu.
 
+## Combien il y en a, exactement
+
+| Ce qu'on compte | Nombre |
+|---|---|
+| styles | **8** — HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK |
+| variations par style | **4** — A, B, C, D |
+| barres déjà remplies | **32** (8 × 4) |
+| pas par barre | **16** doubles-croches, soit une mesure de 4/4 |
+| pistes par barre | **6** — kick, snare, charleston fermé, charleston ouvert, clap, tom bas |
+| frappes écrites au total | **561** (comptées par le binaire de test, `--grid`) |
+| pads disponibles sur la machine | **24** (`OP1_DRUM_PADS` dans l'API drum du SDK) |
+
 ## La musique, et où elle vit
 
-`plugins/rythmes/rythmes_grid.c` — **32 barres écrites en clair**, 8 styles × 4 variations,
-16 doubles-croches par piste, six pistes (kick, snare, charleston fermé, charleston ouvert,
-clap, tom bas). Le format est le même que celui du modèle de batterie du SDK : `x` frappe,
-`X` accent, `o` fantôme, `.` silence.
+`plugins/rythmes/rythmes_grid.c` — **32 barres écrites en clair**, 16 doubles-croches par piste.
+Le format est le même que celui du modèle de batterie du SDK : `x` frappe, `X` accent, `o` fantôme,
+`.` silence.
 
 Le repli en masques (deux bits par pas, donc accents et fantômes conservés) est fait une fois au
 démarrage, et **la relecture doit redonner le texte d'origine** : c'est un test, pas une intention.
 
-Les pistes visent la batterie standard : kick 1, snare 3, clap 6, closed hat 9, open hat 11,
-tom bas 13 (clavier compté depuis 1) — la disposition documentée par le SDK pour jouer le kit.
+### Où tombent les frappes : les pads ne sont pas au même endroit d'un kit à l'autre
+
+Un kit de batterie de l'OP-1 remplit **24 pads** (notes `0x35` + le pad, plus l'octave de batterie
+courante : la convention du SDK, `pad + 0x35 + 12 × DRUM_OCT()`, reprise ici). Ce que contient
+chaque pad dépend du **fichier du kit** : le kit d'usine place kick 1, snare 3, clap 6,
+charleston 9, charleston ouvert 11, tom bas 13 ; un kit communautaire range souvent ses
+échantillons à la suite depuis le premier pad. D'où deux réglages, et pas une supposition :
+
+- **Shift + vert** — disposition : `STOCK` (kit d'usine) ou `PACKED` (rangé à la suite) ;
+- **Shift + rouge** — écart de 0 à 11 pads, appliqué à toutes les pistes, borné aux 24 pads.
+
+Les deux sont sauvegardés avec le son, et l'écran écrit `KIT STOCK +0` (ou autre) pour qu'on sache
+toujours ce qui est visé. Le test couvre chaque position des deux dispositions, le décalage et la
+borne : on ne devine pas un pad.
 
 ## Le firmware
 
@@ -55,12 +79,12 @@ tom bas 13 (clavier compté depuis 1) — la disposition documentée par le SDK 
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille et formats | `./build.sh test` | **476 contrôles, 0 échec** |
+| grille et formats | `./build.sh test` | **490 contrôles, 0 échec** |
 | 8 styles, 4 variations chacun, non vides et distinctes | inclus | oui |
 | relecture identique au texte écrit | inclus | oui, 192 lignes |
 | swing : pas pairs intacts, 50 % = 6 ticks, 100 % = 12 | inclus | oui |
 | fills déterministes, rien à 0, pas 16 tenu | inclus | oui |
-| pads kick/snare/clap/hat/tom | inclus | oui |
+| pads : STOCK et PACKED, écart, borne des 24 pads | inclus | oui |
 | syntaxe contre les en-têtes du SDK | `./build.sh check` | **0 erreur, 0 avertissement** |
 
 `docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 32 barres telles

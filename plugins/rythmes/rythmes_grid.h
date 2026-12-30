@@ -33,9 +33,17 @@ typedef struct {
 extern const char *const rg_style_names[RG_STYLES];
 extern const rg_pattern rg_patterns[RG_STYLES][RG_VARS];
 
-/* Position des pads de la batterie standard de l'OP-1, comptée depuis 0
- * (kick 1, snare 3, clap 6, closed hat 9, open hat 11, low tom 13 sur le clavier). */
-extern const uint8_t rg_pad[RG_ROWS];
+/* Dispositions connues des kits (position de la piste, comptée depuis 0 sur les 24 pads) :
+ * STOCK = kit d'usine de la machine (kick 1, snare 3, clap 6, hat 9, hat ouvert 11, tom 13),
+ * PACKED = kit dont les échantillons sont rangés à la suite depuis le premier pad. Un kit
+ * communautaire tombe presque toujours dans l'une des deux ; l'écart (`offset`) sert au reste. */
+#define RG_MAPS 2
+enum { RG_MAP_STOCK = 0, RG_MAP_PACKED = 1 };
+extern const uint8_t rg_map_pads[RG_MAPS][RG_ROWS];
+extern const char *const rg_map_names[RG_MAPS];
+
+/* Pad réellement visé par une piste : la disposition choisie, décalée, bornée aux 24 pads. */
+int rg_pad_of(int row, int map, int offset);
 
 /* Replie un pattern dans des masques. Rend 0 si une ligne n'a pas 16 caractères
  * ou contient autre chose que x X o . — le plugin refuse alors le style. */

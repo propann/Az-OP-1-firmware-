@@ -134,8 +134,9 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   refuse si elle est la seule — jamais de larsen, jamais toucher au micro par défaut.
 - **Plugin `rythmes`** (`plugins/rythmes/`) : séquenceur de rythmes *feature* pour le firmware
   Hundekraft, 8 styles × 4 variations = **32 barres écrites en clair**, swing, tenue, fills.
-  Gestes : bleu = style, touches 1-4 = variations A-D, vert = swing, blanc = tenue, rouge = fills.
-  Preuves : `./build.sh test` → **476 contrôles, 0 échec** ; `./build.sh check` → syntaxe conforme
+  Gestes : bleu = style, touches 1-4 = variations A-D, vert = swing, blanc = tenue, rouge = fills,
+  Shift+vert = disposition du kit (STOCK/PACKED), Shift+rouge = écart 0-11 pads (24 pads sur la machine).
+  Preuves : `./build.sh test` → **490 contrôles, 0 échec** ; `./build.sh check` → syntaxe conforme
   aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement). **Rien n'a tourné sur l'appareil** :
   la chaîne `bfin-elf-gcc` n'est pas sur GAMMA, donc aucun `.knl` n'existe encore.
   Détail : `docs/PLUGIN-RYTHMES.md`, barres : `docs/RYTHMES-GRILLES.md`.

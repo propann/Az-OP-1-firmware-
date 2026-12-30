@@ -21,6 +21,7 @@
 typedef struct {
     uint8_t style, variation, swing, gate, fills, latch, running;
     uint8_t step, tick;
+    uint8_t map, offset;             /* disposition du kit et écart : les pads ne sont pas au même endroit d'un kit à l'autre */
     int16_t id[RG_ROWS];
 } rg_state;
 
@@ -78,6 +79,8 @@ static void ensure(int mode)
         st[mode].gate = 70;
         st[mode].fills = 0;
         st[mode].latch = 1;
+        st[mode].map = RG_MAP_STOCK;
+        st[mode].offset = 0;
         for (int row = 0; row < RG_ROWS; row += 1) st[mode].id[row] = -1;
         select_bar(mode, st[mode].style, st[mode].variation);
     }
@@ -92,7 +95,7 @@ static void play_step(int mode, rg_state *s)
         if (!velocity) continue;
         if (s->id[row] >= 0) op1_seq_note_off(s->id[row]);
         if (mode) {
-            const int pad = rg_pad[row];
+            const int pad = rg_pad_of(row, s->map, s->offset);
             s->id[row] = (int16_t)op1_seq_note_on(1, pad + 0x35 + 12 * DRUM_OCT(), pad, velocity);
         } else {
             /* En mode synthèse, la même grille joue une pentatonique : chaque piste a sa hauteur. */
@@ -167,20 +170,27 @@ static struct { const uint32_t *vt; uint32_t pad[7]; } player = {vt, {0}};
 static int serialize(int mode, char *out, int n)
 {
     const rg_state *s = &st[mode];
-    const int v[8] = {1, s->style, s->variation, s->swing, s->gate, s->fills, s->latch, 0};
-    return sq_join(out, n, v, 8);
+    /* Version 2 : ajoute la disposition du kit et son écart. La version 1 (sans ces deux
+     * champs) se relit avec les valeurs d'usine, donc un son enregistré avant continue. */
+    const int v[9] = {2, s->style, s->variation, s->swing, s->gate, s->fills, s->latch, s->map, s->offset};
+    return sq_join(out, n, v, 9);
 }
 
 static int parse(int mode, const char *text, int len)
 {
-    int v[8];
-    if (sq_split(text, len, v, 8) != 8 || v[0] != 1) return 0;
+    int v[9];
+    const int count = sq_split(text, len, v, 9);
+    if (count != 8 && count != 9) return 0;
+    if (v[0] != 1 && v[0] != 2) return 0;
     if (v[1] >= RG_STYLES || v[2] >= RG_VARS || v[3] > 100 || v[4] < 5 || v[4] > 100 || v[5] > 3 || v[6] > 1) return 0;
+    if (count == 9 && (v[7] >= RG_MAPS || v[8] > 11)) return 0;
     rg_state *s = &st[mode];
     s->swing = (uint8_t)v[3];
     s->gate = (uint8_t)v[4];
     s->fills = (uint8_t)v[5];
     s->latch = (uint8_t)v[6];
+    s->map = (uint8_t)(count == 9 ? v[7] : RG_MAP_STOCK);
+    s->offset = (uint8_t)(count == 9 ? v[8] : 0);
     return select_bar(mode, v[1], v[2]);
 }
 
@@ -194,6 +204,7 @@ static void *get_player(void)
         for (int mode = 0; mode < RG_MODES; mode += 1) {
             st[mode].style = 0; st[mode].variation = 0; st[mode].latch = 1;
             st[mode].swing = 50; st[mode].gate = 70; st[mode].fills = 0;
+            st[mode].map = RG_MAP_STOCK; st[mode].offset = 0;
             for (int row = 0; row < RG_ROWS; row += 1) st[mode].id[row] = -1;
         }
         sq_store_load(&store);
@@ -221,10 +232,16 @@ static void turn(int mode, int knob, int delta, int shift)
     ensure(mode);
     const int step = delta > 0 ? 1 : -1;
     if (shift) {
-        /* Shift + bleach : saute au style suivant, c'est le geste le plus fréquent en jouant. */
+        /* Shift : bleu saute au style suivant (le geste le plus fréquent en jouant), vert
+         * choisit la disposition du kit, rouge décale les pads — c'est ainsi qu'on cale le
+         * séquenceur sur un kit dont les échantillons ne sont pas aux mêmes places. */
         if (knob == 0) {
             const int style = (s->style + (delta > 0 ? 1 : RG_STYLES - 1)) % RG_STYLES;
             if (select_bar(mode, style, s->variation)) { stop(s); s->running = 1; }
+        } else if (knob == 1) {
+            s->map = (uint8_t)((s->map + (delta > 0 ? 1 : RG_MAPS - 1)) % RG_MAPS);
+        } else if (knob == 3) {
+            s->offset = (uint8_t)clamp((int)s->offset + step, 0, 11);
         }
         dirty();
         return;

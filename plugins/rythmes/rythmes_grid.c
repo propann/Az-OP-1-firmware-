@@ -13,9 +13,23 @@ const char *const rg_style_names[RG_STYLES] = {
     "HOUSE", "TECHNO", "FUNK", "TRAP", "AFRO", "LATIN", "ELECTRO", "BREAK",
 };
 
-/* Positions des pads de la batterie standard de l'OP-1 (comptées depuis 0) :
- * kick, snare, closed hat, open hat, clap, low tom. */
-const uint8_t rg_pad[RG_ROWS] = {0, 2, 8, 10, 5, 12};
+/* Dispositions des kits, positions comptées depuis 0 sur les 24 pads de la machine.
+ * L'ordre des colonnes est celui des pistes : kick, snare, chat, ohat, clap, tom. */
+const uint8_t rg_map_pads[RG_MAPS][RG_ROWS] = {
+    [RG_MAP_STOCK] = {0, 2, 8, 10, 5, 12},   /* kit d'usine : kick 1, snare 3, clap 6, hat 9, hat ouvert 11, tom 13 */
+    [RG_MAP_PACKED] = {0, 1, 2, 3, 4, 5},    /* kit rangé à la suite depuis le premier pad */
+};
+const char *const rg_map_names[RG_MAPS] = {"STOCK", "PACKED"};
+
+int rg_pad_of(int row, int map, int offset)
+{
+    if (row < 0 || row >= RG_ROWS) return 0;
+    if (map < 0 || map >= RG_MAPS) map = RG_MAP_STOCK;
+    if (offset < 0) offset = 0;
+    if (offset > 11) offset = 11;
+    const int pad = rg_map_pads[map][row] + offset;
+    return pad > 23 ? 23 : pad;
+}
 
 #define _ "................"
 

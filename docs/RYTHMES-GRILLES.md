@@ -5,9 +5,9 @@ c'est la sortie du code qui joue sur la machine, pas une illustration écrite à
 `x` frappe, `X` frappe accentuée, `o` note fantôme, `.` silence ; 16 colonnes = 16 doubles-croches.
 
 Les styles : HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK. Chacun a quatre
-variations (A à D), soit 32 séquences déjà remplies. Les pistes visent les pads de la
-batterie standard de l'OP-1 : kick 1, snare 3, clap 6, closed hat 9, open hat 11, tom bas 13
-(comptés depuis 1 sur le clavier).
+variations (A à D), soit 32 séquences déjà remplies — 561 frappes en tout, comptées par le
+binaire lui-même. Les pistes visent les 24 pads de la batterie ; la disposition (STOCK ou
+PACKED) et l'écart se règlent sur la machine avec Shift + vert et Shift + rouge.
 
 ```text
 HOUSE A
@@ -265,6 +265,8 @@ BREAK D
   ohat  |....x.......x...|
   clap  |................|
   tom   |................|
+
+32 barres, 561 frappes ecrites
 ```
 
 Rejouer la même chose :

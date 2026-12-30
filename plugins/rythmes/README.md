@@ -12,15 +12,19 @@ tempo de la machine.
 | swing | encodeur **vert** (0 à 100 %, appui = 50 %) |
 | tenue des notes | encodeur **blanc** (5 à 100 %, appui = 70 %) |
 | fills | encodeur **rouge** (0 à 3, appui = 0 : retour à la barre écrite) |
+| disposition du kit | **Shift + vert** : STOCK (kit d'usine) ou PACKED (échantillons rangés à la suite) |
+| écart des pads | **Shift + rouge** : 0 à 11 pads, pour caler un kit qui ne tombe pas juste |
 
-En mode batterie, les pistes visent les pads du kit standard : kick 1, snare 3, clap 6,
-closed hat 9, open hat 11, tom bas 13 (clavier compté depuis 1). En mode synthèse, la même
-grille joue une pentatonique : les rythmes deviennent des motifs mélodiques.
+En mode batterie, les pistes visent les pads du kit : 24 pads existent sur la machine, et un kit
+les remplit dans un ordre qui lui est propre — d'où **Shift + vert** (STOCK : kick 1, snare 3,
+clap 6, hat 9, hat ouvert 11, tom 13 ; PACKED : une piste par pad depuis le premier) et
+**Shift + rouge** (écart de 0 à 11 pads). En mode synthèse, la même grille joue une pentatonique :
+les rythmes deviennent des motifs mélodiques.
 
 ## Ce qui est prouvé, et comment
 
 ```bash
-./build.sh test     # 476 contrôles de la grille, gcc natif, 0 échec
+./build.sh test     # 490 contrôles de la grille, gcc natif, 0 échec
 ./build.sh check    # syntaxe du plugin contre les en-têtes du SDK (gcc -m32)
 ./rythmes_grid_test.exe --grid   # les 32 barres, lisibles
 ```
