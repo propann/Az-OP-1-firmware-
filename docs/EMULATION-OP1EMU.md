@@ -1,57 +1,65 @@
-# Émulation réelle : ce que `op1emu` apporte (et ce qu'il exige)
+# L'émulateur boote : ce qui a été mesuré
 
-> Constat de recherche, pas une fonctionnalité livrée. Rien ici n'est branché dans l'atelier à ce
-> jour ; le document dit ce qui a été vérifié sur disque et ce qui manque.
+> Résultat reproductible, obtenu le 2026-12-30 sur GAMMA. Le splash du firmware apparaît dans le
+> framebuffer de l'émulateur. Le boot ne va pas plus loin, et la raison est identifiée.
 
-## Le blocage connu
+## Ce qui tourne
 
-Le patch QEMU `op1-bf524` du dépôt exécute de vraies instructions Blackfin, mais son propre
-`native/README.md` liste l'**affichage, la NAND, la DMA et l'audio** comme non implémentés : aucun
-framebuffer à lire, donc aucune comparaison possible avec l'appareil. C'est ce qui empêche de
-promettre « l'émulation totale ».
+`op1emu` (MIT) compilé en **WebAssembly** par ses auteurs, lancé **sous Node** sans fenêtre :
 
-## Ce que `op1emu` implémente
-
-Dépôt local : `repos/op1emu_op1emu` (MIT). Vérifié dans les sources, pas dans un README :
-
-| Fichier | Rôle |
+| Élément | Valeur mesurée |
 |---|---|
-| `src/cpu/ppi.cpp` / `ppi.h` | **PPI** — le port parallèle qui pilote l'écran |
-| `src/cpu/nand.cpp` / `nand.h` | contrôleur **NAND** |
-| `src/cpu/dma.cpp` / `dma.h` | **DMA** |
-| `src/peripheral/MT29F4G08.cpp` | la puce flash exacte de l'OP-1 (Micron **MT29F4G08**) |
-| `src/cpu/gptimer.h` | timers |
+| Module | `op1emu-web.97cb9daeec72.mjs` (153 981 o) + `op1emu-web.97cb9daeec72.wasm` (45 586 655 o) |
+| NAND | `nand.bin`, **553 648 128 o** — taille exacte attendue par l'émulateur (dump Tolsi, fw 2.41) |
+| OTP | `otp.bin`, 8 192 o construit depuis `TE-OP-1-BF524-OTP-dump.txt` ; la page 7 relit `ADSP-BF524C2`, ce qui valide la conversion little-endian |
+| Boot ROM | `bootrom.bin`, 32 768 o extrait de `ext/bfin_sim/bf526-0.2.h` |
+| LDR | `boot.ldr` = `te-boot-otp-ops-2.28-10.ldr` (258 708 o) |
+| Exécution | `Start executing DXE` → `Finished executing DXE`, puis 1,06 s de temps invité en 5,21 s réels |
+| Écran | **2 frames reçues, 200 × 400**, affichant `R. 00241` — le splash du firmware 2.41 |
 
-Et leur README annonce : démarrage avec `op1_246.op1` + `te-boot.ldr`, un **mode headless**
-(`--nand-snapshot --headless`) et une version **WebAssembly** qui boote dans Chrome/Edge 133+ avec
-le dump NAND de l'utilisateur, qui ne quitte pas le navigateur.
+Le panneau est rendu **tourné d'un quart de tour** (200 × 400 pour un écran 320 × 160) : c'est le
+sens dans lequel `gui/ui.json` place l'écran, il faut donc pivoter l'image pour l'afficher.
 
-C'est donc le seul code connu ici qui aille jusqu'au framebuffer.
+## Où ça s'arrête, et pourquoi
 
-## Ce qu'il exige, et ce qui est déjà sur la machine
+Sans LDR, l'émulateur tourne (10,5 s de temps invité) mais n'affiche **jamais** une frame.
+Avec le LDR, il affiche le splash puis reste bloqué. Deux causes identifiées dans la sortie :
 
-Il faut un **dump NAND** de l'appareil et son **OTP**. Les deux sont dans `repos/Tolsi_op1dumps` :
+- `MT29F4G08: Unknown command 0x50` — une commande NAND que l'émulateur ne gère pas ; le firmware
+  l'attend et n'avance plus ;
+- le dump utilisé est un **firmware 2.41 formaté vide** : il boote, mais il n'a pas de contenu
+  utilisateur à charger.
 
-| Élément | Fichier mesuré |
-|---|---|
-| Dump flash | `TE-OP-1-flash-dump-fw241-boot-ok-formated-fw-MT29F4G08ABBDA@BGA63_2131.BIN.zip` (2 001 586 o compressé) → `MT29F4G08ABBDA@BGA63_2131_without_3627_BB.BIN`, **553 648 128 o** : dump de boot v2.27, firmware 2.41 formaté vide |
-| OTP du BF524 | `TE-OP-1-BF524-OTP-dump.txt` (819 o, 16 lignes de mots little-endian) |
-| Loader de boot | `te-boot-otp-ops-2.28-10.ldr` (258 708 o) |
-| Outils ECC | `ADSP_ecc.py`, `check_fw.py`, `fix_fw_ecc.py`, `add_ecc_to_data.py` — l'OP-1 calcule un ECC propre, un dump retouché sans recalcul ne boote pas |
+Le NAND de l'OP-1 branché n'est pas accessible : l'appareil est en mode MIDI, pas en disk mode.
+Un dump complet d'un appareil utilisé serait nécessaire pour aller plus loin avec certitude.
 
-Le dump est **formaté vide** : il boote, mais il n'a ni les presets ni les plugins d'un appareil
-utilisé. Il ne remplace pas le contenu de l'OP-1 branché ; il sert à faire démarrer l'émulateur.
+## Ce que ça change pour l'atelier
 
-## Le chemin, par ordre de coût
+1. **Il existe un framebuffer réel** là où QEMU n'en a aucun : la comparaison « rendu émulé vs
+   rendu sur appareil » redevient possible, au moins pour le splash.
+2. **Le clavier passe par `op1_key(bank, pin, pressed, delayMs)`** et `gui/ui.json` donne le GPIO
+   de chaque bouton : c'est le point d'entrée exact pour brancher le MIDI de l'OP-1 sur
+   l'émulateur, sans passer par l'interface.
+3. Le chemin d'intégration ne demande plus de compiler quoi que ce soit : le module wasm et son
+   `.wasm` se chargent depuis un worker, comme dans leur page.
 
-1. **Le plus court** : ouvrir leur version WebAssembly (`https://op1emu.github.io/op1emu/`) dans
-   un Chrome/Edge récent, lui donner le dump et l'OTP. Aucune compilation. Cela dit tout de suite
-   si un framebuffer sort de ce dump — c'est le test qui vaut preuve.
-2. **Dans l'atelier** : embarquer ce même build WebAssembly (il n'a besoin que du dump et de
-   l'OTP) et afficher son framebuffer dans la découpe de l'écran du panneau, qui est déjà en place
-   (`src/midi/panelGeometry.ts` décrit la fenêtre 231 × 115,5 du dessin).
-3. **Le plus lourd** : compiler leur binaire natif (CMake + Ninja + GLFW/OpenGL) et l'appeler comme
-   un processus séparé.
+## Reproduire
 
-Tant qu'aucun de ces trois chemins n'a produit une image, l'atelier continue d'afficher les SVG de
-`content/display` et de l'écrire : **rendu statique, pas d'exécution**.
+Les binaires (572 Mo) ne sont pas dans le dépôt. Ils se reconstituent ainsi :
+
+```bash
+# 1. module et wasm officiels
+curl -O https://op1emu.github.io/op1emu/op1emu-web.97cb9daeec72.mjs
+curl -O https://op1emu.github.io/op1emu/op1emu-web.97cb9daeec72.wasm
+
+# 2. NAND (553 648 128 o) depuis le zip de Tolsi, OTP 8 192 o, boot ROM 32 768 o et LDR te-boot
+python -c "import zipfile; zipfile.ZipFile('...BIN.zip').extractall('.')"
+
+# 3. boot headless, image dans frame.png
+node tools/op1emu/boot.mjs --frames 2 --guest-seconds 60 --out frame.png
+```
+
+`tools/op1emu/boot.mjs` corrige au passage un défaut du lanceur amont : il monte
+`/host${path.resolve(file)}`, ce qui donne `/hostC:\…` sous Windows et fait échouer l'ouverture du
+NAND. Ici le dossier est monté directement (`/store`), et le script refuse de démarrer si un
+fichier n'a pas la taille attendue.
