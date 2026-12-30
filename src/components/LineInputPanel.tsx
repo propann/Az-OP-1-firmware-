@@ -260,7 +260,8 @@ export const LineInputPanel: React.FC = () => {
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
             <span className="text-zinc-400">
-              {describeLevel(level)} · crête · {channels === 2 ? 'stéréo' : 'mono'}
+              {describeLevel(level)} · crête ·{' '}
+              <span data-shot="line-input-source">{channels === 2 ? 'stéréo' : 'mono'}</span>
             </span>
             <span className={level > 0.001 ? 'text-emerald-300' : 'text-amber-300'} data-shot="line-input-verdict">{verdict}</span>
           </div>
