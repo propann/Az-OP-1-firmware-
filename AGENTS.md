@@ -68,6 +68,7 @@ Deux surfaces, une seule base de code :
 | `docs/EMULATION-OP1EMU.md` | ce que l'émulateur fait vraiment, mesures et limites |
 | `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits de la bibliothèque, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
 | `docs/ETUDE-SONS-MACHINE.md` | **les 19 kits réellement sur l'appareil** (mode disque `F:`), pad par pad, mesure du 2026-12-30 |
+| `docs/CONVENTION-KITS-BATTERIE.md` | **la convention de stockage des kits** : emplacements NAND, registres SQLite, formats `.raw`/`.aif`, unité des positions (2³¹ ticks / 12 s), récupération par `tools/op1kitdump.py` |
 | `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur de rythmes 8 styles × 4 variations, gestes, preuves, ce qui reste |
 | `docs/RYTHMES-GRILLES.md` | les 32 barres du plugin, sortie du binaire de test (pas une illustration) |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
