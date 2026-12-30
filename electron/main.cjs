@@ -905,7 +905,9 @@ ipcMain.handle('audio:save', async (_event, name, bytes) => {
 });
 
 // Emulateur : le demarrage est explicite, jamais automatique.
-ipcMain.handle('emulator:status', async () => emulator.status());ipcMain.handle('emulator:start', async () => emulator.start());
+ipcMain.handle('emulator:status', async () => emulator.status());
+ipcMain.handle('emulator:start', async (_event, options) => emulator.start(options ?? {}));
+ipcMain.handle('emulator:profiles', async () => emulator.emulatorProfiles());
 ipcMain.handle('emulator:stop', async () => emulator.stop());
 ipcMain.handle('emulator:key', async (_event, bank, pin, pressed, delayMs) => emulator.key(bank, pin, pressed, delayMs));
 
@@ -1145,7 +1147,8 @@ app.whenReady().then(async () => {
               emulator.tap(bank, pin);
             }
           });
-          const started = emulator.start();
+          // OP1_EMU_PROFILE démarre un profil du banc (profiles.json) plutôt que les variables d'env.
+          const started = emulator.start(process.env.OP1_EMU_PROFILE ? { profileId: process.env.OP1_EMU_PROFILE } : {});
           const waitMs = Number(process.env.OP1_EMU_WAIT_MS || 45000);
           const deadline = Date.now() + waitMs;
           while (Date.now() < deadline && seen < target) {
