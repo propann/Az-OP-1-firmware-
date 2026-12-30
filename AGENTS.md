@@ -116,6 +116,13 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   après `t1` à 5 s). Correctif complet : `patches/op1emu-050-tolerant-nand-et-windows.patch`
   (`0x50` NAND toléré, trace 64 événements, split-module Windows, provision YAFFS2 multi-blocs).
   Détail et recette : `docs/EMULATION-OP1EMU.md`.
+- **Le firmware 2.45 tourne dans l'application** (2026-12-30) : l'onglet *Écran* boote le firmware
+  avec `OP1_EMU_DIR=…/emu/test-050 OP1_EMU_LDR=boot245.ldr` — mesuré sans fenêtre, **132 images**,
+  écran final 5 540 px structurés (`app-fw245.png`). L'émulateur tourne désormais dans un
+  **processus Node fils** (JSON sur stdio) : le V8 d'Electron 33 crashe en natif sur le module
+  recompilé (tas ~1,1 Go ; le même boot tient en 539 Mo sous Node 26), et le fils isole l'atelier
+  d'un crash. `node` requis sur le `PATH` (ou `OP1_EMU_NODE`). Régression vérifiée : le mode
+  officiel te-boot fonctionne inchangé.
 - `tsc` 0 erreur, **253 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
   (Goertzel, fenêtre 8192, continu retiré) et offre un coupe-bande 50/100/150 Hz, décoché par
   défaut. Mesure jack vide : `50 Hz, -64,5 dBFS, secteur 78 %` → « fond de bruit », pas une panne.
@@ -156,11 +163,10 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 
 **Ne fonctionne pas / pas prouvé :**
 
-- **Dans l'application**, l'onglet *Écran* charge toujours le module officiel avec te-boot : il
-  affiche le menu `TE-BOOT v2.28`, pas le firmware. Le module patché qui boote le firmware
-  n'y est pas encore branché (c'est la prochaine étape, §9).
+- Le clavier **depuis l'onglet Écran** vers le firmware : le lien touche→écran est prouvé en
+  headless (`tap1.png`), pas encore le parcours complet app→touches→firmware.
 - L'identification fine des écrans du firmware (quel mode, quel menu) reste à faire : le
-  décodeur de police ne reconnaît pas tous les glyphes.
+  décodeur de police ne reconnaît pas tous les glyphes. L'audio émulé n'est pas prouvé.
 - **Aucune écriture sur l'appareil** : pas de flash, pas de dépôt de plugin sans ordre explicite.
 - Le firmware **hybride 2.46** (`analysis/OP1_vdk_246_hybridL1.ldr`) crashe dans l'émulateur
   (`Data alignment fault` sur les tranches incertaines) — réservé à l'analyse, ne pas booter avec.
@@ -200,7 +206,12 @@ Crochets de développement (détail dans `docs/DESKTOP.md`) : `OP1_SMOKE`, `OP1_
 `OP1_SELFTEST`, `OP1_DEVICE_TEST`, `OP1_MIDI_TEST`, `OP1_HUNDEKRAFT_TEST`, `OP1_SCREENS_TEST`,
 `OP1_INPUT_TEST` (millisecondes de mesure de l'entrée ligne ; `OP1_INPUT_DEVICE` pour forcer une
 entrée), `OP1_INPUT_SCAN` (mesure toutes les entrées), `OP1_SHOT_WAIT` (délai avant la photo),
-`OP1_SHOT_TEXT` (sélecteur du texte lu dans la page), `OP1_WORKSHOP_DIR`.
+`OP1_SHOT_TEXT` (sélecteur du texte lu dans la page), `OP1_WORKSHOP_DIR`,
+`OP1_EMU_TEST` (démarre l'émulateur et rapporte images + PNG), `OP1_EMU_FRAMES` (cible en images,
+défaut 3), `OP1_EMU_WAIT_MS` (attente max, défaut 45 000), `OP1_EMU_SHOT` (PNG de la dernière
+image), `OP1_EMU_KEEP` (laisse l'émulateur tourner), `OP1_EMU_DIR` (dossier des binaires),
+`OP1_EMU_LDR` (loader à booter, défaut `boot.ldr` — `boot245.ldr` pour le firmware),
+`OP1_EMU_NODE` (binaire node du processus fils), `OP1_EMU_DIAG` (journal tas du fils).
 
 Commits : message utile + pied obligatoire
 
@@ -217,13 +228,12 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
    c'est le plancher de bruit qu'on mesure — ne pas le lire comme un échec de capture.
 2. **Envoyer le WAV de l'entrée ligne vers l'OP-1** (album, cassette) une fois le disk mode
    disponible : le même encodeur WAV mono 16 bits 44,1 kHz sert des deux côtés.
-3. **Brancher le firmware dans l'application** : l'onglet *Écran* doit charger le module patché
-   (`emu/test-050/`) avec `boot245.ldr` + `nand245.bin` au lieu du module officiel + te-boot —
-   changement dans `electron/main.cjs` et l'onglet Écran. Le headless le prouve déjà
-   (`docs/EMULATION-OP1EMU.md`).
+3. **Prouver le clavier dans l'app** : une touche envoyée depuis l'onglet Écran (ou le MIDI de
+   l'appareil) doit changer l'écran du firmware émulé — le lien existe en headless
+   (`tap1.png`), il reste à le mesurer dans l'application.
 4. **Identifier les écrans** du firmware (splash, mode par défaut, réaction à `t1`) en complétant
    le décodeur de police — les PNG de preuve sont dans `emu/test-050/`.
-5. **Choisir le NAND depuis l'interface** au lieu de `OP1_EMU_DIR`, et proposer la copie des
-   572 Mo de binaires dans `%APPDATA%`.
+5. **Choisir le NAND et le LDR depuis l'interface** au lieu de `OP1_EMU_DIR`/`OP1_EMU_LDR`, et
+   proposer la copie des binaires dans `%APPDATA%`.
 6. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,
    écran éditable, SysEx `devupd`.

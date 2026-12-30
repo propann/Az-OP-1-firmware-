@@ -112,14 +112,43 @@ cmake --build build-wasm --target op1emu-web -j 8
 node web/tools/split-module.mjs build-wasm/web "$(cygpath -m $EMSDK/upstream/bin/wasm-split.exe)"
 ```
 
+## Dans l'application (mesuré le 2026-12-30)
+
+Le firmware 2.45 tourne désormais **dans l'onglet Écran de l'atelier** :
+
+```bash
+OP1_EMU_DIR=C:/Users/azoth/PROJETS/OP1/emu/test-050 OP1_EMU_LDR=boot245.ldr npm run desktop
+# puis « démarrer l'émulateur » dans l'onglet Écran
+```
+
+Sans `OP1_EMU_LDR`, l'atelier boote `boot.ldr` (te-boot) du dossier — le comportement
+d'origine est inchangé. Mesuré en vérification sans fenêtre (`OP1_SMOKE=1 OP1_EMU_TEST=1`) :
+**132 images** reçues, écran final **5 540 pixels allumés (6,9 %)** avec barre de texte et
+interface structurée — l'UI animée du firmware, pas le menu te-boot. La régression du mode
+officiel est vérifiée (te-boot : images reçues, exit 0).
+
+### Pourquoi un processus Node fils (et non un fil d'exécution)
+
+Le V8 d'Electron 33 crashe en natif sur ce module : tas vivant à ~1,1 Go puis
+`JavaScript heap out of memory` — deux fois le RSS total du même boot sous Node 26
+(539 Mo). Reproduit avec le module monolithique et avec `--liftoff-only` ; le module
+officiel, lui, tient dans le fil. L'émulateur tourne donc dans un **processus `node` fils**
+(JSON sur stdio), ce qui lui donne le V8 de Node **et** isole l'atelier : un crash de
+l'émulateur ne tue plus l'application. `node` doit être sur le `PATH` (ou `OP1_EMU_NODE`
+pointe dessus) ; les frames transitent en base64, ~160 Ko par image à 12/s.
+
+Crochets de vérification : `OP1_EMU_TEST=1` (démarre l'émulateur, attend `OP1_EMU_FRAMES`
+images — défaut 3 — ou `OP1_EMU_WAIT_MS` ms, écrit la dernière image en PNG via `OP1_EMU_SHOT`
+et le rapport dans `smoke.json`), `OP1_EMU_KEEP=1` (laisse tourner), `OP1_EMU_LDR` (loader),
+`OP1_EMU_DIR` (dossier), `OP1_EMU_NODE` (binaire node), `OP1_EMU_DIAG` (journal tas du fils).
+
 ## Ce qui reste hors de portée
 
-- **L'intégration dans l'application** : l'onglet *Écran* charge encore le module **officiel**
-  (`emu/op1emu-web.mjs`) avec `boot.ldr` = te-boot — il affiche donc le menu, pas le firmware.
-  Brancher le module patché + `boot245.ldr` + `nand245.bin` est un changement de code dans
-  `electron/main.cjs` et l'onglet Écran.
 - **L'identification des écrans** : les captures prouvent le changement d'écran, mais le
   décodeur de police ne reconnaît pas encore les glyphes de tous les écrans du firmware.
+- **L'audio émulé** n'est pas prouvé (critère de `EMULATION_STATUS.md`).
+- **Le clavier dans l'app** : les touches arrivent au firmware par `op1_key` (preuve
+  headless `tap1.png`), mais le parcours complet depuis l'onglet Écran reste à vérifier.
 - **L'hybride 2.46** (`analysis/OP1_vdk_246_hybridL1.ldr`) **crashe** — `Data alignment fault
   PC=01a9c554 ADDR=818181a1` sur les tranches incertaines (pattern 0x81). Réservé à
   l'analyse, ne pas l'utiliser pour booter.
