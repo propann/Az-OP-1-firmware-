@@ -213,6 +213,43 @@ Ce que l'écran affiche n'est pas une illustration : ce sont les SVG de
 
 En attendant, la seule garantie réelle est l'appareil lui-même.
 
+## MIDI : l'OP-1 branché pilote l'atelier
+
+L'OP-1 se présente à Windows comme **une interface MIDI**, pas comme un disque : `VID_2367`
+(`Teenage Engineering`) `PID_0004`, `MidiEndpoint OP-1`, `MEDIA OP-1`. En disk mode il montre
+`album/ drum/ synth/ tape/` ; en mode MIDI il n'y a **aucun volume**, et c'est cet état qui est
+exploité ici.
+
+Web MIDI est disponible dans Electron : la sonde `OP1_MIDI_TEST=1` l'a confirmé en écrivant dans
+`smoke.json` :
+
+```json
+{"supported":true,
+ "inputs":[{"id":"input-0","name":"OP-1","state":"connected"}],
+ "outputs":[{"id":"output-1","name":"OP-1"}]}
+```
+
+Le bandeau sous l'en-tête montre l'état réel : pastille, port choisi, canal, compteur de messages
+et dernier message décodé. Sur l'appareil branché, il affiche **« MIDI prêt », port `OP-1`, 328
+message(s), dernier : `horloge`** — l'OP-1 émet donc son horloge en continu, même sans jouer.
+
+| Ce que l'appareil envoie | Ce que l'atelier en fait |
+|---|---|
+| note-on / note-off | joue le **moteur de synthèse de l'app** (Web Audio), vélocité incluse |
+| CC 1 à 4 | les quatre **encodeurs** bleu / vert / blanc / orange, valeur 0–127 ramenée sur 0–100 |
+| pitch-bend, aftertouch, program change, horloge, transport, SysEx | décodés et affichés (nom, canal, valeur) |
+
+Le décodeur (`src/midi/midiMessages.ts`) ne jette jamais : un message court, inconnu ou un SysEx
+tronqué retourne `null` au lieu de casser l'écoute. `useOp1Midi` choisit le port par expression
+`/op-?1/i`, garde les gestionnaires dans une `ref` (donc toujours à jour), et n'ouvre le port
+qu'après un clic sur **« écouter l'OP-1 »** — pas de demande d'accès MIDI au démarrage.
+
+### Ce que ce n'est pas
+
+Les messages pilotent le **moteur de synthèse et l'interface de l'atelier**, pas le core Blackfin
+émulé. Faire sonner l'émulateur comme l'appareil demanderait le PPI, le NAND et l'audio dans le
+patch QEMU, qui n'en a aucun (voir plus haut). L'écoute est réelle, la cible est l'app.
+
 ## Corpus et dissection
 
 L'onglet **Firmware** ne se contente pas de télécharger :
@@ -244,7 +281,7 @@ Ces captures ont déjà servi : elles ont révélé une **page blanche** dans le
 `/assets/...` absolu, que `file://` ne résout pas). `base: './'` corrige, et la vérification se
 refait à l'œil, pas au jugé.
 
-## Ce qui a été vérifié## Ce qui a été vérifié
+## Ce qui a été vérifié
 
 | Quoi | Où | Résultat |
 |---|---|---|

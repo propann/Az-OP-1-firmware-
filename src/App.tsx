@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { ccToEncoder, ENCODER_CC } from './midi/midiMessages';
+import { useOp1Midi } from './midi/useOp1Midi';
 import { 
   SynthEngineType, 
   ScreenMode, 
@@ -90,6 +92,27 @@ export const App: React.FC = () => {
   });
 
   // Tape State
+  // Écoute MIDI réelle de l'appareil : les notes jouent le moteur, les CC 1..4 bougent les encodeurs.
+  const midiStarted = useRef(false);
+  const midi = useOp1Midi({
+    onNoteOn: (note, velocity) => {
+      audioEngine.init();
+      audioEngine.noteOn(note, velocity || 100, currentEngine, synthParams, envelopeParams, fxParams, lfoParams);
+    },
+    onNoteOff: (note) => audioEngine.noteOff(note),
+    onControl: (controller, value) => {
+      const knob = ENCODER_CC[controller];
+      if (!knob) return;
+      setSynthParams(previous => ({ ...previous, [knob]: ccToEncoder(value) }));
+    },
+  });
+
+  useEffect(() => {
+    if (midiStarted.current) return;
+    midiStarted.current = true;
+    void midi.connect();
+  }, [midi]);
+
   const [tapeState, setTapeState] = useState<TapeState>({
     isPlaying: false,
     isRecording: false,
@@ -180,6 +203,43 @@ export const App: React.FC = () => {
           </button>
         </div>
       </header>
+
+      {/* Écoute MIDI de l'appareil */}
+      <div className="w-full max-w-7xl mb-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#2b3345] bg-[#141822] px-4 py-2 text-[11px] font-mono">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="flex items-center gap-2 text-neutral-300">
+            <span className={`h-2 w-2 rounded-full ${
+              midi.status.state === 'prêt' ? 'bg-emerald-400'
+                : midi.status.state === 'erreur' ? 'bg-red-400'
+                  : midi.status.state === 'demande' ? 'bg-amber-400 animate-pulse'
+                    : 'bg-neutral-600'
+            }`} />
+            MIDI {midi.status.state}
+          </span>
+          {midi.status.inputs.length > 0 && (
+            <select
+              value={midi.status.selected}
+              onChange={event => midi.select(event.target.value)}
+              className="rounded border border-[#2b3345] bg-[#0f131b] px-2 py-1 text-neutral-300"
+            >
+              {midi.status.inputs.map(port => <option key={port.id} value={port.id}>{port.name}</option>)}
+            </select>
+          )}
+          <span className="text-neutral-500">
+            canal {midi.status.channels.join(', ') || '—'} · {midi.status.count} message(s)
+          </span>
+          {midi.status.lastEvent && <span className="text-cyan-300">{midi.status.lastEvent.label}</span>}
+          {midi.status.error && <span className="text-red-400">{midi.status.error}</span>}
+        </div>
+        {midi.status.state !== 'prêt' && (
+          <button
+            onClick={() => void midi.connect()}
+            className="rounded-lg bg-cyan-600 px-3 py-1 font-bold text-white transition hover:bg-cyan-500"
+          >
+            écouter l’OP-1
+          </button>
+        )}
+      </div>
 
       {/* Main View: Real Blackfin Hardware Lab or Modular Dashboard */}
       <div className="w-full max-w-7xl flex-1 flex flex-col">

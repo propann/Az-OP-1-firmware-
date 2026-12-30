@@ -926,6 +926,20 @@ app.whenReady().then(async () => {
           report.device = { error: String(error && error.message ? error.message : error) };
         }
       }
+      if (process.env.OP1_MIDI_TEST === '1') {
+        const result = await window.webContents.executeJavaScript(`(async () => {
+          try {
+            if (!navigator.requestMIDIAccess) return { supported: false };
+            const access = await navigator.requestMIDIAccess({ sysex: true });
+            return {
+              supported: true,
+              inputs: [...access.inputs.values()].map(p => ({ id: p.id, name: p.name, manufacturer: p.manufacturer, state: p.state })),
+              outputs: [...access.outputs.values()].map(p => ({ id: p.id, name: p.name })),
+            };
+          } catch (error) { return { supported: false, error: String(error && error.message ? error.message : error) }; }
+        })()`).catch(error => ({ executeError: String(error) }));
+        report.midi = result;
+      }
       if (process.env.OP1_HUNDEKRAFT_TEST) {
         try {
           const opened = await hundekraftOpen(process.env.OP1_HUNDEKRAFT_TEST);
