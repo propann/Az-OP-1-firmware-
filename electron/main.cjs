@@ -237,7 +237,7 @@ ipcMain.handle('plugins:install', async (_event, studyName, names) => {
   const study = resolveInWorkspace(root, `study/${safeName(studyName)}`);
   const stat = await fs.stat(study).catch(() => null);
   if (!stat || !stat.isDirectory()) throw new Error('dossier d’étude inconnu');
-  const target = path.join(study, 'plugins');
+  const target = path.join(study, 'content');
   await fs.mkdir(target, { recursive: true });
   const installed = [];
   for (const name of names) {
@@ -650,6 +650,33 @@ async function hundekraftVerify(dirPath, firmwareRelative) {
   }
 }
 
+/** Builds Hundekraft présents dans l'espace : `<firmware>.op1` + `<firmware>.op1.build.json`. */
+async function hundekraftBuilds() {
+  const root = await ensureWorkspace();
+  const dir = path.join(root, 'firmware');
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  const builds = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || !/\.build\.json$/i.test(entry.name)) continue;
+    const stripped = entry.name.replace(/\.build\.json$/i, '');
+    const firmwareName = /\.op1$/i.test(stripped) ? stripped : `${stripped}.op1`;
+    const firmwarePath = path.join(dir, firmwareName);
+    const stat = await fs.stat(firmwarePath).catch(() => null);
+    const buffer = stat ? await fs.readFile(firmwarePath).catch(() => null) : null;
+    builds.push({
+      firmware: firmwareName,
+      path: `firmware/${firmwareName}`,
+      buildText: (await fs.readFile(path.join(dir, entry.name), 'utf8').catch(() => '')).slice(0, 200000),
+      bytes: stat ? stat.size : null,
+      sha256: buffer ? crypto.createHash('sha256').update(buffer).digest('hex') : null,
+      present: Boolean(stat),
+    });
+    if (builds.length >= 16) break;
+  }
+  return { builds, total: builds.length };
+}
+
+ipcMain.handle('hundekraft:builds', () => hundekraftBuilds());
 ipcMain.handle('hundekraft:open', (_event, dirPath) => hundekraftOpen(dirPath));
 ipcMain.handle('hundekraft:verify', (_event, dirPath, firmwareRelative) => hundekraftVerify(dirPath, firmwareRelative));
 ipcMain.handle('firmware:screens', (_event, relative) => firmwareScreens(relative));

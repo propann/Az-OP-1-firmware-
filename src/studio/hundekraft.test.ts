@@ -111,3 +111,72 @@ describe('compareToManifest', () => {
     expect(comparison.summary).toContain('1/2');
   });
 });
+
+import { checkBuildAgainstFile, parseBuild } from './hundekraft';
+
+const build = (over: Record<string, unknown> = {}) => JSON.stringify({
+  schema: 1,
+  config: { schema: 1, base: 'kennel30-plugins', synths: ['wavetable', 'taffy'], effects: ['washer'], utilities: ['file'], preset_cap: 1024, hidden: [] },
+  release: { id: '3.3.3', compiler: 'gcc 13.3.0', experimental: false },
+  product: { name: 'Hundekraft', version: '3.3.3', label: 'OP-1', slug: 'hundekraft' },
+  upstream: { stock: 'op1_246.op1', op1r: 'a'.repeat(40), maiko: 'b'.repeat(40) },
+  filename: 'hundekraft-3.3.3.op1',
+  input_sha256: 'c'.repeat(64),
+  output_sha256: 'd'.repeat(64),
+  tar_sha256: 'e'.repeat(64),
+  bytes: 13178820,
+  presets: { count: 40, by_engine: { wavetable: 20, taffy: 20 }, exceeds_cap: false },
+  config_id: '204000000000007ff',
+  ...over,
+});
+
+describe('parseBuild', () => {
+  it('lit un build complet', () => {
+    const report = parseBuild(build());
+    expect(report.product.version).toBe('3.3.3');
+    expect(report.configId).toBe('204000000000007ff');
+    expect(report.config.synths).toEqual(['wavetable', 'taffy']);
+    expect(report.presets.count).toBe(40);
+    expect(report.presets.byEngine.wavetable).toBe(20);
+    expect(report.issues).toEqual([]);
+  });
+
+  it('refuse un schéma inconnu et un JSON cassé', () => {
+    expect(parseBuild(build({ schema: 3 })).issues.join(' ')).toContain('schéma 3');
+    expect(parseBuild('nope').issues).toContain('JSON illisible');
+  });
+
+  it('signale un SHA de sortie mal formé et un nom inattendu', () => {
+    const report = parseBuild(build({ output_sha256: 'xyz', filename: 'out.bin' }));
+    expect(report.issues.join(' ')).toContain('SHA-256 de sortie mal formé');
+    expect(report.issues.join(' ')).toContain('nom de sortie inattendu');
+  });
+
+  it('signale des presets au-delà du plafond', () => {
+    const report = parseBuild(build({
+      config: { synths: ['wavetable'], effects: [], utilities: [], preset_cap: 10 },
+      presets: { count: 40, by_engine: {}, exceeds_cap: true },
+    }));
+    expect(report.issues.join(' ')).toContain('40 presets pour un plafond de 10');
+    expect(report.issues.join(' ')).toContain('au-delà du plafond');
+  });
+
+  it('signale une configuration sans plugin', () => {
+    const report = parseBuild(build({ config: { synths: [], effects: [], utilities: [] } }));
+    expect(report.issues.join(' ')).toContain('aucun plugin');
+  });
+});
+
+describe('checkBuildAgainstFile', () => {
+  it('confirme un fichier conforme', () => {
+    const report = parseBuild(build());
+    expect(checkBuildAgainstFile(report, { bytes: 13178820, sha256: 'd'.repeat(64) }).matches).toBe(true);
+  });
+
+  it('nomme les écarts de SHA et de taille', () => {
+    const report = parseBuild(build());
+    const check = checkBuildAgainstFile(report, { bytes: 12, sha256: 'f'.repeat(64) });
+    expect(check.matches).toBe(false);
+    expect(check.reasons).toHaveLength(2);
+  });
+});

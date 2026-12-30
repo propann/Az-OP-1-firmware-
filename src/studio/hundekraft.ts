@@ -209,3 +209,126 @@ export function missingFromCatalog(report: CatalogReport, present: string[]): st
   }
   return missing;
 }
+
+// --- build.json : ce que l'atelier Hundekraft produit quand on assemble un firmware ---
+
+export interface BuildReport {
+  schema: number | null;
+  product: { name: string | null; version: string | null; label: string | null; slug: string | null };
+  release: { id: string | null; op1rCommit: string | null; compiler: string | null; experimental: boolean };
+  config: {
+    base: string | null;
+    synths: string[];
+    effects: string[];
+    utilities: string[];
+    presetCap: number | null;
+    hidden: string[];
+  };
+  upstream: { stock: string | null; op1r: string | null; maiko: string | null };
+  filename: string | null;
+  inputSha256: string | null;
+  outputSha256: string | null;
+  bytes: number | null;
+  configId: string | null;
+  presets: { count: number | null; byEngine: Record<string, number>; exceedsCap: boolean };
+  issues: string[];
+}
+
+/** Valide un `*.build.json` produit par l'atelier Hundekraft. */
+export function parseBuild(text: string): BuildReport {
+  const issues: string[] = [];
+  let raw: unknown;
+  try { raw = JSON.parse(text); } catch {
+    return {
+      schema: null,
+      product: { name: null, version: null, label: null, slug: null },
+      release: { id: null, op1rCommit: null, compiler: null, experimental: false },
+      config: { base: null, synths: [], effects: [], utilities: [], presetCap: null, hidden: [] },
+      upstream: { stock: null, op1r: null, maiko: null },
+      filename: null, inputSha256: null, outputSha256: null, bytes: null, configId: null,
+      presets: { count: null, byEngine: {}, exceedsCap: false },
+      issues: ['JSON illisible'],
+    };
+  }
+  const root = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const obj = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? value as Record<string, unknown> : {});
+  const flags = (value: unknown): string[] => arr(value).map(item => str(item)).filter(Boolean);
+
+  const product = obj(root.product);
+  const release = obj(root.release);
+  const config = obj(root.config);
+  const upstream = obj(root.upstream);
+  const presets = obj(root.presets);
+  const byEngineRaw = obj(presets.by_engine ?? presets.byEngine);
+  const byEngine: Record<string, number> = {};
+  for (const [key, value] of Object.entries(byEngineRaw)) {
+    const count = num(value);
+    if (count !== null) byEngine[key] = count;
+  }
+
+  const schema = num(root.schema);
+  if (schema !== CATALOG_SCHEMA) issues.push(`schéma ${schema ?? 'absent'} : attendu ${CATALOG_SCHEMA}`);
+
+  const inputSha256 = str(root.input_sha256).toLowerCase() || null;
+  const outputSha256 = str(root.output_sha256).toLowerCase() || null;
+  for (const [label, sha] of [['entrée', inputSha256], ['sortie', outputSha256]] as const) {
+    if (!sha) issues.push(`SHA-256 de ${label} absent`);
+    else if (!/^[0-9a-f]{64}$/.test(sha)) issues.push(`SHA-256 de ${label} mal formé`);
+  }
+
+  const filename = str(root.filename) || null;
+  if (filename && !/\.op1$/i.test(filename)) issues.push(`nom de sortie inattendu : ${filename}`);
+
+  const syntheses = flags(config.synths);
+  const effects = flags(config.effects);
+  const utilities = flags(config.utilities);
+  if (syntheses.length === 0 && effects.length === 0) issues.push('aucun plugin sélectionné dans la configuration');
+
+  const presetCap = num(config.preset_cap ?? config.presetCap);
+  const presetCount = num(presets.count);
+  const exceedsCap = presets.exceeds_cap === true;
+  if (presetCap !== null && presetCount !== null && presetCount > presetCap) {
+    issues.push(`${presetCount} presets pour un plafond de ${presetCap}`);
+  }
+  if (exceedsCap) issues.push('le build signale des presets au-delà du plafond');
+
+  return {
+    schema,
+    product: {
+      name: str(product.name) || null,
+      version: str(product.version) || null,
+      label: str(product.label) || null,
+      slug: str(product.slug) || null,
+    },
+    release: {
+      id: str(release.id) || null,
+      op1rCommit: str(release.op1r_commit ?? release.op1rCommit) || null,
+      compiler: str(release.compiler) || null,
+      experimental: release.experimental === true,
+    },
+    config: { base: str(config.base) || null, synths: syntheses, effects, utilities, presetCap, hidden: flags(config.hidden) },
+    upstream: { stock: str(upstream.stock) || null, op1r: str(upstream.op1r) || null, maiko: str(upstream.maiko) || null },
+    filename,
+    inputSha256,
+    outputSha256,
+    bytes: num(root.bytes),
+    configId: str(root.config_id ?? root.configId) || null,
+    presets: { count: presetCount, byEngine, exceedsCap },
+    issues,
+  };
+}
+
+/** Vérifie qu'un fichier correspond bien au build décrit (SHA-256 et taille). */
+export function checkBuildAgainstFile(
+  report: BuildReport,
+  file: { bytes: number; sha256: string },
+): { matches: boolean; reasons: string[] } {
+  const reasons: string[] = [];
+  if (report.outputSha256 && report.outputSha256 !== file.sha256.toLowerCase()) {
+    reasons.push(`SHA-256 : attendu ${report.outputSha256.slice(0, 12)}…, obtenu ${file.sha256.slice(0, 12)}…`);
+  }
+  if (report.bytes !== null && report.bytes !== file.bytes) {
+    reasons.push(`taille : attendue ${report.bytes}, obtenue ${file.bytes}`);
+  }
+  return { matches: reasons.length === 0, reasons };
+}

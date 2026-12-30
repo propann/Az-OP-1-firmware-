@@ -3,12 +3,12 @@ import {
   DEFAULT_DISCOVERY_PAGE, desktopApi, summarizeRun,
   type DesktopInfo, type DeviceScan, type DeviceState, type DiscoverResult,
   type CoreIdentity, type Corpus, type DiffResult, type FetchResult, type PushFirmwareResult, type SendPlanResult,
-  type StudyTree, type WorkshopOpen, type WorkspaceListing,
+  type StudyTree, type WorkshopBuilds, type WorkshopOpen, type WorkspaceListing,
 } from '../desktop/api';
 import { humanBytes } from '../studio/knlFormat';
 import { MachineScreenPanel } from './MachineScreenPanel';
 import {
-  compareToManifest, missingFromCatalog, parseCatalog, parseManifest,
+  checkBuildAgainstFile, compareToManifest, missingFromCatalog, parseBuild, parseCatalog, parseManifest,
   type ManifestComparison,
 } from '../studio/hundekraft';
 
@@ -96,6 +96,7 @@ export const DesktopPanel: React.FC = () => {
   const [hfFirmware, setHfFirmware] = useState('');
   const [hfResult, setHfResult] = useState<ManifestComparison | null>(null);
   const [hfError, setHfError] = useState('');
+  const [builds, setBuilds] = useState<WorkshopBuilds | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
@@ -139,6 +140,15 @@ export const DesktopPanel: React.FC = () => {
   }, []);
 
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (!api) return;
+    let alive = true;
+    api.hundekraftBuilds()
+      .then(result => { if (alive) setBuilds(result); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [api, listing]);
 
   useEffect(() => {
     if (!api) return;
@@ -404,6 +414,38 @@ export const DesktopPanel: React.FC = () => {
               })}>ouvrir un atelier…</button>
             )}
           >
+            {builds && builds.total > 0 && (
+              <div className="mb-3 rounded-xl border border-cyan-900/50 bg-cyan-950/15 p-3">
+                <p className={label}>build(s) hundekraft détecté(s)</p>
+                <ul className="mt-2 space-y-2">
+                  {builds.builds.map(build => {
+                    const report = parseBuild(build.buildText);
+                    const check = build.sha256
+                      ? checkBuildAgainstFile(report, { bytes: build.bytes ?? 0, sha256: build.sha256 })
+                      : { matches: false, reasons: ['firmware absent'] };
+                    const plugins = report.config.synths.length + report.config.effects.length + report.config.utilities.length;
+                    return (
+                      <li key={build.firmware} className="text-[11px] font-mono">
+                        <p className="text-zinc-200">
+                          {build.firmware} · {report.product.name ?? 'Hundekraft'} {report.product.version ?? '?'} · config {report.configId ?? '—'}
+                        </p>
+                        <p className="text-zinc-500">
+                          {plugins} plugin(s) · {report.presets.count ?? '—'} preset(s) · plafond {report.config.presetCap ?? '—'} ·
+                          {' '}{report.release.compiler ?? 'compilateur ?'} · op1r {report.release.op1rCommit?.slice(0, 8) ?? '—'}
+                        </p>
+                        <p className={check.matches ? 'text-emerald-400' : 'text-amber-400'}>
+                          {check.matches ? 'SHA-256 et taille conformes au build.json' : check.reasons.join(' · ')}
+                        </p>
+                        <p className="text-zinc-600">
+                          entrée {report.inputSha256?.slice(0, 12) ?? '—'}… → sortie {report.outputSha256?.slice(0, 12) ?? '—'}…
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+
             {!workshop && (
               <p className="text-xs leading-relaxed text-zinc-400">
                 Choisissez le dossier qui contient <span className="font-mono text-zinc-200">catalog.json</span> et

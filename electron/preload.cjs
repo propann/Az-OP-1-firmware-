@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   firmwareCore: (relative) => ipcRenderer.invoke('firmware:core', relative),
   firmwareScreens: (relative) => ipcRenderer.invoke('firmware:screens', relative),
   hundekraftOpen: (dirPath) => ipcRenderer.invoke('hundekraft:open', dirPath),
+  hundekraftBuilds: () => ipcRenderer.invoke('hundekraft:builds'),
   hundekraftVerify: (dirPath, relative) => ipcRenderer.invoke('hundekraft:verify', dirPath, relative),
   firmwareDiff: (left, right) => ipcRenderer.invoke('firmware:diff', left, right),
   scanDevices: () => ipcRenderer.invoke('device:scan'),

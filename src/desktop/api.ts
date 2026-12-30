@@ -95,6 +95,17 @@ export interface WorkshopOpen {
   variants?: string[];
 }
 
+export interface WorkshopBuild {
+  firmware: string;
+  path: string;
+  buildText: string;
+  bytes: number | null;
+  sha256: string | null;
+  present: boolean;
+}
+
+export interface WorkshopBuilds { builds: WorkshopBuild[]; total: number }
+
 export interface WorkshopVerify {
   firmware: string;
   members: { path: string; sha256: string }[];
@@ -197,6 +208,7 @@ export interface DesktopApi {
   firmwareCore(relative: string): Promise<CoreIdentity>;
   firmwareScreens(relative: string): Promise<FirmwareScreens>;
   hundekraftOpen(dirPath?: string): Promise<WorkshopOpen>;
+  hundekraftBuilds(): Promise<WorkshopBuilds>;
   hundekraftVerify(dirPath: string, relative: string): Promise<WorkshopVerify>;
   firmwareDiff(left: string, right: string): Promise<DiffResult>;
   scanDevices(): Promise<DeviceScan>;
