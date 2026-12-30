@@ -45,6 +45,38 @@ export interface DeviceVolume {
   firmware: string[];
 }
 
+export interface CorpusItem {
+  name: string;
+  path: string;
+  bytes: number;
+  modified: string;
+  sha256: string;
+  code: number;
+  format?: string | null;
+  member_count?: number | null;
+  crc32_valid?: boolean | null;
+  crc32?: string | null;
+  error?: string | null;
+}
+
+export interface Corpus { items: CorpusItem[]; total: number }
+
+export interface CoreIdentity {
+  file: string;
+  core: string;
+  bytes: number;
+  sha256: string;
+  known: string | null;
+}
+
+export interface DiffResult {
+  left: string;
+  right: string;
+  folder: string;
+  counts: { added: number; removed: number; changed: number; unchanged: number };
+  sample: { added: string[]; removed: string[]; changed: string[] };
+}
+
 export interface DeviceFolder { name: string; files: number; bytes: number }
 
 export interface DeviceFileEntry { path: string; bytes: number; modified: string }
@@ -137,6 +169,9 @@ export interface DesktopApi {
   compareArchives(a: string, b: string): Promise<PythonRun>;
   importPlugins(): Promise<{ imported: string[] }>;
   installPlugins(studyName: string, names: string[]): Promise<{ study: string; installed: InstalledPlugin[] }>;
+  firmwareCorpus(): Promise<Corpus>;
+  firmwareCore(relative: string): Promise<CoreIdentity>;
+  firmwareDiff(left: string, right: string): Promise<DiffResult>;
   scanDevices(): Promise<DeviceScan>;
   deviceState(volumeId: string): Promise<DeviceState>;
   planSend(volumeId: string, names: string[], options?: { allowReplace?: boolean }): Promise<SendPlanResult>;

@@ -2,7 +2,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   DEFAULT_DISCOVERY_PAGE, desktopApi, summarizeRun,
   type DesktopInfo, type DeviceScan, type DeviceState, type DiscoverResult,
-  type FetchResult, type PushFirmwareResult, type SendPlanResult, type StudyTree, type WorkspaceListing,
+  type CoreIdentity, type Corpus, type DiffResult, type FetchResult, type PushFirmwareResult, type SendPlanResult,
+  type StudyTree, type WorkspaceListing,
 } from '../desktop/api';
 import { humanBytes } from '../studio/knlFormat';
 
@@ -61,7 +62,10 @@ const Stat: React.FC<{ title: string; detail: string; mono?: string }> = ({ titl
 
 export const DesktopPanel: React.FC = () => {
   const api = desktopApi();
-  const [tab, setTab] = useState<Tab>('machine');
+  const [tab, setTab] = useState<Tab>(() => {
+    const fromHash = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
+    return TABS.some(item => item.id === fromHash) ? (fromHash as Tab) : 'machine';
+  });
   const [info, setInfo] = useState<DesktopInfo | null>(null);
   const [listing, setListing] = useState<WorkspaceListing | null>(null);
   const [scan, setScan] = useState<DeviceScan | null>(null);
@@ -79,6 +83,11 @@ export const DesktopPanel: React.FC = () => {
   const [allowReplace, setAllowReplace] = useState(false);
   const [pushTarget, setPushTarget] = useState('');
   const [pushed, setPushed] = useState<PushFirmwareResult | null>(null);
+  const [corpus, setCorpus] = useState<Corpus | null>(null);
+  const [diffA, setDiffA] = useState('');
+  const [diffB, setDiffB] = useState('');
+  const [diff, setDiff] = useState<DiffResult | null>(null);
+  const [core, setCore] = useState<CoreIdentity | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -111,7 +120,30 @@ export const DesktopPanel: React.FC = () => {
     return result;
   }, [api, say]);
 
+  useEffect(() => {
+    const onHash = () => {
+      const next = window.location.hash.replace('#', '').toLowerCase();
+      if (TABS.some(item => item.id === next)) setTab(next as Tab);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   useEffect(() => { void refresh(); }, [refresh]);
+
+  useEffect(() => {
+    if (!api) return;
+    let alive = true;
+    api.firmwareCorpus()
+      .then(result => {
+        if (!alive) return;
+        setCorpus(result);
+        setDiffA(current => current || result.items[0]?.path || '');
+        setDiffB(current => current || result.items[1]?.path || '');
+      })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [api, listing]);
   useEffect(() => { if (api && !scan) void findDevice().catch(() => undefined); }, [api, scan, findDevice]);
 
   useEffect(() => {
@@ -175,7 +207,10 @@ export const DesktopPanel: React.FC = () => {
         {TABS.map(item => (
           <button
             key={item.id}
-            onClick={() => setTab(item.id)}
+            onClick={() => {
+              setTab(item.id);
+              if (typeof window !== 'undefined') window.location.hash = item.id;
+            }}
             className={cx(
               'rounded-lg px-3.5 py-2 text-xs font-medium transition',
               tab === item.id ? 'bg-zinc-800 text-cyan-300 shadow-sm' : 'text-zinc-500 hover:text-zinc-200',
@@ -331,27 +366,115 @@ export const DesktopPanel: React.FC = () => {
             {fetched && <p className="mt-2 break-all text-[11px] font-mono text-emerald-400">{fetched.name} — {humanBytes(fetched.bytes)} — SHA-256 {fetched.sha256}</p>}
           </Section>
 
-          <Section title="Firmwares dans l’espace de travail" hint="Inspecter, extraire en dossier d’étude, ou déposer sur l’appareil (onglet Machine).">
-            <ul className="divide-y divide-zinc-800/70">
-              {(listing?.firmware ?? []).map(file => (
-                <li key={file.name} className="flex flex-wrap items-center gap-2 py-2 text-xs font-mono">
-                  <span className="flex-1 truncate text-zinc-300">{file.name}</span>
-                  <span className="text-zinc-500">{humanBytes(file.bytes)}</span>
-                  <button className={btnGhost} disabled={busy !== null} onClick={() => void run('inspection', async () => {
-                    say(`inspection ${file.name} : ${summarizeRun(await api.inspectArchive(`firmware/${file.name}`))}`);
-                  })}>inspecter</button>
-                  <button className={btn} disabled={busy !== null} onClick={() => void run('extraction', async () => {
-                    say(`extraction ${studyName} : ${summarizeRun(await api.unpackArchive(`firmware/${file.name}`, studyName))}`);
-                    await refresh();
-                  })}>extraire</button>
-                </li>
-              ))}
-              {(listing?.firmware ?? []).length === 0 && <li className="py-2 text-xs text-zinc-500">aucun firmware local</li>}
-            </ul>
-            <label className="mt-3 block">
-              <span className={label}>nom du dossier d’étude</span>
-              <input className={cx(input, 'mt-1 max-w-xs')} value={studyName} onChange={event => setStudyName(event.target.value)} />
-            </label>
+          <Section
+            title="Corpus local"
+            hint="Chaque .op1 est inspecté : conteneur, nombre de membres, CRC. Comparer deux versions liste les fichiers ajoutés, retirés et modifiés."
+            action={(
+              <button className={btnGhost} disabled={busy !== null} onClick={() => void run('corpus', async () => {
+                const result = await api.firmwareCorpus();
+                setCorpus(result);
+                say(`corpus : ${result.total} firmware(s) inspecté(s)`);
+              })}>réinspecter</button>
+            )}
+          >
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-[11px] font-mono">
+                <thead>
+                  <tr className="text-zinc-500">
+                    <th className="py-1 pr-3 font-normal">fichier</th>
+                    <th className="py-1 pr-3 font-normal">taille</th>
+                    <th className="py-1 pr-3 font-normal">membres</th>
+                    <th className="py-1 pr-3 font-normal">CRC32</th>
+                    <th className="py-1 font-normal">actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(corpus?.items ?? []).map(item => (
+                    <tr key={item.path} className="border-t border-zinc-800/70">
+                      <td className="py-1.5 pr-3 text-zinc-200">{item.name}</td>
+                      <td className="py-1.5 pr-3 text-zinc-500">{humanBytes(item.bytes)}</td>
+                      <td className="py-1.5 pr-3 text-zinc-400">
+                        {item.member_count ?? (item.code === 0 ? '—' : <span className="text-red-400" title={item.error ?? ''}>erreur</span>)}
+                      </td>
+                      <td className="py-1.5 pr-3">
+                        {item.crc32_valid === true && <span className="text-emerald-400">valide</span>}
+                        {item.crc32_valid === false && <span className="text-red-400">invalide</span>}
+                        {item.crc32_valid !== true && item.crc32_valid !== false && <span className="text-zinc-600">—</span>}
+                      </td>
+                      <td className="py-1.5">
+                        <div className="flex flex-wrap gap-1">
+                          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('inspection', async () => {
+                            say(`inspection ${item.name} : ${summarizeRun(await api.inspectArchive(item.path))}`);
+                          })}>inspecter</button>
+                          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('identité', async () => {
+                            const identity = await api.firmwareCore(item.path);
+                            setCore(identity);
+                            say(`core de ${identity.file} : ${identity.known ?? identity.sha256.slice(0, 16)}`);
+                          })}>identité</button>
+                          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('extraction', async () => {
+                            say(`extraction ${studyName}/${item.name} : ${summarizeRun(await api.unpackArchive(item.path, `${studyName}-${item.name.replace(/\.op1$/i, '')}`))}`);
+                            await refresh();
+                          })}>extraire</button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                  {(corpus?.items ?? []).length === 0 && (
+                    <tr><td colSpan={5} className="py-2 text-zinc-500">aucun firmware local</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-end gap-2">
+              <label className="min-w-[11rem] flex-1">
+                <span className={label}>version A</span>
+                <select className={cx(input, 'mt-1')} value={diffA} onChange={event => setDiffA(event.target.value)}>
+                  <option value="">—</option>
+                  {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
+                </select>
+              </label>
+              <label className="min-w-[11rem] flex-1">
+                <span className={label}>version B</span>
+                <select className={cx(input, 'mt-1')} value={diffB} onChange={event => setDiffB(event.target.value)}>
+                  <option value="">—</option>
+                  {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
+                </select>
+              </label>
+              <button className={btnPrimary} disabled={busy !== null || !diffA || !diffB || diffA === diffB} onClick={() => void run('comparaison', async () => {
+                const result = await api.firmwareDiff(diffA, diffB);
+                setDiff(result);
+                say(`comparaison ${result.left} → ${result.right} : ${result.counts.changed} modifié(s), ${result.counts.added} ajouté(s), ${result.counts.removed} retiré(s)`);
+              })}>comparer</button>
+            </div>
+
+            {diff && (
+              <div className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-[11px] font-mono">
+                <p className="text-zinc-200">
+                  {diff.left} → {diff.right} · {diff.counts.added} ajouté(s) · {diff.counts.removed} retiré(s) ·{' '}
+                  {diff.counts.changed} modifié(s) · {diff.counts.unchanged} identique(s)
+                </p>
+                <div className="mt-2 max-h-48 space-y-0.5 overflow-auto">
+                  {diff.sample.added.map(path => <p key={`a-${path}`} className="text-emerald-400">+ {path}</p>)}
+                  {diff.sample.removed.map(path => <p key={`r-${path}`} className="text-red-400">− {path}</p>)}
+                  {diff.sample.changed.map(path => <p key={`c-${path}`} className="text-amber-300">~ {path}</p>)}
+                  {diff.counts.added + diff.counts.removed + diff.counts.changed === 0 && (
+                    <p className="text-zinc-500">contenu identique fichier par fichier</p>
+                  )}
+                </div>
+                <p className="mt-2 text-zinc-600">extractions conservées dans {diff.folder}</p>
+              </div>
+            )}
+
+            {core && (
+              <div className="mt-3 rounded-xl border border-cyan-900/60 bg-cyan-950/20 p-3 text-[11px] font-mono">
+                <p className="text-cyan-200">{core.file} · {core.core} · {humanBytes(core.bytes)}</p>
+                <p className="mt-0.5 break-all text-zinc-400">SHA-256 {core.sha256}</p>
+                <p className={core.known ? 'mt-0.5 text-emerald-300' : 'mt-0.5 text-amber-300'}>
+                  {core.known ?? 'core non répertorié'}
+                </p>
+              </div>
+            )}
           </Section>
 
           <Section title="Firmwares reconstruits" hint="Sorties de l’onglet Étude, prêtes à être déposées.">

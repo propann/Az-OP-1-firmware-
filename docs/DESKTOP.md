@@ -144,6 +144,37 @@ Onglet **Machine** → « Charger un firmware sur l'appareil » : le `.op1` est 
 `.part`, relu, comparé par SHA-256, puis renommé. Les étapes restantes (éjection, menu de démarrage
 de l'OP-1) sont affichées après le dépôt ; aucune n'est pilotée depuis l'ordinateur.
 
+## Corpus et dissection
+
+L'onglet **Firmware** ne se contente pas de télécharger :
+
+| Fonction | Ce qu'elle donne |
+|---|---|
+| Corpus local | chaque `.op1` inspecté : taille, membres, CRC32, SHA-256 (cache par date de modification) |
+| Comparer A → B | extraction des deux dans `study/.compare-<stamp>`, puis diffé fichier par fichier : ajoutés, retirés, modifiés, identiques (20 premiers chemins affichés) |
+| Identité du core | extrait `OP1_vdk.ldr`, calcule son SHA-256 et le nomme s'il est connu : `core 2.45 stock`, `core 2.46 stock`, `core 2.46 patché Hundekraft` |
+
+Résultats déjà mesurés (voir `docs/CORPUS-FIRMWARES.md`) : 2.46 ne change que `OP1_vdk.ldr` par
+rapport à 2.45, et l'empreinte du core 2.46 correspond exactement à celle publiée dans le manifest
+Hundekraft.
+
+## Liens profonds et captures (dev)
+
+Les onglets s'ouvrent par le fragment d'URL : `#machine`, `#firmware`, `#plugins`, `#etude`,
+`#journal`. C'est ce qui permet de rejouer une vue précise dans les tests.
+
+En mode `OP1_SMOKE=1`, trois variables supplémentaires :
+
+| Variable | Effet |
+|---|---|
+| `OP1_SHOT` | capture la fenêtre en PNG à ce chemin et le consigne dans `smoke.json` |
+| `OP1_SHOT_TAB` | bascule sur un onglet avant la capture |
+| `OP1_SHOT_HEIGHT` | agrandit la fenêtre pour photographier toute une page |
+
+Ces captures ont déjà servi : elles ont révélé une **page blanche** dans le paquet (assets en
+`/assets/...` absolu, que `file://` ne résout pas). `base: './'` corrige, et la vérification se
+refait à l'œil, pas au jugé.
+
 ## Ce qui a été vérifié## Ce qui a été vérifié
 
 | Quoi | Où | Résultat |

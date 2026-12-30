@@ -422,6 +422,124 @@ async function deviceScan() {
   return { platform: process.platform, scanned: roots.length, volumes, pluginLimit: MAX_PLUGIN_BYTES, pluginCountLimit: MAX_PLUGIN_COUNT };
 }
 
+/** Catalogue : inspecte chaque .op1 de l'espace de travail (cache par mtime). */
+const inspectionCache = new Map();
+
+let corpusInFlight = null;
+
+async function firmwareCorpus() {
+  // Une seule inspection à la fois : deux appels simultanés se disputaient les mêmes fichiers.
+  if (corpusInFlight) return corpusInFlight;
+  corpusInFlight = (async () => {
+  const root = await ensureWorkspace();
+  const entries = await fs.readdir(path.join(root, 'firmware'), { withFileTypes: true }).catch(() => []);
+  const items = [];
+  for (const entry of entries) {
+    if (!entry.isFile() || !/\.(op1|ldr)$/i.test(entry.name)) continue;
+    const full = path.join(root, 'firmware', entry.name);
+    const stat = await fs.stat(full);
+    const key = `${full}:${stat.size}:${stat.mtimeMs}`;
+    let report = inspectionCache.get(key);
+    if (!report) {
+      const run = await runPython(['inspect', full]);
+      report = { code: run.code, error: run.code === 0 ? null : run.stderr.slice(-300).trim() };
+      if (run.code === 0) {
+        try {
+          const parsed = JSON.parse(run.stdout);
+          report = {
+            code: 0, format: parsed.format ?? null, member_count: parsed.member_count ?? null,
+            crc32_valid: parsed.crc32_valid ?? null, size: parsed.size ?? stat.size,
+            crc32: parsed.crc32 ?? null,
+          };
+        } catch { report = { code: 0, error: 'rapport illisible' }; }
+      }
+      inspectionCache.set(key, report);
+      if (inspectionCache.size > 64) inspectionCache.delete(inspectionCache.keys().next().value);
+    }
+    items.push({
+      name: entry.name, path: `firmware/${entry.name}`, bytes: stat.size,
+      modified: stat.mtime.toISOString(),
+      sha256: crypto.createHash('sha256').update(await fs.readFile(full)).digest('hex'),
+      ...report,
+    });
+  }
+  items.sort((a, b) => (a.name < b.name ? -1 : 1));
+  return { items, total: items.length };
+  })();
+  try { return await corpusInFlight; } finally { corpusInFlight = null; }
+}
+
+/** Comparaison de deux firmwares : extraction de chacun dans un dossier d'étude, puis diffé. */
+async function firmwareDiff(leftRelative, rightRelative) {
+  const root = await ensureWorkspace();
+  const left = resolveInWorkspace(root, leftRelative);
+  const right = resolveInWorkspace(root, rightRelative);
+  for (const file of [left, right]) {
+    if (!/\.(op1)$/i.test(file)) throw new Error('comparaison limitée aux .op1');
+    const stat = await fs.stat(file).catch(() => null);
+    if (!stat || !stat.isFile()) throw new Error(`firmware introuvable : ${path.basename(file)}`);
+  }
+  const stamp = `${Date.now().toString(36)}`;
+  const base = path.join(root, 'study', `.compare-${stamp}`);
+  const leftDir = path.join(base, 'a');
+  const rightDir = path.join(base, 'b');
+  await fs.mkdir(base, { recursive: true });
+  const unpackLeft = await runPython(['unpack', left, '-o', leftDir]);
+  if (unpackLeft.code !== 0) throw new Error(`extraction impossible : ${unpackLeft.stderr.slice(-200).trim()}`);
+  const unpackRight = await runPython(['unpack', right, '-o', rightDir]);
+  if (unpackRight.code !== 0) throw new Error(`extraction impossible : ${unpackRight.stderr.slice(-200).trim()}`);
+  const run = await runPython(['compare', leftDir, rightDir]);
+  if (run.code !== 0) throw new Error(`comparaison impossible : ${run.stderr.slice(-200).trim()}`);
+  let report = { added: [], removed: [], changed: [], unchanged: 0 };
+  try { report = JSON.parse(run.stdout); } catch { /* rapport partiel */ }
+  return {
+    left: path.basename(left), right: path.basename(right),
+    folder: `study/.compare-${stamp}`,
+    counts: {
+      added: report.added.length, removed: report.removed.length,
+      changed: report.changed.length, unchanged: report.unchanged,
+    },
+    sample: {
+      added: report.added.slice(0, 20), removed: report.removed.slice(0, 20), changed: report.changed.slice(0, 20),
+    },
+  };
+}
+
+/** Empreintes de cores connues : le manifest Hundekraft en publie deux. */
+const KNOWN_CORES = [
+  { sha256: 'f79d299f6f9019c998013a4176223a6a1bc999a2d8c54451346861f6ea455c74', label: 'core 2.46 stock' },
+  { sha256: '70ca59d90f9581e2b9dd58bc4d8fb459b360bdb6dbe814959feb5c188aca1928', label: 'core 2.45 stock' },
+  { sha256: '890f1b66e6c8', label: 'core 2.46 patché Hundekraft' },
+];
+
+/** Identité d'un firmware : empreinte de son OP1_vdk.ldr, extrait puis jeté. */
+async function firmwareCore(relative) {
+  const root = await ensureWorkspace();
+  const source = resolveInWorkspace(root, relative);
+  if (!/\.op1$/i.test(source)) throw new Error('identité limitée aux .op1');
+  const stamp = Date.now().toString(36);
+  const target = path.join(root, 'study', `.core-${stamp}`);
+  try {
+    const run = await runPython(['unpack', source, '-o', target]);
+    if (run.code !== 0) throw new Error(`extraction impossible : ${run.stderr.slice(-200).trim()}`);
+    const ldr = path.join(target, 'OP1_vdk.ldr');
+    const buffer = await fs.readFile(ldr).catch(() => null);
+    if (!buffer) throw new Error('aucun OP1_vdk.ldr dans ce conteneur');
+    const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
+    const known = KNOWN_CORES.find(core => sha256.startsWith(core.sha256));
+    return {
+      file: path.basename(source), core: 'OP1_vdk.ldr', bytes: buffer.length,
+      sha256, known: known ? known.label : null,
+    };
+  } finally {
+    await fs.rm(target, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+ipcMain.handle('firmware:core', (_event, relative) => firmwareCore(relative));
+ipcMain.handle('firmware:corpus', () => firmwareCorpus());
+ipcMain.handle('firmware:diff', (_event, left, right) => firmwareDiff(left, right));
+
 ipcMain.handle('device:scan', () => deviceScan());
 
 async function devicePlan(volumeId, names, options) {
@@ -645,7 +763,13 @@ app.whenReady().then(async () => {
       if (process.env.OP1_SHOT) {
         try {
           if (process.env.OP1_SHOT_HEIGHT) window.setSize(1280, Number(process.env.OP1_SHOT_HEIGHT));
+          if (process.env.OP1_SHOT_TAB) {
+            const target = JSON.stringify(String(process.env.OP1_SHOT_TAB).toLowerCase());
+            await window.webContents.executeJavaScript(`window.location.hash = ${target}; true`).catch(() => false);
+            await new Promise(resolve => setTimeout(resolve, 1500));
+          }
           await new Promise(resolve => setTimeout(resolve, 3500));
+          report.url = window.webContents.getURL();
           const image = await window.webContents.capturePage();
           await fs.writeFile(path.resolve(process.env.OP1_SHOT), image.toPNG());
           report.shot = path.resolve(process.env.OP1_SHOT);
