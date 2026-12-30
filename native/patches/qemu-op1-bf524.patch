@@ -9,7 +9,7 @@ diff --git a/hw/bfin/bfin_boards.c b/hw/bfin/bfin_boards.c
  #include "cpu.h"
  #include "hw/bfin/bfin_uart.h"
  #include "hw/hw.h"
-@@ -29,6 +30,20 @@
+@@ -29,6 +30,23 @@
  };
  #define LAYOUT(_addr, _len, _name) { .addr = _addr, .len = _len, .name = _name, }
  
@@ -22,7 +22,10 @@ diff --git a/hw/bfin/bfin_boards.c b/hw/bfin/bfin_boards.c
 +{
 +    LAYOUT(0xFF800000, 0x8000, "BF524 L1 Data A"),
 +    LAYOUT(0xFF900000, 0x8000, "BF524 L1 Data B"),
-+    LAYOUT(0xFFA00000, 0x10000, "BF524 L1 Instruction"),
++    /* ADSP-BF52x datasheet, carte mémoire : 0xFFA0_0000-0xFFA1_3FFF =
++     * L1 Instruction SRAM/CACHE + Instruction Bank B SRAM (16K). te-boot.ldr
++     * charge un bloc à 0xFFA1_0000 : la fenêtre de 64K le rejetait. */
++    LAYOUT(0xFFA00000, 0x14000, "BF524 L1 Instruction (banks A+B)"),
 +    LAYOUT(0xFFB00000, 0x1000, "BF524 Scratchpad"),
 +    LAYOUT(0, 0, "OP-1 SDRAM"),
 +};
@@ -30,7 +33,7 @@ diff --git a/hw/bfin/bfin_boards.c b/hw/bfin/bfin_boards.c
  static const struct bfin_memory_layout bf537_mem[] =
  {
      LAYOUT(0xFF800000, 0x4000, "L1 Data A"),
-@@ -135,6 +150,96 @@
+@@ -135,6 +153,96 @@
      }
  }
  
