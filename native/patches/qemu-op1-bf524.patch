@@ -1,8 +1,15 @@
 diff --git a/hw/bfin/bfin_boards.c b/hw/bfin/bfin_boards.c
-index 157f132..c0fd2ef 100644
 --- a/hw/bfin/bfin_boards.c
 +++ b/hw/bfin/bfin_boards.c
-@@ -29,6 +29,20 @@ struct bfin_memory_layout {
+@@ -10,6 +10,7 @@
+ #include "qemu/osdep.h"
+ #include "qemu/units.h"
+ #include "qapi/error.h"
++#include "qemu/error-report.h"
+ #include "cpu.h"
+ #include "hw/bfin/bfin_uart.h"
+ #include "hw/hw.h"
+@@ -29,6 +30,20 @@
  };
  #define LAYOUT(_addr, _len, _name) { .addr = _addr, .len = _len, .name = _name, }
  
@@ -23,7 +30,7 @@ index 157f132..c0fd2ef 100644
  static const struct bfin_memory_layout bf537_mem[] =
  {
      LAYOUT(0xFF800000, 0x4000, "L1 Data A"),
-@@ -135,6 +149,96 @@ static void bfin_common_init(const struct bfin_memory_layout mem_layout[],
+@@ -135,6 +150,96 @@
      }
  }
  
@@ -120,4 +127,3 @@ index 157f132..c0fd2ef 100644
  static void bf537_stamp_init(MachineState *machine)
  {
      bfin_common_init(bf537_mem, machine);
-

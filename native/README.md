@@ -30,6 +30,14 @@ native/build-qemu-bfin.sh
 native/run-op1.sh firmware/246/te-boot.ldr
 ~~~
 
+Poste sans réseau : `QEMU_SRC_ARCHIVE` (archive source au commit épinglé),
+`SUBPROJECTS_DIR` (keycodemapdb, slirp, berkeley-softfloat-3) et
+`OP1_SKIP_QEMU_TESTS=1`. Détail et recette vérifiée dans `docs/TOOLCHAIN.md`.
+
+Pour fabriquer un `.knl`, la chaîne croisée se construit avec
+`native/build-bfin-toolchain.sh` (binutils 2.42 + GCC 13.3.0, cible `bfin-elf`,
+sans patch), puis `tools/build_az_drive.py --mode cross`.
+
 La journalisation guest_errors et unimp est activée afin que les périphériques
 manquants apparaissent au lieu d’être maquillés.
 
