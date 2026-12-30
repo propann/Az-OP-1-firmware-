@@ -243,6 +243,20 @@ Vérifié par le test « garde deux pistes quand la source est stéréo » : blo
 `[0.5, −0.5, 0.25, 0.75]` → canaux 2, alignement 4, octets de données 8, échantillons
 `[16384, −16384, 8192, 24575]`.
 
+Mesuré sur l'appareil branché, application **installée**, fenêtre cachée (2026-12-30) :
+
+| Ce qui est lu | Valeur |
+|---|---|
+| entrée choisie | `Synthétiseur (OP-1) (2367:0004)` |
+| nature de la source | **stéréo** (lue dans le panneau et dans `getSettings()`) |
+| capture | 2 canaux, 44 100 Hz, 126 976 trames, 507 948 octets |
+| canal gauche | crête −60,5 dBFS · rms −65,7 dBFS |
+| canal droit | crête −58,7 dBFS · rms −63,8 dBFS |
+| trames où les canaux diffèrent | **98,4 %** (124 916 / 126 976) |
+
+Deux pistes qui diffèrent sur presque toutes les trames, ce n'est pas du mono dupliqué : le chemin
+stéréo est réel. Le niveau, lui, reste à −59 dBFS — c'est le silence de la machine, pas la capture.
+
 ## Le réglage `USB AUDIO` n'est pas dans le NAND
 
 Piste fermée, et c'est un résultat utile. Le dump de la mémoire de masse
