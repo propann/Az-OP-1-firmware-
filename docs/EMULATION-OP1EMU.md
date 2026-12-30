@@ -20,18 +20,41 @@
 Le panneau est rendu **tourné d'un quart de tour** (200 × 400 pour un écran 320 × 160) : c'est le
 sens dans lequel `gui/ui.json` place l'écran, il faut donc pivoter l'image pour l'afficher.
 
-## Où ça s'arrête, et pourquoi
+## Où ça en est, et ce qui avait été mal dit
 
-Sans LDR, l'émulateur tourne (10,5 s de temps invité) mais n'affiche **jamais** une frame.
-Avec le LDR, il affiche le splash puis reste bloqué. Deux causes identifiées dans la sortie :
+Avec le LDR, l'émulateur affiche le **menu `TE-BOOT v2.28`** et **attend une touche**. Ce n'est pas
+un blocage : 400 frames ont été produites sur 14 s de temps invité (~8 s réelles par seconde
+invitée). Le warning `MT29F4G08: Unknown command 0x50` apparaît mais n'empêche pas l'affichage.
 
-- `MT29F4G08: Unknown command 0x50` — une commande NAND que l'émulateur ne gère pas ; le firmware
-  l'attend et n'avance plus ;
-- le dump utilisé est un **firmware 2.41 formaté vide** : il boote, mais il n'a pas de contenu
-  utilisateur à charger.
+> Correction du 2026-12-30 : la version précédente de ce document présentait ce warning et le
+> « firmware 2.41 formaté vide » comme la cause d'un arrêt. C'était faux — l'écran restait sur le
+> menu, faute d'entrée clavier.
 
-Le NAND de l'OP-1 branché n'est pas accessible : l'appareil est en mode MIDI, pas en disk mode.
-Un dump complet d'un appareil utilisé serait nécessaire pour aller plus loin avec certitude.
+Sans LDR, en revanche, l'émulateur tourne mais n'affiche **jamais** une frame.
+
+## L'entrée clavier fonctionne, c'est prouvé
+
+`op1_key(bank, pin, pressed, instantMs)` — attention, le 4ᵉ argument est un **instant de temps
+invité en millisecondes**, pas un délai : passer `0` programme l'appui au début du boot, avant que
+le menu n'existe, et rien ne se passe.
+
+| Touche envoyée | GPIO | Effet mesuré |
+|---|---|---|
+| `t1` (bouton T1 du panneau) | bank 3, pin 6 | le menu `TE-BOOT v2.28` laisse place à `=== Firmware Upload ===` |
+| touches du clavier (f3…f4) | — | aucun effet sur ce menu (normal) |
+
+C'est la preuve que l'appareil branché en MIDI **contrôle** le cœur émulé : une note MIDI devient
+un appui sur la touche correspondante, et l'écran change.
+
+## Ce qui reste hors de portée
+
+- **Sortir du menu TE-BOOT** : ses options supposent un câble USB (« Upload firmware ») ou
+  détruisent le NAND (format, factory reset).
+- **Recompiler l'émulateur** pour corriger le `0x50` : `bcore/CMakeLists.txt` fait un
+  `find_package(LLVM 23 REQUIRED)` inconditionnel et, pour WebAssembly, il faut LLVM **compilé pour
+  wasm**. Emscripten seul (installé ici, 7.0.5) ne suffit pas.
+- **Le NAND complet** : l'OP-1 branché est en mode MIDI, pas en disk mode ; le dump utilisé est un
+  firmware 2.41 formaté vide.
 
 ## L'émulateur tourne maintenant dans l'atelier
 

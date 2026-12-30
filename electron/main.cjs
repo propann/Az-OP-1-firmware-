@@ -965,6 +965,30 @@ app.whenReady().then(async () => {
         })()`).catch(error => ({ executeError: String(error) }));
         report.midi = result;
       }
+      if (process.env.OP1_AUDIO_TEST === '1') {
+        // Ce que le moteur voit vraiment : entrees et sorties, etiquetees. Le relevé Windows ne
+        // montre qu'une sortie OP-1 ; ceci dit si le navigateur en voit davantage.
+        try {
+          report.audio = await window.webContents.executeJavaScript(`(async () => {
+            const media = navigator.mediaDevices;
+            if (!media || !media.enumerateDevices) return { supported: false };
+            const devices = await media.enumerateDevices();
+            const describe = list => list.map(d => ({ kind: d.kind, label: d.label || d.deviceId }));
+            return {
+              supported: true,
+              inputs: describe(devices.filter(d => d.kind === 'audioinput')),
+              outputs: describe(devices.filter(d => d.kind === 'audiooutput')),
+              op1: devices.filter(d => /op-?1/i.test(d.label)).map(d => ({ kind: d.kind, label: d.label })),
+            };
+          })()`).catch(error => ({ error: String(error) }));
+          // Le contexte audio peut aussi donner ses capacites une fois ouvert.
+          report.audio.op1Shell = (await window.webContents.executeJavaScript(
+            `navigator.mediaDevices && navigator.mediaDevices.getSupportedConstraints ? Object.keys(navigator.mediaDevices.getSupportedConstraints()).length : 0`,
+          ).catch(() => null));
+        } catch (error) {
+          report.audio = { erreur: String(error && error.message ? error.message : error) };
+        }
+      }
       if (process.env.OP1_HUNDEKRAFT_TEST) {
         try {
           const opened = await hundekraftOpen(process.env.OP1_HUNDEKRAFT_TEST);

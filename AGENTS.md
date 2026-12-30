@@ -105,16 +105,19 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   *Écran*, **19 images** reçues, écran 200 × 400 tourné dans la découpe du panneau, le texte du
   firmware s'affiche à la place du SVG. `Start executing DXE` → `Finished executing DXE`.
 - Le MIDI de l'appareil entre dans l'émulateur par `op1_key(bank, pin, pressed)` : notes → touches,
-  CC 1..4 → impulsions d'encodeur.
+  CC 1..4 → impulsions d'encodeur. **Prouvé** : `t1` (bank 3, pin 6) fait passer l'écran émulé du
+  menu `TE-BOOT v2.28` à `=== Firmware Upload ===`.
 - `tsc` 0 erreur, **221 tests** verts sur 25 fichiers.
 
 **Ne fonctionne pas / pas prouvé :**
 
-- Le boot de l'émulateur ne va pas au-delà : `MT29F4G08: Unknown command 0x50` (commande NAND non
-  gérée, le firmware l'attend) et NAND « firmware 2.41 formaté vide ». Sans le LDR `te-boot`,
-  aucune frame.
-- On ne sait pas encore si l'injection `op1_key` **change** l'écran : le firmware est arrêté avant
-  une boucle d'affichage. Le lien est en place, son effet visible n'est pas prouvé.
+- Le boot s'arrête sur le **menu `TE-BOOT v2.28`**, parce qu'il attend une touche — ce n'est pas un
+  blocage. Le corriger : envoyer la touche voulue (mais « Upload firmware » attend ensuite un câble
+  USB que l'émulateur n'a pas).
+- Le warning `MT29F4G08: Unknown command 0x50` reste présent mais **n'empêche pas l'affichage** :
+  400 frames ont été produites en 14 s de temps invité. Ne pas le présenter comme la cause d'un
+  blocage (erreur commise le 2026-12-30, corrigée).
+- Sans le LDR `te-boot`, en revanche, aucune frame.
 - Aucune écriture sur l'appareil : pas de flash, pas de dépôt de plugin sans ordre explicite.
 
 ## 7. Ce qui vient d'ailleurs (licences)
@@ -158,10 +161,12 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
 
 ## 9. Prochaines étapes, dans l'ordre
 
-1. **Débloquer le boot** : la commande NAND `0x50` dans `src/peripheral/MT29F4G08.cpp` d'op1emu (il
-   faut recompiler le wasm : Emscripten, non installé), ou un NAND avec firmware complet.
-2. **Prouver l'effet du MIDI** : dès que le firmware boucle sur son affichage, une touche pressée
-   doit changer l'écran émulé. Aujourd'hui le lien est en place mais muet.
+1. **Sortir du menu TE-BOOT** : il n'offre que des actions qui supposent un câble USB (upload) ou
+   détruisent le NAND (format, reset). Le chemin utile est de laisser te-boot charger le firmware
+   sans intervention, ce qui demande un NAND dont l'OTP 0xD8 autorise le démarrage direct.
+2. **Corriger le `0x50`** dans `src/peripheral/MT29F4G08.cpp` d'op1emu — mais recompiler exige
+   **LLVM 23 compilé pour wasm** (`find_package(LLVM 23 REQUIRED)` inconditionnel), hors de portée :
+   Emscripten seul ne suffit pas.
 3. **Choisir le NAND depuis l'interface** au lieu de `OP1_EMU_DIR`, et proposer la copie des
    572 Mo de binaires dans `%APPDATA%`.
 4. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,

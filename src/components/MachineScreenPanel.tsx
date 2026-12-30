@@ -218,9 +218,10 @@ export const MachineScreenPanel: React.FC = () => {
           </p>
         )}
         <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
-          Limite connue : le firmware atteint son écran de démarrage (<span className="font-mono">R. 00241</span>)
-          puis l’émulateur s’arrête sur une commande NAND non gérée (<span className="font-mono">0x50</span>).
-          Le framebuffer est réel, le boot complet ne l’est pas encore.
+          Mesuré : le loader affiche son menu <span className="font-mono">TE-BOOT v2.28</span> et attend une
+          touche. Le bouton <span className="font-mono">T1</span> du panneau — donc la touche 1 de l’appareil —
+          bascule sur <span className="font-mono">Firmware Upload</span> : les touches reçues en MIDI agissent
+          réellement sur le cœur émulé.
         </p>
       </section>
 

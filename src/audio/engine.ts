@@ -42,11 +42,37 @@ class OP1AudioEngine {
   private masterVolume = 0.8;
   private bpm = 120;
 
+  /**
+   * Son de l'application coupé par défaut : l'atelier sert à écouter la **machine**, pas à en
+   * fabriquer un doublon de son. Tant que ce drapeau est vrai, aucun AudioContext n'est créé et
+   * aucune note n'est jouée — le moteur reste inerte au lieu de fuir dans le silence.
+   *
+   * Mesure au 2026-12-30 : l'OP-1 n'expose **aucune entrée** audio USB (seulement « Haut-parleurs
+   * (OP-1) », côté PC vers machine). Le son de la machine ne remonte donc pas par l'USB ; il faut
+   * le jack vers une entrée ligne, ou une bande enregistrée puis relue en disk mode.
+   */
+  private silent = true;
+
   constructor() {
     // Lazy initialized on first user gesture
   }
 
+  /** Coupe ou rétablit le son produit par l'application. */
+  public setSilent(silent: boolean) {
+    this.silent = silent;
+    if (silent) {
+      this.masterGain?.gain.setValueAtTime(0, this.ctx?.currentTime ?? 0);
+    } else if (this.ctx && this.masterGain) {
+      this.masterGain.gain.setTargetAtTime(this.masterVolume, this.ctx.currentTime, 0.02);
+    }
+  }
+
+  public isSilent() {
+    return this.silent;
+  }
+
   public init() {
+    if (this.silent) return;
     if (this.ctx) {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume();
@@ -1646,10 +1672,12 @@ class OP1AudioEngine {
     fx: FxParams = { type: 'cwo', enabled: true, blue: 50, green: 60, white: 40, orange: 30 },
     lfo: LfoParams = { type: 'tremolo', rate: 35, amount: 20, target: 'filter' }
   ) {
+    if (this.silent) return;
     this.playNote(midiNote, engine, params, env, fx, lfo, velocity / 127);
   }
 
   public noteOff(midiNote: number) {
+    if (this.silent) return;
     this.stopNote(midiNote);
   }
 
