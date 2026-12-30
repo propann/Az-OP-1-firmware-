@@ -1,0 +1,211 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { desktopApi, type RecordingSaved } from '../desktop/api';
+import { LineInput, describeLevel, listInputs, pickInput, verdictFor, type AudioInput } from '../audio/lineInput';
+
+const card = 'rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5';
+const label = 'text-[11px] uppercase tracking-widest text-zinc-500';
+const select = 'w-full rounded-lg bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs font-mono text-zinc-100 focus:border-cyan-600 focus:outline-none';
+const btn = 'inline-flex items-center gap-2 rounded-lg border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs font-mono text-zinc-100 hover:bg-zinc-700 disabled:opacity-40';
+const btnOn = 'inline-flex items-center gap-2 rounded-lg border border-cyan-700 bg-cyan-950 px-3 py-1.5 text-xs font-mono text-cyan-200 hover:bg-cyan-900 disabled:opacity-40';
+const btnRec = 'inline-flex items-center gap-2 rounded-lg border border-red-800 bg-red-950/60 px-3 py-1.5 text-xs font-mono text-red-200 hover:bg-red-900/60 disabled:opacity-40';
+
+/**
+ * Entrée ligne : le seul chemin mesuré pour entendre la machine.
+ *
+ * L'OP-1 n'expose côté PC qu'une sortie audio (« Haut-parleurs (OP-1) ») : il reçoit du son, il
+ * n'en envoie pas par l'USB. Le son sort du jack — donc vers l'entrée ligne du PC. Ce panneau
+ * ouvre cette entrée, mesure son niveau, peut l'écouter et l'enregistrer dans l'atelier.
+ * Le son fabriqué par l'application reste coupé : il n'y a qu'un seul son, celui de la machine.
+ */
+export const LineInputPanel: React.FC = () => {
+  const api = desktopApi();
+  const lineRef = useRef<LineInput | null>(null);
+  const meterRef = useRef<number | null>(null);
+  const tickRef = useRef<number | null>(null);
+  const startedAt = useRef(0);
+
+  const [inputs, setInputs] = useState<AudioInput[]>([]);
+  const [deviceId, setDeviceId] = useState('');
+  const [open, setOpen] = useState(false);
+  const [monitoring, setMonitoring] = useState(false);
+  const [level, setLevel] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [saved, setSaved] = useState<RecordingSaved | null>(null);
+  const [note, setNote] = useState('');
+
+  const refresh = useCallback(async () => {
+    try {
+      const list = await listInputs();
+      setInputs(list);
+      setDeviceId(current => (current && list.some(item => item.deviceId === current)
+        ? current
+        : pickInput(list)?.deviceId ?? ''));
+    } catch (error) {
+      setNote((error as Error).message);
+    }
+  }, []);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const stopLoop = () => {
+    if (meterRef.current !== null) window.clearInterval(meterRef.current);
+    if (tickRef.current !== null) window.clearInterval(tickRef.current);
+    meterRef.current = null;
+    tickRef.current = null;
+  };
+
+  const close = useCallback(() => {
+    stopLoop();
+    lineRef.current?.close();
+    lineRef.current = null;
+    setOpen(false);
+    setMonitoring(false);
+    setRecording(false);
+    setLevel(0);
+    setSeconds(0);
+  }, []);
+
+  useEffect(() => () => close(), [close]);
+
+  const openLine = async () => {
+    setNote('');
+    const line = new LineInput();
+    try {
+      await line.open(deviceId || undefined);
+      lineRef.current = line;
+      setOpen(true);
+      // Les libellés n'arrivent qu'après une première autorisation : on les relit maintenant.
+      void refresh();
+      // Un intervalle plutôt qu'une boucle d'animation : la mesure continue même quand la
+      // fenêtre est masquée ou recouverte, là où requestAnimationFrame est suspendu.
+      const loop = () => {
+        if (!lineRef.current) return;
+        setLevel(lineRef.current.level().peak);
+      };
+      meterRef.current = window.setInterval(loop, 50);
+      loop();
+    } catch (error) {
+      line.close();
+      setNote((error as Error).message);
+    }
+  };
+
+  const toggleListening = () => {
+    const line = lineRef.current;
+    if (!line) return;
+    const next = !monitoring;
+    line.setMonitoring(next);
+    setMonitoring(next);
+  };
+
+  const toggleRecording = async () => {
+    const line = lineRef.current;
+    if (!line) return;
+    if (!recording) {
+      if (!line.startRecording()) { setNote('enregistrement refusé par le moteur audio'); return; }
+      startedAt.current = Date.now();
+      setSeconds(0);
+      setRecording(true);
+      setSaved(null);
+      tickRef.current = window.setInterval(() => {
+        setSeconds(Number(((Date.now() - startedAt.current) / 1000).toFixed(1)));
+      }, 200);
+      return;
+    }
+    if (tickRef.current !== null) window.clearInterval(tickRef.current);
+    tickRef.current = null;
+    setRecording(false);
+    const bytes = line.stopRecording();
+    const wav = new Uint8Array(bytes);
+    if (!api) { setNote(`WAV de ${wav.length} octets en mémoire (application de bureau absente)`); return; }
+    try {
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      const result = await api.saveRecording(`entree-ligne-${stamp}`, wav.buffer as ArrayBuffer);
+      setSaved(result);
+    } catch (error) {
+      setNote((error as Error).message);
+    }
+  };
+
+  const verdict = open ? verdictFor(level) : '';
+  const tone = level >= 0.999 ? 'bg-red-400' : level > 0.02 ? 'bg-emerald-400' : level > 0.001 ? 'bg-amber-400' : 'bg-zinc-700';
+
+  return (
+    <section className={card}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className={label}>entrée ligne du PC</p>
+          <h3 className="mt-1 text-sm font-semibold text-zinc-100">Le son de la machine, par le jack</h3>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
+            Mesuré : l’OP-1 ne présente qu’une <span className="text-zinc-200">sortie</span> audio à
+            l’ordinateur — il reçoit du son, il n’en renvoie pas par l’USB. Le câble jack de sa sortie vers
+            l’entrée ligne est donc le seul chemin pour l’entendre ici. L’application ne fabrique aucun son
+            de son côté : ce que vous écoutez est celui de l’appareil.
+          </p>
+        </div>
+        <span className="inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-mono text-zinc-400">
+          <span className={`h-2 w-2 rounded-full ${open ? 'bg-emerald-400' : 'bg-zinc-600'}`} />
+          {open ? (recording ? 'enregistre' : 'ouvre') : 'fermée'}
+        </span>
+      </div>
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <label className="min-w-[16rem] flex-1">
+          <span className={label}>entrée ({inputs.length})</span>
+          <select
+            className={`${select} mt-1`}
+            value={deviceId}
+            disabled={open}
+            onChange={event => setDeviceId(event.target.value)}
+            data-shot="line-input-device"
+          >
+            {inputs.length === 0 && <option value="">entrée par défaut du système</option>}
+            {inputs.map(item => (
+              <option key={item.deviceId} value={item.deviceId}>
+                {item.label || `entrée ${item.deviceId.slice(0, 12)}`}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!open ? (
+          <button className={btn} onClick={() => void openLine()} data-shot="line-input-open">ouvrir l’entrée</button>
+        ) : (
+          <>
+            <button className={monitoring ? btnOn : btn} onClick={toggleListening} data-shot="line-input-listen">
+              {monitoring ? 'écoute active' : 'écouter'}
+            </button>
+            <button className={recording ? btnRec : btn} onClick={() => void toggleRecording()} data-shot="line-input-record">
+              {recording ? `arrêter (${seconds.toFixed(1)} s)` : 'enregistrer'}
+            </button>
+            <button className={btn} onClick={close} data-shot="line-input-close">fermer</button>
+          </>
+        )}
+      </div>
+
+      {open && (
+        <div className="mt-3">
+          <div className="h-2 w-full overflow-hidden rounded-full bg-zinc-950">
+            <div
+              className={`h-full rounded-full transition-[width] duration-75 ${tone}`}
+              style={{ width: `${Math.max(1, Math.min(100, level * 100))}%` }}
+            />
+          </div>
+          <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+            <span className="text-zinc-400">{describeLevel(level)} · crête</span>
+            <span className={level > 0.001 ? 'text-emerald-300' : 'text-amber-300'} data-shot="line-input-verdict">{verdict}</span>
+          </div>
+        </div>
+      )}
+
+      {saved && (
+        <p className="mt-2 text-[11px] font-mono text-emerald-300" data-shot="line-input-saved">
+          écrit : {saved.relative} · {saved.bytes} octets · SHA-256 {saved.sha256.slice(0, 16)}…
+        </p>
+      )}
+      {note && <p className="mt-2 text-[11px] font-mono text-amber-400">{note}</p>}
+    </section>
+  );
+};
+
+export default LineInputPanel;

@@ -216,6 +216,14 @@ export interface EmulatorFrame {
   pixels: ArrayBuffer;
 }
 
+/** WAV écrit dans l'atelier (entrée ligne). */
+export interface RecordingSaved {
+  relative: string;
+  file: string;
+  bytes: number;
+  sha256: string;
+}
+
 export interface DesktopApi {
   version: number;
   defaultWorkshopDir?: string | null;
@@ -246,6 +254,7 @@ export interface DesktopApi {
   replaceStudyFile(studyName: string, relative: string): Promise<ReplaceResult>;
   deleteStudyFile(studyName: string, relative: string): Promise<{ removed: string; bytes: number }>;
   emulatorStatus(): Promise<EmulatorStatus>;
+  saveRecording(name: string, bytes: ArrayBuffer): Promise<RecordingSaved>;
   emulatorStart(): Promise<{ ok: boolean; reason?: string; info?: unknown }>;
   emulatorStop(): Promise<{ ok: boolean }>;
   emulatorKey(bank: number, pin: number, pressed: boolean, delayMs?: number): Promise<{ ok: boolean; reason?: string }>;

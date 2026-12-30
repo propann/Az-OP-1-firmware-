@@ -3,6 +3,7 @@ import { desktopApi, type Corpus, type FirmwareScreens } from '../desktop/api';
 import { humanBytes } from '../studio/knlFormat';
 import { useMidi } from '../midi/MidiContext';
 import { Op1Machine } from './Op1Machine';
+import { LineInputPanel } from './LineInputPanel';
 import { buildControl, buildNoteOff, buildNoteOn, describeOutgoing, IDENTITY_REQUEST } from '../midi/outgoing';
 import { defaultEncoderValues } from '../midi/keyLayout';
 import type { EmulatorFrame, EmulatorStatus } from '../desktop/api';
@@ -320,23 +321,27 @@ export const MachineScreenPanel: React.FC = () => {
         </div>
       </section>
 
+      <LineInputPanel />
+
       <section className={card}>
-        <h3 className="text-sm font-semibold text-zinc-100">Pourquoi ce n’est pas encore de l’exécution</h3>
-        <p className="mt-2 text-xs leading-relaxed text-zinc-400">
-          L’émulateur QEMU <span className="font-mono text-zinc-200">op1-bf524</span> du dépôt exécute de vraies
-          instructions Blackfin, mais son propre <span className="font-mono">native/README.md</span> liste encore
-          l’affichage, la NAND, la DMA et l’audio comme <span className="text-zinc-200">non implémentés</span> :
-          il n’a donc aucun framebuffer à lire. Et le rendu de l’onglet « Laboratoire Matériel » est un canvas
-          décoratif, pas la mémoire de l’appareil.
-        </p>
+        <h3 className="text-sm font-semibold text-zinc-100">Ce que cette page prouve — et ce qu’elle ne prouve pas</h3>
         <ul className="mt-2 space-y-1 text-xs leading-relaxed text-zinc-400">
-          <li>• <span className="text-zinc-200">aujourd’hui</span> : le dessin d’écran réel du firmware est affiché
-            fidèlement (SVG, 320 × 160) — utile pour juger un écran avant de le mettre à jour ;</li>
-          <li>• <span className="text-zinc-200">pour garantir un comportement identique</span> : soit exécuter sur
-            l’appareil, soit compléter QEMU (PPI + NAND + DMA) pour produire un vrai framebuffer ;</li>
-          <li>• <span className="text-zinc-200">à ne pas confondre</span> : ce rendu n’exécute aucun code du firmware
-            et ne prouve rien sur son comportement.</li>
+          <li>• <span className="text-zinc-200">prouvé</span> : le cœur émulé exécute vraiment des instructions
+            Blackfin (le loader affiche son menu, 400 images produites sur 14,3 s de temps invité), et les
+            touches reçues en MIDI agissent dessus — <span className="font-mono">T1</span> ouvre
+            <span className="font-mono"> Firmware Upload</span>.</li>
+          <li>• <span className="text-zinc-200">prouvé</span> : l’écran dessiné dans la découpe est lu dans la
+            mémoire émulée (RGB565 320 × 160, tourné à l’affichage), pas une illustration.</li>
+          <li>• <span className="text-amber-300">pas encore</span> : le démarrage du firmware applicatif. Le loader
+            demande soit un câble USB (envoi direct), soit un NAND dont l’OTP autorise le démarrage direct —
+            voir <span className="font-mono">docs/BOOT.md</span>.</li>
+          <li>• <span className="text-amber-300">pas</span> : le son de l’appareil, qui n’existe pas dans
+            l’émulateur — il s’écoute par le jack, avec le panneau ci-dessus.</li>
         </ul>
+        <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+          Les SVG de <span className="font-mono">content/display</span> restent le dessin que le firmware exécute
+          pour chaque écran : utiles pour juger un écran avant de mettre à jour, sans rien exécuter.
+        </p>
       </section>
     </div>
   );

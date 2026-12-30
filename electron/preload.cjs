@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   studyTree: (studyName) => ipcRenderer.invoke('study:tree', studyName),
   replaceStudyFile: (studyName, relative) => ipcRenderer.invoke('study:replaceFile', studyName, relative),
   deleteStudyFile: (studyName, relative) => ipcRenderer.invoke('study:deleteFile', studyName, relative),
+  // Entree ligne : l'enregistrement est ecrit dans l'atelier, jamais ailleurs.
+  saveRecording: (name, bytes) => ipcRenderer.invoke('audio:save', name, bytes),
   // Emulateur : demarre sur demande explicite, jamais au lancement.
   emulatorStatus: () => ipcRenderer.invoke('emulator:status'),
   emulatorStart: () => ipcRenderer.invoke('emulator:start'),

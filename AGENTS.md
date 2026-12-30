@@ -107,7 +107,18 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 - Le MIDI de l'appareil entre dans l'émulateur par `op1_key(bank, pin, pressed)` : notes → touches,
   CC 1..4 → impulsions d'encodeur. **Prouvé** : `t1` (bank 3, pin 6) fait passer l'écran émulé du
   menu `TE-BOOT v2.28` à `=== Firmware Upload ===`.
-- `tsc` 0 erreur, **221 tests** verts sur 25 fichiers.
+- `tsc` 0 erreur, **242 tests** verts sur 27 fichiers.
+- **Entrée ligne — le son de la machine** (onglet *Écran*, panneau « Le son de la machine, par le
+  jack »). Mesuré : l'OP-1 n'expose **aucune entrée** audio USB (une seule interface `MI_00`, classe
+  MEDIA ; `enumerateDevices` ne voit que « Haut-parleurs (OP-1) »). Le son ne remonte donc **pas**
+  par l'USB : il faut le jack vers l'entrée ligne du PC. Le PC en a une :
+  `Entrée ligne (2- High Definition Audio Device)`. Capture mesurée à **44 100 Hz mono**, sans
+  réduction de bruit ni gain automatique, WAV écrit dans `recordings/` de l'atelier — vérifié par
+  `wave` de Python **et** par l'empreinte SHA-256 rendue par l'IPC. Jack débranché, le plancher de
+  bruit mesure `-62 dBFS` : c'est le signe qu'il manque le câble, pas une panne.
+- Permission : l'atelier n'accorde que `media` (audio seul, jamais la caméra), `midi` et `midiSysex`,
+  et **seulement** à sa propre fenêtre. Un `setPermissionRequestHandler` trop strict avait cassé le
+  MIDI (`The request is not allowed…`) — vu à la capture, corrigé le 2026-12-30.
 
 **Ne fonctionne pas / pas prouvé :**
 
@@ -135,12 +146,15 @@ make test               # tout le dépôt : web, outils Python, ressources, plug
 make build
 
 npm run lint            # tsc --noEmit
-npm run test            # vitest run  (attendre 209 tests)
+npm run test            # vitest run  (attendre 242 tests)
 npm run build           # tsc + vite
 
 # capture sans fenêtre (jamais sans OP1_SMOKE)
 OP1_SMOKE=1 OP1_SHOT=/tmp/x.png OP1_SHOT_TAB=ecran OP1_SHOT_HEIGHT=1250 \
   ./node_modules/.bin/electron .
+
+# entrée ligne : mesure le signal, écrit le WAV dans l'atelier (même chemin que le bouton)
+OP1_SMOKE=1 OP1_INPUT_TEST=2000 ./node_modules/.bin/electron .
 
 # installeur — une seule fois par lot
 ./node_modules/.bin/electron-builder --win nsis -c.win.signAndEditExecutable=false
@@ -150,7 +164,8 @@ OP1_SMOKE=1 OP1_SHOT=/tmp/x.png OP1_SHOT_TAB=ecran OP1_SHOT_HEIGHT=1250 \
 Crochets de développement (détail dans `docs/DESKTOP.md`) : `OP1_SMOKE`, `OP1_SHOT`,
 `OP1_SHOT_TAB`, `OP1_SHOT_HEIGHT`, `OP1_SHOT_CLICK` (joué **juste avant** la photo),
 `OP1_SELFTEST`, `OP1_DEVICE_TEST`, `OP1_MIDI_TEST`, `OP1_HUNDEKRAFT_TEST`, `OP1_SCREENS_TEST`,
-`OP1_WORKSHOP_DIR`.
+`OP1_INPUT_TEST` (millisecondes de mesure de l'entrée ligne ; `OP1_INPUT_DEVICE` pour forcer une
+entrée), `OP1_WORKSHOP_DIR`.
 
 Commits : message utile + pied obligatoire
 
@@ -161,13 +176,19 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
 
 ## 9. Prochaines étapes, dans l'ordre
 
-1. **Sortir du menu TE-BOOT** : il n'offre que des actions qui supposent un câble USB (upload) ou
+1. **Brancher le jack** : sortie casque de l'OP-1 → entrée ligne du PC, puis
+   `OP1_SMOKE=1 OP1_INPUT_TEST=3000 electron .` (ou le bouton « ouvrir l'entrée »). Attendu : la
+   crête passe très au-dessus de `-62 dBFS` et le verdict devient « signal présent ». Sans câble,
+   c'est le plancher de bruit qu'on mesure — ne pas le lire comme un échec de capture.
+2. **Envoyer le WAV de l'entrée ligne vers l'OP-1** (album, cassette) une fois le disk mode
+   disponible : le même encodeur WAV mono 16 bits 44,1 kHz sert des deux côtés.
+3. **Sortir du menu TE-BOOT** : il n'offre que des actions qui supposent un câble USB (upload) ou
    détruisent le NAND (format, reset). Le chemin utile est de laisser te-boot charger le firmware
    sans intervention, ce qui demande un NAND dont l'OTP 0xD8 autorise le démarrage direct.
-2. **Corriger le `0x50`** dans `src/peripheral/MT29F4G08.cpp` d'op1emu — mais recompiler exige
+4. **Corriger le `0x50`** dans `src/peripheral/MT29F4G08.cpp` d'op1emu — mais recompiler exige
    **LLVM 23 compilé pour wasm** (`find_package(LLVM 23 REQUIRED)` inconditionnel), hors de portée :
    Emscripten seul ne suffit pas.
-3. **Choisir le NAND depuis l'interface** au lieu de `OP1_EMU_DIR`, et proposer la copie des
+5. **Choisir le NAND depuis l'interface** au lieu de `OP1_EMU_DIR`, et proposer la copie des
    572 Mo de binaires dans `%APPDATA%`.
-4. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,
+6. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,
    écran éditable, SysEx `devupd`.

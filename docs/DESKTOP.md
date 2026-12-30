@@ -192,26 +192,19 @@ Ce que l'écran affiche n'est pas une illustration : ce sont les SVG de
 `content/display` du firmware choisi (`adsr.svg`, `album.svg`, `bode.svg`… 61 fichiers dans un
 2.46), rendus tels quels. C'est le dessin que l'appareil exécute pour cet écran.
 
-### Ce que ce n'est pas
+### Ce que ce n'est pas — corrigé le 2026-12-30
 
-**Aucune exécution.** Le rendu est statique, et l'interface l'affiche :
+L'onglet affiche **deux choses distinctes**, et l'interface le dit :
 
-- QEMU `op1-bf524` exécute de vraies instructions Blackfin, mais son `native/README.md` liste
-  l'affichage, la NAND, la DMA et l'audio comme **non implémentés** : il n'y a aucun framebuffer à
-  lire ;
-- l'onglet « Laboratoire Matériel » dessine un canvas décoratif à partir de paramètres React, pas la
-  mémoire de l'appareil ;
-- donc : juger un écran avant mise à jour est possible ; garantir qu'un plugin se comportera pareil
-  sur la machine ne l'est pas encore.
+- le **cœur émulé** (`op1emu`, WebAssembly) tourne pour de vrai — Blackfin, PPI, NAND, DMA — et son
+  framebuffer est lu dans la mémoire émulée (RGB565 200 × 400, tourné à l'affichage). Mesuré :
+  **400 images** produites sur 14,3 s de temps invité, écran `TE-BOOT v2.28` ;
+- les **SVG de `content/display`** restent le dessin statique du firmware, utile pour juger un écran
+  sans rien exécuter.
 
-### Le chemin vers une vraie garantie
-
-1. implémenter dans le patch QEMU le PPI/LCD (framebuffer 320 × 160) et le NAND BF524 ;
-2. exposer un `screendump` et le pousser vers la fenêtre (IPC + PNG) ;
-3. comparer le rendu émulé et le rendu sur appareil pour la même version — c'est cette comparaison
-   qui vaut preuve, pas un dessin.
-
-En attendant, la seule garantie réelle est l'appareil lui-même.
+Ce qui n'existe pas encore, c'est le **démarrage du firmware applicatif** : le loader s'arrête sur son
+menu, qui n'offre que l'envoi par câble USB ou des actions destructrices (format, reset). Le chemin
+utile est un NAND dont l'OTP autorise le démarrage direct — voir `docs/BOOT.md`.
 
 ## MIDI : l'OP-1 branché pilote l'atelier
 
@@ -287,9 +280,47 @@ Aucune confirmation ne remonte : les libellés disent « envoyé », jamais « j
 
 ### Ce que ce n'est pas
 
-Les messages pilotent le **moteur de synthèse et l'interface de l'atelier**, pas le core Blackfin
-émulé. Faire sonner l'émulateur comme l'appareil demanderait le PPI, le NAND et l'audio dans le
-patch QEMU, qui n'en a aucun (voir plus haut). L'écoute est réelle, la cible est l'app.
+Les messages ne font pas encore **sonner** l'émulateur : le son de la machine ne s'obtient pas par
+l'USB (voir la section suivante), il faut le jack. En revanche, ils **pilotent bien le cœur Blackfin
+émulé** : mesuré, `t1` (bank 3, pin 6) fait passer l'écran émulé de `TE-BOOT v2.28` à
+`=== Firmware Upload ===`. Le clavier du panneau, les notes MIDI et les impulsions d'encodeur
+arrivent tous par `op1_key(bank, pin, pressed, instantMs)` — le 4ᵉ argument est un **instant de temps
+invité en millisecondes**, pas un délai : passer `0` programme l'appui avant le menu, et rien ne
+semble se produire.
+
+## Le son de la machine : l'entrée ligne
+
+Mesuré sur l'appareil branché : l'OP-1 n'expose à l'ordinateur **qu'une sortie**
+(« Haut-parleurs (OP-1) », une seule interface `MI_00` en classe MEDIA ; `enumerateDevices()` ne
+renvoie que des `audiooutput`). Il reçoit du son du PC, il n'en envoie pas par l'USB. Le son de la
+machine sort donc par son **jack**, à brancher sur l'entrée ligne du PC.
+
+Le panneau « Le son de la machine, par le jack » (onglet *Écran*) fait le reste :
+
+| Commande | Effet |
+|---|---|
+| choix de l'entrée | la liste réelle du système ; l'entrée ligne est proposée d'office |
+| ouvrir l'entrée | capture à 44 100 Hz mono, sans réduction de bruit ni gain automatique |
+| écouter | renvoie le signal vers les haut-parleurs (muet par défaut) |
+| enregistrer | écrit un WAV dans `recordings/` de l'espace de travail, avec son SHA-256 |
+
+Ce que le panneau ne fait pas : fabriquer du son. Le moteur de synthèse de l'application reste muet
+par défaut (`src/audio/engine.ts`) — il n'y a qu'un seul son, celui de l'appareil.
+
+Relevé du 2026-12-30, **jack non branché** : `peak 0.00076`, `-62.4 dBFS`, verdict « signal très
+faible — vérifier le câble et le volume de la machine ». Autrement dit : le plancher de bruit de
+l'entrée. C'est exactement ce qu'on doit lire quand le câble manque ; ce n'est pas une panne de
+capture. WAV vérifié par le module `wave` de Python et par l'empreinte rendue par l'IPC
+(`2c094def…`), 61 440 trames, 122 924 octets.
+
+Sans fenêtre, la même mesure passe par le crochet :
+
+```bash
+OP1_SMOKE=1 OP1_INPUT_TEST=3000 ./node_modules/.bin/electron .
+```
+
+Le crochet enregistre puis écrit le WAV **par le pont preload et `ipcMain`**, comme le bouton : il
+prouve le chemin complet, pas seulement la capture.
 
 ## Corpus et dissection
 
@@ -307,8 +338,8 @@ Hundekraft.
 
 ## Liens profonds et captures (dev)
 
-Les onglets s'ouvrent par le fragment d'URL : `#machine`, `#firmware`, `#plugins`, `#etude`,
-`#journal`. C'est ce qui permet de rejouer une vue précise dans les tests.
+Les onglets s'ouvrent par le fragment d'URL : `#appareil`, `#ecran`, `#firmware`, `#plugins`.
+C'est ce qui permet de rejouer une vue précise dans les tests.
 
 En mode `OP1_SMOKE=1`, trois variables supplémentaires :
 
@@ -317,6 +348,8 @@ En mode `OP1_SMOKE=1`, trois variables supplémentaires :
 | `OP1_SHOT` | capture la fenêtre en PNG à ce chemin et le consigne dans `smoke.json` |
 | `OP1_SHOT_TAB` | bascule sur un onglet avant la capture |
 | `OP1_SHOT_HEIGHT` | agrandit la fenêtre pour photographier toute une page |
+| `OP1_INPUT_TEST` | millisecondes de mesure de l'entrée ligne, puis WAV écrit par le pont IPC |
+| `OP1_INPUT_DEVICE` | force l'entrée à ouvrir (identifiant de périphérique) |
 
 Ces captures ont déjà servi : elles ont révélé une **page blanche** dans le paquet (assets en
 `/assets/...` absolu, que `file://` ne résout pas). `base: './'` corrige, et la vérification se
@@ -351,6 +384,8 @@ refait à l'œil, pas au jugé.
 | Retrait | même volume | plugin supprimé, liste rechargée |
 | Dépôt de firmware | même volume | `plus1.op1` (12 134 206 octets) à la racine, SHA-256 `c47ea78a…` identique à la source |
 | Chaîne complète | **app installée** | volume trouvé, 1 plugin envoyé, vérifié, plan suivant « inchangé » |
+| Entrée ligne | Windows 11, jack non branché | entrée `Entrée ligne (2- High Definition Audio Device)` ouverte à 44 100 Hz, 61 440 trames, WAV 122 924 octets, SHA-256 identique à celui rendu par l'IPC, pic `-62.4 dBFS` (plancher de bruit) |
+| Émulateur + MIDI | app du dépôt, fenêtre cachée | 400 images en 14,3 s de temps invité, `t1` ouvre `Firmware Upload` (écran émulé photographié) |
 
 Un repack reconstruit l'archive : le **contenu** est identique (107 fichiers comparés par SHA-256),
 mais le fichier n'est pas identique octet pour octet — l'arbre est recompressé en LZMA, d'où un

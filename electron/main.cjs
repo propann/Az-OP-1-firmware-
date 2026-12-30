@@ -152,6 +152,20 @@ function createWindow() {
     try { if (isAllowedUrl(url)) shell.openExternal(url); } catch { /* refusé */ }
     return { action: 'deny' };
   });
+  // Le jack de la machine arrive sur l'entrée ligne du PC : l'atelier demande donc le micro,
+  // ainsi que le MIDI (l'écoute de l'appareil). Seule cette fenêtre les obtient, et le son
+  // demandé doit être de l'audio — jamais la caméra. Tout le reste est refusé.
+  const allowedPermissions = new Set(['media', 'midi', 'midiSysex', 'audioCapture']);
+  const session = window.webContents.session;
+  session.setPermissionRequestHandler((contents, permission, callback, details) => {
+    if (contents !== window.webContents || !allowedPermissions.has(permission)) return callback(false);
+    if (permission !== 'media') return callback(true);
+    const types = details && Array.isArray(details.mediaTypes) ? details.mediaTypes : [];
+    callback(types.length === 0 || types.every(type => type === 'audio'));
+  });
+  session.setPermissionCheckHandler((contents, permission) => (
+    contents === window.webContents && allowedPermissions.has(permission)
+  ));
   return window;
 }
 
@@ -860,9 +874,31 @@ ipcMain.handle('study:deleteFile', async (_event, studyName, relative) => {
   return { removed: relative, bytes: stat.size };
 });
 
+/**
+ * Enregistrement de l'entree ligne : un WAV mono 16 bits ecrit dans l'atelier.
+ * Le contenu est verifie (en-tete RIFF) avant d'ecrire : un fichier corrompu ne doit pas
+ * atterrir dans l'espace de travail sous un nom qui promet du son.
+ */
+ipcMain.handle('audio:save', async (_event, name, bytes) => {
+  const root = await ensureWorkspace();
+  const buffer = ArrayBuffer.isView(bytes) ? Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength) : Buffer.from(bytes || []);
+  if (buffer.length <= 44) throw new Error('enregistrement vide');
+  if (buffer.length > 64 * 1024 * 1024) throw new Error('enregistrement trop gros');
+  if (buffer.subarray(0, 4).toString('latin1') !== 'RIFF') throw new Error('ce n’est pas un WAV');
+  const dir = path.join(root, 'recordings');
+  await fs.mkdir(dir, { recursive: true });
+  const base = safeName(String(name || 'entree-ligne'), 60).replace(/\.wav$/i, '');
+  const file = `${base}.wav`;
+  const target = assertInsidePath(root, path.join(dir, file));
+  await fs.writeFile(target, buffer);
+  return {
+    relative: `recordings/${file}`, file, bytes: buffer.length,
+    sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+  };
+});
+
 // Emulateur : le demarrage est explicite, jamais automatique.
-ipcMain.handle('emulator:status', async () => emulator.status());
-ipcMain.handle('emulator:start', async () => emulator.start());
+ipcMain.handle('emulator:status', async () => emulator.status());ipcMain.handle('emulator:start', async () => emulator.start());
 ipcMain.handle('emulator:stop', async () => emulator.stop());
 ipcMain.handle('emulator:key', async (_event, bank, pin, pressed, delayMs) => emulator.key(bank, pin, pressed, delayMs));
 
@@ -987,6 +1023,31 @@ app.whenReady().then(async () => {
           ).catch(() => null));
         } catch (error) {
           report.audio = { erreur: String(error && error.message ? error.message : error) };
+        }
+      }
+      if (process.env.OP1_INPUT_TEST) {
+        // Entree ligne : on mesure le signal qui arrive vraiment, avec le code de production
+        // (le pont est installe par l'application au demarrage). Le WAV ressort par le meme
+        // chemin que le bouton « enregistrer » : pont preload puis ipcMain, pas un raccourci.
+        try {
+          const wanted = Number(process.env.OP1_INPUT_TEST);
+          const ms = Number.isFinite(wanted) && wanted >= 200 ? Math.min(15000, wanted) : 2500;
+          const device = process.env.OP1_INPUT_DEVICE || '';
+          const name = `entree-ligne-${new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19)}`;
+          report.lineInput = await window.webContents.executeJavaScript(`(async () => {
+            if (!window.__op1LineInput || !window.op1Desktop) return { erreur: 'pont absent : application pas a jour' };
+            const capture = await window.__op1LineInput.capture({ ms: ${ms}, deviceId: ${JSON.stringify(device)} });
+            const bytes = typeof capture.wavBase64 === 'string'
+              ? Uint8Array.from(atob(capture.wavBase64), c => c.charCodeAt(0))
+              : null;
+            delete capture.wavBase64;
+            if (!bytes) return capture;
+            capture.saved = await window.op1Desktop.saveRecording(${JSON.stringify(name)}, bytes.buffer)
+              .catch(error => ({ erreur: String(error && error.message ? error.message : error) }));
+            return capture;
+          })()`).catch(error => ({ erreur: String(error && error.message ? error.message : error) }));
+        } catch (error) {
+          report.lineInput = { erreur: String(error && error.message ? error.message : error) };
         }
       }
       if (process.env.OP1_HUNDEKRAFT_TEST) {
