@@ -104,10 +104,32 @@ Sur Windows, la signature edite l'exe et échoue sans privilège : le build du d
 
 Désinstallation : *Paramètres → Applications*, ou `Uninstall Atelier OP-1.exe` dans ce dossier.
 
+## Ce qui a été vérifié
+
+| Quoi | Où | Résultat |
+|---|---|---|
+| Installeur NSIS | Windows 11 | installé dans `%LOCALAPPDATA%\Programs\az-op-1-firmware`, l'exe démarre (`packaged: true`) |
+| Exe portable | Windows 11 | 73 Mo, contenu embarqué `dist/`, `electron/`, `tools/` présent |
+| Découverte du firmware | page OP-1 officielle | 1 candidat retenu : `op1_246.op1`, hôte autorisé |
+| Téléchargement | teenage.engineering | 13 039 128 octets, sha256 identique au fichier de référence |
+| Inspection | Windows + Debian 13 | `crc32_valid: true`, 117 membres, `op1-container` |
+| Cycle de modification | Windows + Debian 13 | extraire → ajouter un `.knl` → repack → `crc32_valid: true`, 118 membres |
+| Aller-retour | Windows | 107 fichiers extraits, repack, ré-extraction : 0 ajouté, 0 perdu, 0 modifié |
+| Interface | paquet installé | onglets *Atelier local* et *Studio plugins* présents dans le bundle |
+
+Un repack reconstruit l'archive : le **contenu** est identique (107 fichiers comparés par SHA-256),
+mais le fichier n'est pas identique octet pour octet — l'arbre est recompressé en LZMA, d'où un
+`.op1` de 12,1 Mo au lieu de 13,0 Mo. Le CRC32 est recalculé et validé par l'inspecteur.
+
 ## Limites connues
 
-- **Linux** : la cible AppImage est configurée et partage le même code, mais elle n'a pas encore
-  été lancée sur une machine Linux — à vérifier avant de s'appuyer dessus.
+- **Shell Electron sous Linux** : le moteur Python est prouvé sur Debian 13, mais la fenêtre
+  Electron n'a pas encore été lancée sur une machine Linux.
+- **AppImage** : `npm run dist:linux` doit tourner **sur Linux**. Depuis Windows, electron-builder
+  échoue sur un privilège de lien symbolique (comme pour la signature de l'exe).
+- **Repack non validé sur matériel** : l'archive produite passe notre inspecteur, elle n'a pas été
+  installée sur un OP-1 réel. Ne pas flasher sans sauvegarde.
 - Pas de signature de code : Windows SmartScreen demandera une confirmation au premier lancement.
 - L'atelier ne flashe pas, ne monte pas de système de fichiers de l'OP-1 et ne parle pas en USB :
-  ces étapes restent manuelles, côté appareil.
+  ces étapes restent manuelles, côté appareil. Les `.knl` sont mis en scène dans `study/<essai>/plugins`
+  et ne sont **pas** injectés dans le conteneur `.op1` (les plugins se chargent depuis l'appareil).
