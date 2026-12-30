@@ -5,6 +5,7 @@ import { useMidi } from '../midi/MidiContext';
 import { Op1Machine } from './Op1Machine';
 import { buildControl, buildNoteOff, buildNoteOn, describeOutgoing, IDENTITY_REQUEST } from '../midi/outgoing';
 import { defaultEncoderValues } from '../midi/keyLayout';
+import type { EmulatorFrame, EmulatorStatus } from '../desktop/api';
 
 const card = 'rounded-2xl border border-zinc-800 bg-zinc-900/60 p-5';
 const label = 'text-[11px] uppercase tracking-widest text-zinc-500';
@@ -23,6 +24,9 @@ export const MachineScreenPanel: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [sent, setSent] = useState('');
+  const [emulator, setEmulator] = useState<EmulatorStatus | null>(null);
+  const [emulatorFrame, setEmulatorFrame] = useState<EmulatorFrame | null>(null);
+  const [emulatorBusy, setEmulatorBusy] = useState(false);
 
   useEffect(() => {
     if (!api) return;
@@ -32,6 +36,18 @@ export const MachineScreenPanel: React.FC = () => {
         setSource(current => current || result.items[0]?.path || '');
       })
       .catch(() => undefined);
+  }, [api]);
+
+  // Émulateur : on lit son état sans le démarrer, et on garde la dernière image reçue.
+  useEffect(() => {
+    if (!api) return undefined;
+    let alive = true;
+    api.emulatorStatus().then(status => { if (alive) setEmulator(status); }).catch(() => undefined);
+    const offFrame = api.onEmulatorFrame(frame => setEmulatorFrame(frame));
+    const offState = api.onEmulatorState(partial => {
+      setEmulator(previous => (previous ? { ...previous, ...partial } : (partial as EmulatorStatus)));
+    });
+    return () => { alive = false; offFrame(); offState(); };
   }, [api]);
 
   const load = useCallback(async (path: string) => {
@@ -111,6 +127,7 @@ export const MachineScreenPanel: React.FC = () => {
       </section>
 
       <Op1Machine
+        emulatorFrame={emulatorFrame}
         onPlayNote={note => {
           midi?.playNote(note);
           if (midi && midi.status.state === 'prêt' && midi.status.output) {
@@ -129,6 +146,83 @@ export const MachineScreenPanel: React.FC = () => {
           </div>
         )}
       />
+
+      <section className={card}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className={label}>cœur émulé</p>
+            <h3 className="mt-1 text-sm font-semibold text-zinc-100">Émulateur op1emu</h3>
+            <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
+              Le firmware de l’image NAND tourne pour de vrai (Blackfin, PPI, NAND, DMA) et son écran
+              s’affiche dans la découpe ci-dessus. Démarrage manuel : c’est lourd (528 Mo de NAND,
+              ~350 Mo de tas), donc rien ne tourne tant que vous ne le demandez pas.
+            </p>
+          </div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-mono text-zinc-400">
+            <span className={`h-2 w-2 rounded-full ${
+              emulator?.state === 'en marche' ? 'bg-emerald-400'
+                : emulator?.state === 'erreur' ? 'bg-red-400'
+                  : emulator?.state === 'démarrage' || emulator?.state === 'chargement' ? 'bg-amber-400 animate-pulse'
+                    : 'bg-zinc-600'
+            }`} />
+            {emulator ? `${emulator.state}${emulator.frames ? ` · ${emulator.frames} image(s)` : ''}` : 'état inconnu'}
+          </span>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            className={btn}
+            data-shot="emulator-start"
+            disabled={emulatorBusy || emulator?.running}
+            onClick={() => {
+              if (!api) return;
+              setEmulatorBusy(true);
+              api.emulatorStart()
+                .then(result => {
+                  setNote(result.ok ? '' : result.reason ?? 'démarrage refusé');
+                  return api.emulatorStatus();
+                })
+                .then(status => setEmulator(status))
+                .catch((error: Error) => setNote(error.message))
+                .finally(() => setEmulatorBusy(false));
+            }}
+          >démarrer l’émulateur</button>
+          <button
+            className={btn}
+            data-shot="emulator-stop"
+            disabled={emulatorBusy || !emulator?.running}
+            onClick={() => {
+              if (!api) return;
+              setEmulatorBusy(true);
+              api.emulatorStop()
+                .then(() => api.emulatorStatus())
+                .then(status => { setEmulator(status); setEmulatorFrame(null); })
+                .catch((error: Error) => setNote(error.message))
+                .finally(() => setEmulatorBusy(false));
+            }}
+          >arrêter</button>
+          <span className="text-[11px] font-mono text-zinc-500">{emulator?.dir ?? ''}</span>
+        </div>
+
+        {emulator && !emulator.ready && (
+          <p className="mt-2 rounded-lg border border-amber-900/60 bg-amber-950/20 p-2 text-[11px] leading-relaxed text-amber-300">
+            Fichiers manquants dans ce dossier : {emulator.files.filter(file => !file.present).map(file => file.name).join(', ')}.
+            Voir <span className="font-mono">docs/EMULATION-OP1EMU.md</span> pour les reconstituer, ou lancer avec
+            <span className="font-mono"> OP1_EMU_DIR</span> pointant sur un dossier complet.
+          </p>
+        )}
+        {emulator?.error && <p className="mt-2 text-[11px] font-mono text-red-400">{emulator.error}</p>}
+        {emulatorFrame && (
+          <p className="mt-2 text-[11px] font-mono text-emerald-300">
+            image reçue : {emulatorFrame.width} × {emulatorFrame.height}, tournée pour l’écran.
+          </p>
+        )}
+        <p className="mt-2 text-[11px] leading-relaxed text-zinc-500">
+          Limite connue : le firmware atteint son écran de démarrage (<span className="font-mono">R. 00241</span>)
+          puis l’émulateur s’arrête sur une commande NAND non gérée (<span className="font-mono">0x50</span>).
+          Le framebuffer est réel, le boot complet ne l’est pas encore.
+        </p>
+      </section>
 
       <section className={card}>
         <div className="flex flex-wrap items-start justify-between gap-3">

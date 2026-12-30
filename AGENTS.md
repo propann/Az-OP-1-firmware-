@@ -101,16 +101,20 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 - Panneau réel piloté : touches allumées, arcs d'encodeurs, écran du firmware dans la découpe
   exacte (231 × 115,5 pour du 320 × 160). Clavier jouable à la souris.
 - Envoi MIDI accepté (note test, CC 1..4, SysEx d'identité) — « envoyé », jamais « joué ».
-- **Émulateur `op1emu`** (wasm officiel, sous Node) : `Start executing DXE` →
-  `Finished executing DXE`, **2 frames de 200 × 400** affichant `R. 00241`. Le framebuffer existe.
-- `tsc` 0 erreur, **209 tests** verts sur 23 fichiers.
+- **Émulateur `op1emu` dans l'application** : worker + IPC, démarrage manuel depuis l'onglet
+  *Écran*, **19 images** reçues, écran 200 × 400 tourné dans la découpe du panneau, le texte du
+  firmware s'affiche à la place du SVG. `Start executing DXE` → `Finished executing DXE`.
+- Le MIDI de l'appareil entre dans l'émulateur par `op1_key(bank, pin, pressed)` : notes → touches,
+  CC 1..4 → impulsions d'encodeur.
+- `tsc` 0 erreur, **221 tests** verts sur 25 fichiers.
 
 **Ne fonctionne pas / pas prouvé :**
 
-- Le boot de l'émulateur s'arrête après le splash : `MT29F4G08: Unknown command 0x50` et NAND
-  « firmware 2.41 formaté vide ». Sans le LDR `te-boot`, aucune frame.
-- L'émulateur n'est **pas encore dans l'application** : il tourne en ligne de commande.
-- Le MIDI ne contrôle **pas encore** l'émulateur : il pilote le moteur Web Audio et l'interface.
+- Le boot de l'émulateur ne va pas au-delà : `MT29F4G08: Unknown command 0x50` (commande NAND non
+  gérée, le firmware l'attend) et NAND « firmware 2.41 formaté vide ». Sans le LDR `te-boot`,
+  aucune frame.
+- On ne sait pas encore si l'injection `op1_key` **change** l'écran : le firmware est arrêté avant
+  une boucle d'affichage. Le lien est en place, son effet visible n'est pas prouvé.
 - Aucune écriture sur l'appareil : pas de flash, pas de dépôt de plugin sans ordre explicite.
 
 ## 7. Ce qui vient d'ailleurs (licences)
@@ -154,12 +158,11 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
 
 ## 9. Prochaines étapes, dans l'ordre
 
-1. **Brancher le MIDI sur l'émulateur** : `op1_key(bank, pin, pressed, delayMs)` est l'API
-   d'entrée, `gui/ui.json` donne le GPIO de chaque bouton. C'est le chaînon qui manque pour
-   « l'appareil contrôle l'émulateur ».
-2. **Afficher le framebuffer dans l'atelier** : les frames arrivent en RGB565, 200 × 400, tournées
-   d'un quart de tour ; la découpe existe déjà dans `panelGeometry.ts`.
-3. **Débloquer le boot au-delà du splash** : commande NAND `0x50`, et un NAND avec firmware
-   complet (celui de l'appareil demande le disk mode).
+1. **Débloquer le boot** : la commande NAND `0x50` dans `src/peripheral/MT29F4G08.cpp` d'op1emu (il
+   faut recompiler le wasm : Emscripten, non installé), ou un NAND avec firmware complet.
+2. **Prouver l'effet du MIDI** : dès que le firmware boucle sur son affichage, une touche pressée
+   doit changer l'écran émulé. Aujourd'hui le lien est en place mais muet.
+3. **Choisir le NAND depuis l'interface** au lieu de `OP1_EMU_DIR`, et proposer la copie des
+   572 Mo de binaires dans `%APPDATA%`.
 4. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,
    écran éditable, SysEx `devupd`.

@@ -8,6 +8,7 @@
 // firmware choisi, affiché exactement dans la découpe de l'écran (231 × 115,5 pour du 320 × 160).
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { frameToRgba } from '../emulator/frame';
 import { ENCODERS, type EncoderId } from '../midi/keyLayout';
 import {
   DISPLAY, ENCODER_CENTERS, ENCODER_RADIUS, PANEL_HEIGHT, PANEL_KEYS, PANEL_WIDTH,
@@ -25,14 +26,39 @@ interface Op1MachineProps {
   caption?: string;
   /** Joue une note depuis le clavier dessiné (l'atelier la passe au moteur de synthèse). */
   onPlayNote?: (note: number) => void;
+  /**
+   * Dernière image de l'émulateur. Quand elle existe, elle remplace le SVG du firmware dans la
+   * découpe : c'est alors la mémoire vidéo du vrai cœur émulé, pas un dessin.
+   */
+  emulatorFrame?: { width: number; height: number; pixels: ArrayBuffer } | null;
 }
+
+/** Dessine une frame RGB565 de l'émulateur, tournée et convertie par `frameToRgba`. */
+const EmulatorCanvas: React.FC<{ frame: { width: number; height: number; pixels: ArrayBuffer } }> = ({ frame }) => {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current;
+    const context = canvas?.getContext('2d');
+    if (!canvas || !context) return;
+    const converted = frameToRgba(frame.pixels, frame.width, frame.height);
+    canvas.width = converted.width;
+    canvas.height = converted.height;
+    // createImageData plutôt que new ImageData : les types du DOM exigent un tableau non partagé.
+    const image = context.createImageData(converted.width, converted.height);
+    image.data.set(converted.data);
+    context.putImageData(image, 0, 0);
+  }, [frame]);
+
+  return <canvas ref={ref} className="h-full w-full" data-emulator-frame />;
+};
 
 const ENCODER_COLORS: Record<EncoderId, string> = ENCODERS.reduce((accumulator, encoder) => {
   accumulator[encoder.id] = encoder.color;
   return accumulator;
 }, {} as Record<EncoderId, string>);
 
-export const Op1Machine: React.FC<Op1MachineProps> = ({ screen, notes, encoders, caption, onPlayNote }) => {
+export const Op1Machine: React.FC<Op1MachineProps> = ({ screen, notes, encoders, caption, onPlayNote, emulatorFrame }) => {
   // Notes tenues à la souris : elles ne viennent pas de l'appareil, mais on les montre pareil.
   const [pointerNotes, setPointerNotes] = useState<number[]>([]);
   const releaseTimers = useRef<number[]>([]);
@@ -72,9 +98,10 @@ export const Op1Machine: React.FC<Op1MachineProps> = ({ screen, notes, encoders,
           draggable={false}
         />
 
-        {/* Écran : la découpe réelle du panneau, ratio 2:1 comme les 320 × 160 de l'appareil. */}
+        {/* Écran : la découpe réelle du panneau, ratio 2:1 comme les 320 × 160 de l'appareil.
+            L'émulateur, quand il tourne, prend la place du SVG : c'est du vécu, pas du dessin. */}
         <div className="absolute overflow-hidden bg-black" style={toPercent(DISPLAY)}>
-          {screen}
+          {emulatorFrame ? <EmulatorCanvas frame={emulatorFrame} /> : screen}
         </div>
 
         {/* Touches tenues : on allume la touche dessinée, sans la redessiner. */}

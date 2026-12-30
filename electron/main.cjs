@@ -4,7 +4,7 @@
 // relatifs a l'espace de travail, ce qui rend le code identique sous Windows et Linux.
 'use strict';
 
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, nativeImage } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const fssync = require('node:fs');
@@ -16,6 +16,7 @@ const {
   isPluginFile, pluginDirectory, classifyVolume, canSendPlugins, planSend, describePlan, idIssue,
   MAX_PLUGIN_BYTES, MAX_PLUGIN_COUNT,
 } = require('./device.cjs');
+const emulator = require('./emulator.cjs');
 
 const PY_TIMEOUT_MS = 180000;
 const MAX_FIRMWARE_BYTES = 64 * 1024 * 1024;
@@ -859,10 +860,26 @@ ipcMain.handle('study:deleteFile', async (_event, studyName, relative) => {
   return { removed: relative, bytes: stat.size };
 });
 
+// Emulateur : le demarrage est explicite, jamais automatique.
+ipcMain.handle('emulator:status', async () => emulator.status());
+ipcMain.handle('emulator:start', async () => emulator.start());
+ipcMain.handle('emulator:stop', async () => emulator.stop());
+ipcMain.handle('emulator:key', async (_event, bank, pin, pressed, delayMs) => emulator.key(bank, pin, pressed, delayMs));
+
 app.whenReady().then(async () => {
   await ensureWorkspace();
   await sweepHiddenStudies();
   const window = createWindow();
+
+  // L'emulateur ne peint pas la fenetre : il envoie ses frames a l'interface, qui les dessine
+  // dans la decoupe de l'ecran du panneau. Rien n'est transfere quand la fenetre est detruite.
+  emulator.onState(state => {
+    if (!window.isDestroyed()) window.webContents.send('emulator:state', state);
+  });
+  emulator.onFrame(frame => {
+    if (!window.isDestroyed()) window.webContents.send('emulator:frame', frame);
+  });
+
   if (process.env.OP1_SMOKE === '1') {
     // mode verification automatisee : on charge, on rapporte, on quitte
     window.webContents.once('did-finish-load', async () => {
@@ -969,6 +986,51 @@ app.whenReady().then(async () => {
           report.hundekraft = { erreur: String(error && error.message ? error.message : error) };
         }
       }
+      if (process.env.OP1_EMU_TEST === '1') {
+        try {
+          const collected = [];
+          const off = emulator.onFrame(frame => collected.push(frame));
+          const started = emulator.start();
+          const waitMs = Number(process.env.OP1_EMU_WAIT_MS || 45000);
+          const deadline = Date.now() + waitMs;
+          while (Date.now() < deadline && collected.length < 3) {
+            await new Promise(resolve => setTimeout(resolve, 500));
+          }
+          off();
+          const finalState = emulator.status();
+          // OP1_EMU_KEEP=1 laisse l'émulateur tourner : la capture d'écran qui suit doit montrer
+          // l'image émulée dans la découpe du panneau, pas un écran revenu au SVG.
+          if (process.env.OP1_EMU_KEEP !== '1') emulator.stop();
+          report.emulator = {
+            started, state: finalState.state, frames: collected.length,
+            guestSeconds: finalState.guestSeconds, dir: finalState.dir,
+            files: finalState.files.map(file => `${file.name}:${file.present ? file.bytes : 'absent'}`),
+          };
+          if (collected.length > 0) {
+            const frame = collected[collected.length - 1];
+            // RGB565 -> BGRA pour nativeImage, puis PNG : la meme preuve qu'une capture d'ecran.
+            const pixels = new Uint8Array(frame.width * frame.height * 4);
+            const source = new Uint16Array(frame.pixels);
+            for (let index = 0; index < source.length; index += 1) {
+              const value = source[index];
+              const red = (value >> 11) & 0x1f;
+              const green = (value >> 5) & 0x3f;
+              const blue = value & 0x1f;
+              pixels[index * 4] = (blue << 3) | (blue >> 2);
+              pixels[index * 4 + 1] = (green << 2) | (green >> 4);
+              pixels[index * 4 + 2] = (red << 3) | (red >> 2);
+              pixels[index * 4 + 3] = 255;
+            }
+            const image = nativeImage.createFromBitmap(Buffer.from(pixels), { width: frame.width, height: frame.height });
+            const target = path.resolve(process.env.OP1_EMU_SHOT || 'frame-emulateur.png');
+            await fs.writeFile(target, image.toPNG());
+            report.emulator.frame = target;
+            report.emulator.frameSize = `${frame.width}x${frame.height}`;
+          }
+        } catch (error) {
+          report.emulator = { erreur: String(error && error.message ? error.message : error) };
+        }
+      }
       if (process.env.OP1_SHOT) {
         try {
           if (process.env.OP1_SHOT_HEIGHT) {
@@ -1041,5 +1103,8 @@ app.whenReady().then(async () => {
   }
   app.on('activate', () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
+
+// Le worker d'émulation garde le processus en vie : on l'arrête explicitement avant de sortir.
+app.on('before-quit', () => { try { emulator.stop(); } catch { /* déjà arrêté */ } });
 
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

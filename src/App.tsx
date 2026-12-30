@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ccToEncoder, ENCODER_CC } from './midi/midiMessages';
 import { useOp1Midi } from './midi/useOp1Midi';
 import { MidiProvider } from './midi/MidiContext';
+import { desktopApi } from './desktop/api';
+import { OP1_ENCODERS, controlForNote, encoderSteps } from './emulator/op1Keys';
 import { 
   SynthEngineType, 
   ScreenMode, 
@@ -95,16 +97,38 @@ export const App: React.FC = () => {
   // Tape State
   // Écoute MIDI réelle de l'appareil : les notes jouent le moteur, les CC 1..4 bougent les encodeurs.
   const midiStarted = useRef(false);
+  // L'émulateur, quand il tourne, reçoit les mêmes gestes : c'est lui que l'appareil contrôle.
+  const emulatorKey = (bank: number, pin: number, pressed: boolean) => {
+    void desktopApi()?.emulatorKey(bank, pin, pressed).catch(() => undefined);
+  };
+  const previousCc = useRef<Record<number, number>>({});
+
   const midi = useOp1Midi({
     onNoteOn: (note, velocity) => {
       audioEngine.init();
       audioEngine.noteOn(note, velocity || 100, currentEngine, synthParams, envelopeParams, fxParams, lfoParams);
+      const control = controlForNote(note);
+      if (control) emulatorKey(control.bank, control.pin, true);
     },
-    onNoteOff: (note) => audioEngine.noteOff(note),
+    onNoteOff: (note) => {
+      audioEngine.noteOff(note);
+      const control = controlForNote(note);
+      if (control) emulatorKey(control.bank, control.pin, false);
+    },
     onControl: (controller, value) => {
       const knob = ENCODER_CC[controller];
-      if (!knob) return;
-      setSynthParams(previous => ({ ...previous, [knob]: ccToEncoder(value) }));
+      if (knob) setSynthParams(previous => ({ ...previous, [knob]: ccToEncoder(value) }));
+      // Un encodeur émulé ne connaît pas de position absolue : chaque cran est une impulsion.
+      const encoder = OP1_ENCODERS[controller - 1];
+      if (!encoder) return;
+      const steps = encoderSteps(previousCc.current[controller] ?? value, value);
+      previousCc.current[controller] = value;
+      if (steps === 0) return;
+      const pin = steps > 0 ? encoder.clockwise : encoder.counterClockwise;
+      for (let turn = 0; turn < Math.min(4, Math.abs(steps)); turn += 1) {
+        emulatorKey(pin.bank, pin.pin, true);
+        emulatorKey(pin.bank, pin.pin, false);
+      }
     },
   });
 

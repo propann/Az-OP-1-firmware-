@@ -33,15 +33,38 @@ Avec le LDR, il affiche le splash puis reste bloqué. Deux causes identifiées d
 Le NAND de l'OP-1 branché n'est pas accessible : l'appareil est en mode MIDI, pas en disk mode.
 Un dump complet d'un appareil utilisé serait nécessaire pour aller plus loin avec certitude.
 
-## Ce que ça change pour l'atelier
+## L'émulateur tourne maintenant dans l'atelier
+
+Démarré **à la demande** depuis l'onglet *Écran* (« démarrer l'émulateur »), dans un **worker** :
+un slice peut durer plusieurs secondes quand un bloc est compilé, et la fenêtre ne doit pas se
+figer.
+
+Mesuré sur l'app, avec `OP1_EMU_DIR` pointant sur les binaires :
+
+| Élément | Résultat |
+|---|---|
+| Fichiers exigés | `op1emu-web.mjs` 153 981 o, `op1emu-web.wasm` 45 586 655 o, `nand.bin` 553 648 128 o, `otp.bin` 8 192 o, `bootrom.bin` 32 768 o, `boot.ldr` 258 708 o |
+| État | `en marche`, **19 images** reçues, écran **200 × 400** tourné dans la découpe 2:1 |
+| Affichage | l'image émulée **remplace le SVG** dans la découpe du panneau : le texte du firmware apparaît à l'écran |
+| Arrêt | le worker est terminé à la fermeture (`before-quit`), sinon il garde le processus en vie |
+
+Le MIDI de l'appareil y entre par **`op1_key(bank, pin, pressed)`** : chaque note est traduite en
+touche du panneau (`controlForNote`), chaque CC 1..4 en impulsions d'encodeur
+(`OP1_ENCODERS`, `encoderSteps`). Quand l'émulateur est arrêté, l'appel IPC répond simplement
+« arrêté » — rien ne casse.
+
+Ce qui manque encore pour un boot complet : la commande NAND `0x50` (non gérée, le firmware
+l'attend) et un NAND avec firmware complet côté contenu utilisateur.
+
+## Ce que ça change
 
 1. **Il existe un framebuffer réel** là où QEMU n'en a aucun : la comparaison « rendu émulé vs
-   rendu sur appareil » redevient possible, au moins pour le splash.
+   rendu sur appareil » redevient possible, et l'écran de l'atelier montre désormais l'un ou
+   l'autre sans ambiguïté (SVG étiqueté « rendu statique », émulateur étiqueté « cœur émulé »).
 2. **Le clavier passe par `op1_key(bank, pin, pressed, delayMs)`** et `gui/ui.json` donne le GPIO
-   de chaque bouton : c'est le point d'entrée exact pour brancher le MIDI de l'OP-1 sur
-   l'émulateur, sans passer par l'interface.
+   de chaque bouton : c'est le point d'entrée exact du MIDI, sans passer par l'interface.
 3. Le chemin d'intégration ne demande plus de compiler quoi que ce soit : le module wasm et son
-   `.wasm` se chargent depuis un worker, comme dans leur page.
+   `.wasm` se chargent depuis un worker.
 
 ## Reproduire
 

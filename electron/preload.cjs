@@ -35,4 +35,19 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   studyTree: (studyName) => ipcRenderer.invoke('study:tree', studyName),
   replaceStudyFile: (studyName, relative) => ipcRenderer.invoke('study:replaceFile', studyName, relative),
   deleteStudyFile: (studyName, relative) => ipcRenderer.invoke('study:deleteFile', studyName, relative),
+  // Emulateur : demarre sur demande explicite, jamais au lancement.
+  emulatorStatus: () => ipcRenderer.invoke('emulator:status'),
+  emulatorStart: () => ipcRenderer.invoke('emulator:start'),
+  emulatorStop: () => ipcRenderer.invoke('emulator:stop'),
+  emulatorKey: (bank, pin, pressed, delayMs) => ipcRenderer.invoke('emulator:key', bank, pin, pressed, delayMs),
+  onEmulatorFrame: (handler) => {
+    const listener = (_event, frame) => handler(frame);
+    ipcRenderer.on('emulator:frame', listener);
+    return () => ipcRenderer.removeListener('emulator:frame', listener);
+  },
+  onEmulatorState: (handler) => {
+    const listener = (_event, state) => handler(state);
+    ipcRenderer.on('emulator:state', listener);
+    return () => ipcRenderer.removeListener('emulator:state', listener);
+  },
 });

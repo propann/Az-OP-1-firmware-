@@ -191,6 +191,31 @@ export interface PythonRun { code: number; stdout: string; stderr: string }
 
 export interface InstalledPlugin { name: string; bytes: number; sha256: string }
 
+export interface EmulatorFile {
+  name: string;
+  role: string;
+  bytes: number;
+  present: boolean;
+}
+
+export interface EmulatorStatus {
+  state: string;
+  frames: number;
+  guestSeconds: number;
+  running: boolean;
+  dir: string;
+  ready: boolean;
+  files: EmulatorFile[];
+  error?: string;
+}
+
+/** Frame de l'écran émulé : RGB565, 2 octets par pixel, comme le renvoie l'émulateur. */
+export interface EmulatorFrame {
+  width: number;
+  height: number;
+  pixels: ArrayBuffer;
+}
+
 export interface DesktopApi {
   version: number;
   defaultWorkshopDir?: string | null;
@@ -220,6 +245,12 @@ export interface DesktopApi {
   studyTree(studyName: string): Promise<StudyTree>;
   replaceStudyFile(studyName: string, relative: string): Promise<ReplaceResult>;
   deleteStudyFile(studyName: string, relative: string): Promise<{ removed: string; bytes: number }>;
+  emulatorStatus(): Promise<EmulatorStatus>;
+  emulatorStart(): Promise<{ ok: boolean; reason?: string; info?: unknown }>;
+  emulatorStop(): Promise<{ ok: boolean }>;
+  emulatorKey(bank: number, pin: number, pressed: boolean, delayMs?: number): Promise<{ ok: boolean; reason?: string }>;
+  onEmulatorFrame(handler: (frame: EmulatorFrame) => void): () => void;
+  onEmulatorState(handler: (state: Partial<EmulatorStatus>) => void): () => void;
 }
 
 declare global {
