@@ -91,6 +91,7 @@ function emulatorProfiles() {
 }
 
 let child = null;
+let runningInfo = null; // ce qui tourne vraiment (profil ou variables d'env)
 let state = { state: 'arrêté', frames: 0, guestSeconds: 0 };
 const listeners = new Set();
 const frameListeners = new Set();
@@ -151,6 +152,7 @@ function start(overrides = {}) {
   }
   const info = emulatorFiles(dir, ldr);
   if (!info.ready) return { ok: false, reason: 'fichiers manquants', info };
+  runningInfo = info; // dossier, LDR, files, ready : tout ce qui tourne
   const nand = info.files.find(file => file.name === 'nand.bin');
   if (nand.bytes !== NAND_BYTES) {
     return { ok: false, reason: `nand.bin fait ${nand.bytes} octets, attendu ${NAND_BYTES}`, info };
@@ -196,6 +198,7 @@ function start(overrides = {}) {
   });
   child.on('exit', (code) => {
     child = null;
+    runningInfo = null;
     broadcast({ state: 'arrêté', exitCode: code });
   });
 
@@ -229,7 +232,10 @@ function tap(bank, pin, holdMs = 150) {
 }
 
 function status() {
-  return { ...state, running: Boolean(child), ...emulatorFiles() };
+  // Quand l'émulateur tourne, le dossier et le LDR viennent du profil réellement démarré ;
+  // arrêté, on décrit ce que les variables d'environnement donneraient au prochain départ.
+  const info = runningInfo ?? emulatorFiles();
+  return { ...state, running: Boolean(child), dir: info.dir, ldr: info.ldr, files: info.files, ready: info.ready };
 }
 
 module.exports = { start, stop, key, tap, status, onState, onFrame, emulatorFiles, emulatorDirectory, emulatorProfiles };
