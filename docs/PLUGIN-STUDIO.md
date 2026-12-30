@@ -1,7 +1,7 @@
 # Studio plugins OP-1
 
 Onglet **Studio plugins** de l'atelier : catalogue, création, écran, vérification et
-préparation. Le module métier est dans `src/studio/`, testé par 50 tests unitaires
+préparation. Le module métier est dans `src/studio/`, testé par **71 tests unitaires**
 (`vitest`). Rien n'exécute de plugin, rien ne flashe, rien ne sort du navigateur sans
 action explicite.
 
@@ -49,7 +49,7 @@ révision `72cbf4b8`), jamais d'une reconstitution :
 ## Vérifier
 
 ```bash
-npm run test        # 82 tests, dont 50 sur src/studio
+npm run test        # 258 tests, dont 71 sur src/studio
 npm run lint        # tsc --noEmit
 npm run build
 ```
