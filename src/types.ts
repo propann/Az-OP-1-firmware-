@@ -156,7 +156,8 @@ export type DashboardTab =
   | 'firmware-manager' 
   | 'mod-workshop' 
   | 'creation-studio' 
-  | 'production-pipeline';
+  | 'production-pipeline'
+  | 'plugin-studio';
 
 export interface OfficialFirmwareInfo {
   id: string;
