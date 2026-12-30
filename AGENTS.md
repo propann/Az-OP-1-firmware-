@@ -111,9 +111,8 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   menu `TE-BOOT v2.28` à `=== Firmware Upload ===`.
 - **Le firmware 2.45 tourne dans l'émulateur** (2026-12-30, headless, `emu/test-050/`) : le LDR du
   firmware en clair (`boot245.ldr`) booté directement sur un NAND provisionné avec le contenu
-  d'usine (`nand245.bin`) et un `otp.bin` à ECC recalculé. UI animée (40 frames / 2 s invitées,
-  `prov245.png`) et **touche → écran prouvé** (`tap1.png` : 4 396 px → 6 246 px, SHA différents
-  après `t1` à 5 s). Correctif complet : `patches/op1emu-050-tolerant-nand-et-windows.patch`
+  d'usine (`nand245.bin`) et un `otp.bin` à ECC recalculé. UI dessinée (40 frames / 2 s invitées,
+  `prov245.png`). Correctif complet : `patches/op1emu-050-tolerant-nand-et-windows.patch`
   (`0x50` NAND toléré, trace 64 événements, split-module Windows, provision YAFFS2 multi-blocs).
   Détail et recette : `docs/EMULATION-OP1EMU.md`.
 - **Le firmware 2.45 tourne dans l'application** (2026-12-30) : l'onglet *Écran* boote le firmware
@@ -168,8 +167,13 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 
 **Ne fonctionne pas / pas prouvé :**
 
-- Le clavier **depuis l'onglet Écran** vers le firmware : le lien touche→écran est prouvé en
-  headless (`tap1.png`), pas encore le parcours complet app→touches→firmware.
+- **Les touches n'atteignent pas le firmware** (2026-12-30 soir, expérience contrôlée A/B) :
+  `t1`/`tape` pressées 150-600 ms à ~5 s invité, run témoin sans touche — écran **identique**
+  dans tous les cas (`a9aa6ed5…`). Le firmware n'arme que les interruptions des expanders
+  (`0x21`-`0x26` jamais relus après l'init ; trace I2C mesurée) et ne lit aucun INTCAP/INTF
+  après le tap : la chaîne INT de `cpu.cpp` (INTA → porte OU → Port G0, câblage **FIXME deviné
+  en amont**) ne délivre pas. Le MIDI de l'app et le clavier jouable restent sans effet sur le
+  firmware jusqu'à correction — **ils marchent dans le menu te-boot** (preuve : le menu navigue).
 - L'identification fine des écrans du firmware (quel mode, quel menu) reste à faire : le
   décodeur de police ne reconnaît pas tous les glyphes. L'audio émulé n'est pas prouvé.
 - **Aucune écriture sur l'appareil** : pas de flash, pas de dépôt de plugin sans ordre explicite.
@@ -233,10 +237,13 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
    c'est le plancher de bruit qu'on mesure — ne pas le lire comme un échec de capture.
 2. **Envoyer le WAV de l'entrée ligne vers l'OP-1** (album, cassette) une fois le disk mode
    disponible : le même encodeur WAV mono 16 bits 44,1 kHz sert des deux côtés.
-3. **Prouver le clavier dans l'app** : une touche envoyée depuis l'onglet Écran (ou le MIDI de
-   l'appareil) doit changer l'écran du firmware émulé — le lien existe en headless
-   (`tap1.png`), il reste à le mesurer dans l'application.
-4. **Identifier les écrans** du firmware (splash, mode par défaut, réaction à `t1`) en complétant
+3. **Corriger la chaîne INT du clavier dans op1emu** : le firmware ne lit que `0x20`/`0x27` en
+   boucle et attend les interruptions des expanders clavier (`0x21`-`0x26`) ; le câblage
+   INTA → Port G0 dans `src/cpu/cpu.cpp` est un FIXME deviné et ne délivre pas (mesuré : aucune
+   lecture INTCAP/INTF après un tap). Instrumenter `SetPinInput` → INTF → `ForwardConnections` →
+   Port G pour trouver le maillon mort, corriger, reconstruire le module wasm — puis la preuve
+   touche→écran de l'app suivra (le crochet `OP1_EMU_TAP` est prêt).
+4. **Identifier les écrans** du firmware (splash, mode par défaut) en complétant
    le décodeur de police — les PNG de preuve sont dans `emu/test-050/`.
 5. **Choisir le NAND et le LDR depuis l'interface** au lieu de `OP1_EMU_DIR`/`OP1_EMU_LDR`, et
    proposer la copie des binaires dans `%APPDATA%`.

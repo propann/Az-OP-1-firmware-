@@ -1,9 +1,10 @@
 # Le firmware OP-1 tourne dans l'émulateur
 
 > Résultat mesuré le 2026-12-30 sur GAMMA. **Le firmware 2.45 complet démarre dans `op1emu`**,
-> charge son contenu d'usine depuis le NAND, anime son interface en continu, et **l'écran
-> réagit aux touches**. Les deux blocages de la feuille de route (`MT29F4G08: Unknown command
-> 0x50` et « prouver l'effet du MIDI ») sont levés.
+> charge son contenu d'usine depuis le NAND, dessine son interface — **dans l'atelier comme en
+> headless**. Le blocage NAND (`MT29F4G08: Unknown command 0x50`) est levé. **Les touches
+> n'atteignent pas le firmware** : l'écran ne réagit pas (expérience contrôlée, voir « Le
+> clavier ») — la chaîne d'interruptions des expanders est le prochain chantier.
 
 ## Correction d'une fausse piste
 
@@ -28,9 +29,13 @@ Tout est dans `emu/test-050/` (bac à sable de preuve). Le NAND utilisé est tou
 ```bash
 cd emu/test-050
 node boot.mjs --ldr boot245.ldr --frames 40 --guest-seconds 2 --out prov245.png
-# touche envoyée à 5 s de temps invité (t1 = bank 3, pin 6) :
-node boot.mjs --ldr boot245.ldr --tap t1 --tap-at 5 --guest-seconds 7 --out tap1.png
 ```
+
+Attention : le boucle de `boot.mjs` s'arrête à la première des deux bornes — `--frames`
+(défaut **3**) ou `--guest-seconds` (défaut 20). Pour atteindre 5 s de temps invité, il faut
+un `--frames` élevé (les frames affluent à ~20/s invité au boot) — sinon le run s'arrête à
+3 frames (0,77 s) et un `--tap` programmé à 5 s **ne part jamais**. (C'est ainsi que l'ancienne
+« preuve » `tap1.png` avait été mal étiquetée.)
 
 Un boot LDR est bien plus lent en temps réel qu'en temps invité : mesuré, **2 s invitées ≈ 58 s
 réelles** (29×) pour les 40 frames de `prov245.png` — vérifié en rejouant la commande ci-dessus,
@@ -72,11 +77,49 @@ d'être rejetée).
 | Preuve | Fichier | Mesure |
 |---|---|---|
 | Splash du firmware | `d245.png` | écran affiche `2.45` au boot |
-| UI animée en continu | `prov245.png` | 40 frames sur 2 s de temps invité, contenu différent à chaque frame |
-| **Touche → écran** | `tap1.png` | après `--tap t1` à 5 s : 6 246 pixels allumés (7,8 %) vs 4 396 (5,5 %) avant, SHA-256 différents (`accf780d…` → `cf59cc6c…`) ; l'écran passe d'un motif répété à une interface structurée (boîtes arrondies, icônes, barre de défilement, barre d'état) |
+| UI dessinée en continu | `prov245.png` | 40 frames sur 2 s de temps invité, contenu différent à chaque frame |
+| Firmware dans l'app | `app-fw245.png` | 132 images sous Electron sans fenêtre, écran final 5 540 px structuré |
 
-La touche `t1` est une touche du clavier musical (bank 3, pin 6 dans `gui/ui.json`) : le
-firmware l'a traitée et a changé d'écran. C'est le chemin exact qu'empruntera le MIDI.
+> **Correction du 2026-12-30 (soir)** : ce document affirmait « touche → écran prouvé » sur la
+> base de `tap1.png` (6 246 px vs 4 396 px). **C'était faux** : la comparaison n'était pas
+> contrôlée (deux instants différents du boot, sans run témoin). Les expériences contrôlées
+> ci-dessous montrent que le firmware **ne voit pas** les touches.
+
+## Le clavier : les touches n'atteignent pas le firmware (mesuré, contrôlé)
+
+Expérience A/B en harnais (processus fils, `boot245.ldr`, émulateur déterministe) :
+`t1` (bank 3, pin 6) pressé à ~5,1 s invité, relâché 150 puis 600 ms plus tard ; écran haché
+avant puis après ; **run témoin sans touche** :
+
+| Run | Touche | Écran avant (5,1 s) | Écran après (~8,6 s) |
+|---|---|---|---|
+| t1, 150 ms | appuyée-relâchée | `a9aa6ed5…` (5 207 px) | `a9aa6ed5…` — identique |
+| t1, 600 ms | appuyée-relâchée | `a9aa6ed5…` (5 207 px) | `a9aa6ed5…` — identique |
+| tape (3,4), 150 ms | appuyée-relâchée | `a9aa6ed5…` (5 207 px) | `a9aa6ed5…` — identique |
+| **témoin** | aucune | `a9aa6ed5…` (5 207 px) | `a9aa6ed5…` — identique |
+
+La touche est **délivrée** au cœur (`tap bank=3 pin=6 à 5,27 s invitées` dans le journal du
+fils, événements `op1_key` confirmés), mais l'écran ne bouge pas plus que dans le run témoin.
+
+**Pourquoi (trace I2C, mesurée)** : à l'exécution, le firmware ne lit en boucle que deux ports
+d'expander — `0x27` GPIOA (reg `0x09`) et `0x20` GPIOB (reg `0x12`), toutes les ~9 ms invitées.
+Les puces `0x21`-`0x26` — où vivent les touches du clavier (`t1` = bank 3 = `0x23`) — ne sont
+**jamais relues après l'init** : elles sont armées en interruption (GPINTEN écrit au boot), et
+le firmware attend leurs **INT** pour relire INTCAP/INTF. Après un tap, **aucune lecture
+d'INTCAP/INTF n'a lieu** : l'interruption n'arrive pas jusqu'à lui.
+
+Le chaînon manquant est côté émulateur : `cpu.cpp` câble les INTA des expanders vers l'expander
+2 puis une porte OU vers le port G du Blackfin, mais ce câblage est **un FIXME deviné en
+amont** (« figure out how gpio2 INTA and gpio0 INTA are connected to portG #0 »). Le clavier
+fonctionne dans te-boot (qui **sonde** directement les puces — preuve : le menu navigue), pas
+dans le firmware (qui ne s'appuie **que** sur les interruptions).
+
+**Ce qu'il faut faire** : instrumenter la chaîne INT (`SetPinInput` → INTF/INTCAP →
+`ForwardConnections` → porte OU → Port G0 → SIC) pour trouver où le signal meurt, puis corriger
+le câblage dans `src/cpu/cpu.cpp` et reconstruire le module wasm.
+
+En attendant, tout ce qui passe par les touches — le MIDI de l'app vers le firmware, les
+preuves d'interaction — reste **non prouvé** pour le firmware (il l'est pour le menu te-boot).
 
 ## Le correctif complet
 
@@ -144,11 +187,13 @@ et le rapport dans `smoke.json`), `OP1_EMU_KEEP=1` (laisse tourner), `OP1_EMU_LD
 
 ## Ce qui reste hors de portée
 
-- **L'identification des écrans** : les captures prouvent le changement d'écran, mais le
-  décodeur de police ne reconnaît pas encore les glyphes de tous les écrans du firmware.
+- **L'identification des écrans** : le décodeur de police ne reconnaît pas encore les glyphes
+  de tous les écrans du firmware.
 - **L'audio émulé** n'est pas prouvé (critère de `EMULATION_STATUS.md`).
-- **Le clavier dans l'app** : les touches arrivent au firmware par `op1_key` (preuve
-  headless `tap1.png`), mais le parcours complet depuis l'onglet Écran reste à vérifier.
+- **Les touches vers le firmware** : délivrées au cœur, mais le firmware ne les voit pas —
+  la chaîne INT des expanders doit être corrigée dans op1emu (voir « Le clavier »). Le MIDI
+  de l'app et le clavier jouable restent sans effet sur le firmware **jusqu'à cette
+  correction** ; ils fonctionnent dans le menu te-boot.
 - **L'hybride 2.46** (`analysis/OP1_vdk_246_hybridL1.ldr`) **crashe** — `Data alignment fault
   PC=01a9c554 ADDR=818181a1` sur les tranches incertaines (pattern 0x81). Réservé à
   l'analyse, ne pas l'utiliser pour booter.

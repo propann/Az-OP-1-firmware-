@@ -11,9 +11,10 @@
 Le projet fournit aujourd'hui un analyseur de formats, un petit émulateur CPU
 expérimental, et — depuis le 2026-12-30 — un **émulateur de machine** :
 `op1emu` (MIT, module WebAssembly) **boote le firmware OP-1 2.45 réel** avec
-son contenu d'usine, UI animée et réaction prouvée aux touches
-(`docs/EMULATION-OP1EMU.md`). Le statut « émulateur OP-1 fonctionnel » au
-sens strict reste conditionné aux critères ci-dessous.
+son contenu d'usine et son interface dessinée (`docs/EMULATION-OP1EMU.md`).
+Les touches, elles, n'atteignent pas le firmware (chaîne INT des expanders à
+corriger dans op1emu). Le statut « émulateur OP-1 fonctionnel » au sens strict
+reste conditionné aux critères ci-dessous.
 
 ## Corrections issues de l’audit
 
@@ -56,8 +57,11 @@ Pour le cœur TypeScript et le port QEMU public :
   monté sur NAND provisionné, 40 frames animées sur 2 s invitées
   (`prov245.png`, recette reproductible au bit près).
 - L’audio et l’écran proviennent des sorties du firmware, pas d’une animation
-  parallèle créée par l’interface. **Écran : fait** (framebuffer PPI, touche →
-  écran prouvé : `tap1.png`). **Audio : pas prouvé.**
+  parallèle créée par l’interface. **Écran : fait** (framebuffer PPI ; le firmware
+  dessine, y compris dans l'atelier). **Touches : pas prouvées** — délivrées au cœur,
+  mais le firmware ne les voit pas (expérience contrôlée A/B, `tap1.png` repris :
+  cet écran était la progression du boot, pas l'effet de la touche). **Audio :
+  pas prouvé.**
 - Trois versions de firmware fournies par l’utilisateur produisent des traces
   de démarrage reproductibles. **Une version prouvée** (2.45) ; l’hybride 2.46
   crashe (tranches L1 incertaines — analyse seulement, ne pas booter).
