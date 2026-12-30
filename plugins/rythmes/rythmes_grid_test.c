@@ -144,20 +144,34 @@ int main(int argc, char **argv)
         check(rg_hits(&three) >= rg_hits(&one), "fils fort : au moins aussi dense que le moyen", NULL);
     }
 
-    /* 8. Les dispositions de kits : usine (kick 1, snare 3, clap 6, hat 9, hat ouvert 11,
-     *    tom 13) et kit rangé à la suite, plus le décalage et la borne des 24 pads. */
-    check(rg_pad_of(RG_KICK, RG_MAP_STOCK, 0) == 0, "stock : kick sur le pad 1", NULL);
-    check(rg_pad_of(RG_SNARE, RG_MAP_STOCK, 0) == 2, "stock : snare sur le pad 3", NULL);
-    check(rg_pad_of(RG_CLAP, RG_MAP_STOCK, 0) == 5, "stock : clap sur le pad 6", NULL);
-    check(rg_pad_of(RG_CHAT, RG_MAP_STOCK, 0) == 8, "stock : hat ferme sur le pad 9", NULL);
-    check(rg_pad_of(RG_OHAT, RG_MAP_STOCK, 0) == 10, "stock : hat ouvert sur le pad 11", NULL);
-    check(rg_pad_of(RG_LOW, RG_MAP_STOCK, 0) == 12, "stock : tom bas sur le pad 13", NULL);
-    for (int row = 0; row < RG_ROWS; row += 1)
-        check(rg_pad_of(row, RG_MAP_PACKED, 0) == row, "packed : une piste par pad depuis le premier", NULL);
-    check(rg_pad_of(RG_KICK, RG_MAP_STOCK, 3) == 3, "offset 3 : le kick monte de trois pads", NULL);
-    check(rg_pad_of(RG_LOW, RG_MAP_STOCK, 11) == 23, "offset 11 : le tom bas est borne au pad 24", NULL);
-    check(rg_pad_of(RG_KICK, 99, 0) == 0, "disposition inconnue : stock, pas de devinette", NULL);
-    check(rg_pad_of(RG_LOW, RG_MAP_STOCK, 99) == 23, "offset hors bornes : borne a 11", NULL);
+    /* 8. Les pads : deux dispositions de départ, une table réglable, la borne des 24 pads. */
+    {
+        uint8_t pads[RG_ROWS];
+        rg_pad_preset(pads, RG_MAP_STOCK);
+        check(rg_pad_of(pads, RG_KICK) == 0, "stock : grosse caisse sur le pad 1", NULL);
+        check(rg_pad_of(pads, RG_SNARE) == 2, "stock : caisse claire sur le pad 3", NULL);
+        check(rg_pad_of(pads, RG_CLAP) == 5, "stock : clap sur le pad 6", NULL);
+        check(rg_pad_of(pads, RG_CHAT) == 8, "stock : charleston ferme sur le pad 9", NULL);
+        check(rg_pad_of(pads, RG_OHAT) == 10, "stock : charleston ouvert sur le pad 11", NULL);
+        check(rg_pad_of(pads, RG_LOW) == 12, "stock : tom bas sur le pad 13", NULL);
+
+        rg_pad_preset(pads, RG_MAP_PACKED);
+        for (int row = 0; row < RG_ROWS; row += 1)
+            check(rg_pad_of(pads, row) == row, "packed : une ligne par pad depuis le premier", NULL);
+
+        rg_pad_preset(pads, 99);            /* disposition inconnue : stock, pas de devinette */
+        check(rg_pad_of(pads, RG_KICK) == 0, "disposition inconnue : retombe sur stock", NULL);
+
+        /* Table réglée à la main : c'est ce que fait la convention par kit. */
+        const uint8_t boombap2[RG_ROWS] = {10, 23, 11, 18, 12, 1};   /* pads comptés depuis 0 */
+        check(rg_pad_of(boombap2, RG_KICK) == 10, "table reglee : kick au pad 11", NULL);
+        check(rg_pad_of(boombap2, RG_SNARE) == 23, "table reglee : snare au pad 24", NULL);
+
+        const uint8_t hors[RG_ROWS] = {0, 2, 8, 10, 5, 200};
+        check(rg_pad_of(hors, RG_LOW) == 23, "pad hors bornes : borne a 24", NULL);
+        check(rg_pad_of(NULL, RG_KICK) == 0, "table absente : zero, pas de plantage", NULL);
+        check(rg_pad_of(hors, 99) == 0, "ligne hors bornes : zero", NULL);
+    }
 
     /* 9. Hors bornes : refuse, ne devine pas. */
     {

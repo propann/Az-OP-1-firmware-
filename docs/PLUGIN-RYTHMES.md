@@ -11,13 +11,14 @@ ici, on parle du plugin lui-même, de sa musique et de ses preuves.
 
 | Ce qu'on veut | Ce qu'on touche |
 |---|---|
-| choisir le style | encodeur **bleu** — HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK |
+| choisir le style | encodeur **vert** — HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK |
 | changer de variation | **touches 1 à 4** = variations A à D |
 | entendre sans tenir la touche | appui sur l'encodeur **bleu** (bascule tenir) |
-| balancer le groove | encodeur **vert** (swing 0–100 %, appui = 50 %) |
-| raccourcir les notes | encodeur **blanc** (tenue 5–100 %, appui = 70 %) |
+| régler le pad d'une ligne | encodeur **bleu**, ligne choisie par **Shift + bleu** (1 à 6) |
+| repartir d'une disposition connue | appui sur **vert** = STOCK, appui sur **rouge** = PACKED |
+| balancer le groove | encodeur **blanc** (swing 0–100 %, appui = 50 %) |
+| raccourcir les notes | **Shift + blanc** (tenue 5–100 %) |
 | remplir le dernier temps | encodeur **rouge** (fills 0–3, appui = retour à la barre écrite) |
-| caler le kit | **Shift + vert** = disposition (STOCK / PACKED), **Shift + rouge** = écart 0–11 pads |
 
 **Sur chaque touche, un nouveau séquenceur** : les quatre premières touches ne transposent pas,
 elles changent de barre. C'est le geste demandé — une touche, une variation, sans menu.
@@ -91,12 +92,12 @@ borne : on ne devine pas un pad.
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille et formats | `./build.sh test` | **490 contrôles, 0 échec** |
+| grille et formats | `./build.sh test` | **492 contrôles, 0 échec** |
 | 8 styles, 4 variations chacun, non vides et distinctes | inclus | oui |
 | relecture identique au texte écrit | inclus | oui, 192 lignes |
 | swing : pas pairs intacts, 50 % = 6 ticks, 100 % = 12 | inclus | oui |
 | fills déterministes, rien à 0, pas 16 tenu | inclus | oui |
-| pads : STOCK et PACKED, écart, borne des 24 pads | inclus | oui |
+| pads : dispositions STOCK/PACKED, table réglée à la main, borne des 24 pads | inclus | oui |
 | syntaxe contre les en-têtes du SDK | `./build.sh check` | **0 erreur, 0 avertissement** |
 
 `docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 32 barres telles

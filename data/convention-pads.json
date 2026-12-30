@@ -1,0 +1,1086 @@
+{
+ "does": "convention de frappe du séquenceur rythmes : une ligne = un pad, par kit",
+ "source": "mesures de tools/op1drumstudy.py (positions start/end du patch, niveau, durée, fréquence dominante dans le SSND, continu retiré)",
+ "rows": [
+  "kick",
+  "snare",
+  "chat",
+  "ohat",
+  "clap",
+  "tom"
+ ],
+ "labels": {
+  "kick": "grosse caisse",
+  "snare": "caisse claire",
+  "chat": "charleston fermé",
+  "ohat": "charleston ouvert",
+  "clap": "clap",
+  "tom": "tom bas"
+ },
+ "kits": [
+  {
+   "name": "mfdoom77",
+   "file": "1.aif",
+   "distinct": 19,
+   "rows": {
+    "kick": 17,
+    "tom": 8,
+    "chat": 5,
+    "ohat": 16,
+    "snare": 19,
+    "clap": 11
+   },
+   "evidence": {
+    "kick": {
+     "pad": 17,
+     "dominant": 151,
+     "ms": 928.8,
+     "dbfs": -5.0,
+     "high": 0.4841
+    },
+    "tom": {
+     "pad": 8,
+     "dominant": 374,
+     "ms": 705.2,
+     "dbfs": -5.35,
+     "high": 0.5758
+    },
+    "chat": {
+     "pad": 5,
+     "dominant": 11026,
+     "ms": 205.1,
+     "dbfs": -5.45,
+     "high": 0.6103
+    },
+    "ohat": {
+     "pad": 16,
+     "dominant": 16123,
+     "ms": 877.5,
+     "dbfs": -5.03,
+     "high": 0.6034
+    },
+    "snare": {
+     "pad": 19,
+     "dominant": 2220,
+     "ms": 184.2,
+     "dbfs": -5.24,
+     "high": 0.3648
+    },
+    "clap": {
+     "pad": 11,
+     "dominant": 412,
+     "ms": 840.9,
+     "dbfs": -6.42,
+     "high": 0.5803
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "bronze",
+   "file": "2.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 9,
+    "tom": 17,
+    "chat": 3,
+    "ohat": 14,
+    "snare": 4,
+    "clap": 21
+   },
+   "evidence": {
+    "kick": {
+     "pad": 9,
+     "dominant": 41,
+     "ms": 122.9,
+     "dbfs": -6.01,
+     "high": 0.5849
+    },
+    "tom": {
+     "pad": 17,
+     "dominant": 87,
+     "ms": 205.8,
+     "dbfs": -4.74,
+     "high": 0.515
+    },
+    "chat": {
+     "pad": 3,
+     "dominant": 22050,
+     "ms": 219.0,
+     "dbfs": -6.43,
+     "high": 0.6276
+    },
+    "ohat": {
+     "pad": 14,
+     "dominant": 12072,
+     "ms": 1368.7,
+     "dbfs": -6.06,
+     "high": 0.6106
+    },
+    "snare": {
+     "pad": 4,
+     "dominant": 342,
+     "ms": 187.1,
+     "dbfs": -5.16,
+     "high": 0.586
+    },
+    "clap": {
+     "pad": 21,
+     "dominant": 1451,
+     "ms": 326.7,
+     "dbfs": -4.84,
+     "high": 0.5648
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "awa beef",
+   "file": "3.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 22,
+    "tom": 1,
+    "chat": 8,
+    "ohat": 16,
+    "snare": 17,
+    "clap": 18
+   },
+   "evidence": {
+    "kick": {
+     "pad": 22,
+     "dominant": 43,
+     "ms": 377.2,
+     "dbfs": -6.64,
+     "high": 0.2752
+    },
+    "tom": {
+     "pad": 1,
+     "dominant": 109,
+     "ms": 311.0,
+     "dbfs": -4.81,
+     "high": 0.3329
+    },
+    "chat": {
+     "pad": 8,
+     "dominant": 18304,
+     "ms": 158.8,
+     "dbfs": -5.3,
+     "high": 0.6143
+    },
+    "ohat": {
+     "pad": 16,
+     "dominant": 6377,
+     "ms": 1195.4,
+     "dbfs": -5.92,
+     "high": 0.5979
+    },
+    "snare": {
+     "pad": 17,
+     "dominant": 592,
+     "ms": 503.1,
+     "dbfs": -5.46,
+     "high": 0.6047
+    },
+    "clap": {
+     "pad": 18,
+     "dominant": 314,
+     "ms": 140.2,
+     "dbfs": -7.43,
+     "high": 0.5635
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "gallium",
+   "file": "4.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 19,
+    "tom": 14,
+    "chat": 10,
+    "ohat": 20,
+    "snare": 9,
+    "clap": 21
+   },
+   "evidence": {
+    "kick": {
+     "pad": 19,
+     "dominant": 51,
+     "ms": 331.8,
+     "dbfs": -4.88,
+     "high": 0.6179
+    },
+    "tom": {
+     "pad": 14,
+     "dominant": 185,
+     "ms": 367.2,
+     "dbfs": -5.4,
+     "high": 0.2745
+    },
+    "chat": {
+     "pad": 10,
+     "dominant": 7248,
+     "ms": 42.5,
+     "dbfs": -5.78,
+     "high": 0.5732
+    },
+    "ohat": {
+     "pad": 20,
+     "dominant": 16540,
+     "ms": 709.5,
+     "dbfs": -4.8,
+     "high": 0.6544
+    },
+    "snare": {
+     "pad": 9,
+     "dominant": 2096,
+     "ms": 163.1,
+     "dbfs": -5.02,
+     "high": 0.6112
+    },
+    "clap": {
+     "pad": 21,
+     "dominant": 1677,
+     "ms": 217.0,
+     "dbfs": -5.15,
+     "high": 0.6002
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "neoprene",
+   "file": "5.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 20,
+    "tom": 22,
+    "chat": 9,
+    "ohat": 8,
+    "snare": 23,
+    "clap": 19
+   },
+   "evidence": {
+    "kick": {
+     "pad": 20,
+     "dominant": 44,
+     "ms": 90.3,
+     "dbfs": -4.49,
+     "high": 0.2889
+    },
+    "tom": {
+     "pad": 22,
+     "dominant": 281,
+     "ms": 178.0,
+     "dbfs": -5.01,
+     "high": 0.6148
+    },
+    "chat": {
+     "pad": 9,
+     "dominant": 16880,
+     "ms": 104.7,
+     "dbfs": -5.59,
+     "high": 0.5973
+    },
+    "ohat": {
+     "pad": 8,
+     "dominant": 9103,
+     "ms": 400.5,
+     "dbfs": -5.09,
+     "high": 0.5861
+    },
+    "snare": {
+     "pad": 23,
+     "dominant": 583,
+     "ms": 224.5,
+     "dbfs": -4.89,
+     "high": 0.6086
+    },
+    "clap": {
+     "pad": 19,
+     "dominant": 2453,
+     "ms": 264.2,
+     "dbfs": -5.54,
+     "high": 0.608
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "acetate",
+   "file": "6.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 9,
+    "tom": 11,
+    "chat": 6,
+    "ohat": 16,
+    "snare": 18,
+    "clap": 5
+   },
+   "evidence": {
+    "kick": {
+     "pad": 9,
+     "dominant": 44,
+     "ms": 68.9,
+     "dbfs": -4.83,
+     "high": 0.5736
+    },
+    "tom": {
+     "pad": 11,
+     "dominant": 57,
+     "ms": 140.2,
+     "dbfs": -5.05,
+     "high": 0.5826
+    },
+    "chat": {
+     "pad": 6,
+     "dominant": 5014,
+     "ms": 134.2,
+     "dbfs": -5.62,
+     "high": 0.5856
+    },
+    "ohat": {
+     "pad": 16,
+     "dominant": 14635,
+     "ms": 1016.6,
+     "dbfs": -4.96,
+     "high": 0.6053
+    },
+    "snare": {
+     "pad": 18,
+     "dominant": 2229,
+     "ms": 471.6,
+     "dbfs": -4.88,
+     "high": 0.593
+    },
+    "clap": {
+     "pad": 5,
+     "dominant": 1297,
+     "ms": 584.0,
+     "dbfs": -5.44,
+     "high": 0.528
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "red maple",
+   "file": "7.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 23,
+    "tom": 2,
+    "chat": 15,
+    "ohat": 16,
+    "snare": 3,
+    "clap": 24
+   },
+   "evidence": {
+    "kick": {
+     "pad": 23,
+     "dominant": 251,
+     "ms": 127.6,
+     "dbfs": -5.74,
+     "high": 0.1036
+    },
+    "tom": {
+     "pad": 2,
+     "dominant": 286,
+     "ms": 247.8,
+     "dbfs": -4.78,
+     "high": 0.3846
+    },
+    "chat": {
+     "pad": 15,
+     "dominant": 14561,
+     "ms": 84.0,
+     "dbfs": -8.39,
+     "high": 0.6518
+    },
+    "ohat": {
+     "pad": 16,
+     "dominant": 3688,
+     "ms": 1623.1,
+     "dbfs": -5.01,
+     "high": 0.608
+    },
+    "snare": {
+     "pad": 3,
+     "dominant": 2416,
+     "ms": 289.4,
+     "dbfs": -5.32,
+     "high": 0.5563
+    },
+    "clap": {
+     "pad": 24,
+     "dominant": 1250,
+     "ms": 188.0,
+     "dbfs": -5.01,
+     "high": 0.5194
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "electret",
+   "file": "8.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 18,
+    "tom": 21,
+    "chat": 8,
+    "ohat": 14,
+    "snare": 9,
+    "clap": 6
+   },
+   "evidence": {
+    "kick": {
+     "pad": 18,
+     "dominant": 45,
+     "ms": 67.1,
+     "dbfs": -37.16,
+     "high": 0.1546
+    },
+    "tom": {
+     "pad": 21,
+     "dominant": 54,
+     "ms": 92.5,
+     "dbfs": -16.98,
+     "high": 0.1616
+    },
+    "chat": {
+     "pad": 8,
+     "dominant": 13604,
+     "ms": 114.3,
+     "dbfs": -7.37,
+     "high": 0.6079
+    },
+    "ohat": {
+     "pad": 14,
+     "dominant": 15918,
+     "ms": 1551.7,
+     "dbfs": -9.23,
+     "high": 0.6157
+    },
+    "snare": {
+     "pad": 9,
+     "dominant": 1498,
+     "ms": 139.5,
+     "dbfs": -8.26,
+     "high": 0.6079
+    },
+    "clap": {
+     "pad": 6,
+     "dominant": 721,
+     "ms": 259.5,
+     "dbfs": -8.1,
+     "high": 0.5682
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "aftermat",
+   "file": "aftermat.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 9,
+    "tom": 4,
+    "chat": 1,
+    "ohat": 24,
+    "snare": 11,
+    "clap": 8
+   },
+   "evidence": {
+    "kick": {
+     "pad": 9,
+     "dominant": 209,
+     "ms": 110.0,
+     "dbfs": -4.8,
+     "high": 0.6031
+    },
+    "tom": {
+     "pad": 4,
+     "dominant": 221,
+     "ms": 317.4,
+     "dbfs": -4.12,
+     "high": 0.4481
+    },
+    "chat": {
+     "pad": 1,
+     "dominant": 12105,
+     "ms": 205.9,
+     "dbfs": -4.94,
+     "high": 0.602
+    },
+    "ohat": {
+     "pad": 24,
+     "dominant": 9227,
+     "ms": 1473.5,
+     "dbfs": -4.82,
+     "high": 0.5193
+    },
+    "snare": {
+     "pad": 11,
+     "dominant": 2500,
+     "ms": 137.2,
+     "dbfs": -4.47,
+     "high": 0.6122
+    },
+    "clap": {
+     "pad": 8,
+     "dominant": 1388,
+     "ms": 249.2,
+     "dbfs": -4.92,
+     "high": 0.5419
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "boombap2",
+   "file": "boombap2.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 11,
+    "tom": 2,
+    "chat": 12,
+    "ohat": 19,
+    "snare": 24,
+    "clap": 13
+   },
+   "evidence": {
+    "kick": {
+     "pad": 11,
+     "dominant": 79,
+     "ms": 50.3,
+     "dbfs": -5.74,
+     "high": 0.5641
+    },
+    "tom": {
+     "pad": 2,
+     "dominant": 88,
+     "ms": 248.6,
+     "dbfs": -5.12,
+     "high": 0.5192
+    },
+    "chat": {
+     "pad": 12,
+     "dominant": 13551,
+     "ms": 99.3,
+     "dbfs": -5.04,
+     "high": 0.614
+    },
+    "ohat": {
+     "pad": 19,
+     "dominant": 3879,
+     "ms": 1689.3,
+     "dbfs": -6.4,
+     "high": 0.6066
+    },
+    "snare": {
+     "pad": 24,
+     "dominant": 2334,
+     "ms": 209.1,
+     "dbfs": -7.21,
+     "high": 0.6127
+    },
+    "clap": {
+     "pad": 13,
+     "dominant": 2150,
+     "ms": 199.0,
+     "dbfs": -5.33,
+     "high": 0.598
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "flobass7",
+   "file": "flobass7.aif",
+   "distinct": 5,
+   "rows": {
+    "kick": 5,
+    "tom": 4,
+    "chat": 1,
+    "ohat": 3,
+    "snare": 2,
+    "clap": 0
+   },
+   "evidence": {
+    "kick": {
+     "pad": 5,
+     "dominant": 14704,
+     "ms": 3456.4,
+     "dbfs": -5.93,
+     "high": 0.6447
+    },
+    "tom": {
+     "pad": 4,
+     "dominant": 19832,
+     "ms": 2658.5,
+     "dbfs": -6.24,
+     "high": 0.6148
+    },
+    "chat": {
+     "pad": 1,
+     "dominant": 20147,
+     "ms": 1221.5,
+     "dbfs": -6.96,
+     "high": 0.6249
+    },
+    "ohat": {
+     "pad": 3,
+     "dominant": 21197,
+     "ms": 2346.4,
+     "dbfs": -6.1,
+     "high": 0.6822
+    },
+    "snare": {
+     "pad": 2,
+     "dominant": 20763,
+     "ms": 1722.0,
+     "dbfs": -5.41,
+     "high": 0.5956
+    }
+   },
+   "notes": [
+    "aucun pad pour clap"
+   ]
+  },
+  {
+   "name": "gameboi5",
+   "file": "gameboi5.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 4,
+    "tom": 6,
+    "chat": 17,
+    "ohat": 16,
+    "snare": 13,
+    "clap": 7
+   },
+   "evidence": {
+    "kick": {
+     "pad": 4,
+     "dominant": 42,
+     "ms": 240.1,
+     "dbfs": -7.43,
+     "high": 0.1194
+    },
+    "tom": {
+     "pad": 6,
+     "dominant": 53,
+     "ms": 299.8,
+     "dbfs": -4.7,
+     "high": 0.3985
+    },
+    "chat": {
+     "pad": 17,
+     "dominant": 2538,
+     "ms": 202.2,
+     "dbfs": -5.2,
+     "high": 0.4499
+    },
+    "ohat": {
+     "pad": 16,
+     "dominant": 7122,
+     "ms": 1190.5,
+     "dbfs": -4.78,
+     "high": 0.5981
+    },
+    "snare": {
+     "pad": 13,
+     "dominant": 1187,
+     "ms": 175.2,
+     "dbfs": -5.07,
+     "high": 0.3698
+    },
+    "clap": {
+     "pad": 7,
+     "dominant": 1244,
+     "ms": 231.5,
+     "dbfs": -5.05,
+     "high": 0.3552
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "korgpss5",
+   "file": "korgpss5.aif",
+   "distinct": 15,
+   "rows": {
+    "kick": 1,
+    "tom": 15,
+    "chat": 7,
+    "ohat": 11,
+    "snare": 10,
+    "clap": 12
+   },
+   "evidence": {
+    "kick": {
+     "pad": 1,
+     "dominant": 113,
+     "ms": 88.6,
+     "dbfs": -5.19,
+     "high": 0.5741
+    },
+    "tom": {
+     "pad": 15,
+     "dominant": 1716,
+     "ms": 125.9,
+     "dbfs": -5.34,
+     "high": 0.6122
+    },
+    "chat": {
+     "pad": 7,
+     "dominant": 4664,
+     "ms": 67.8,
+     "dbfs": -5.68,
+     "high": 0.6158
+    },
+    "ohat": {
+     "pad": 11,
+     "dominant": 16780,
+     "ms": 308.2,
+     "dbfs": -4.97,
+     "high": 0.5945
+    },
+    "snare": {
+     "pad": 10,
+     "dominant": 2530,
+     "ms": 144.7,
+     "dbfs": -5.14,
+     "high": 0.5994
+    },
+    "clap": {
+     "pad": 12,
+     "dominant": 2531,
+     "ms": 138.7,
+     "dbfs": -5.18,
+     "high": 0.6037
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "lofibrea",
+   "file": "lofibrea.aif",
+   "distinct": 2,
+   "rows": {
+    "kick": 1,
+    "tom": 2,
+    "chat": 0,
+    "ohat": 0,
+    "snare": 0,
+    "clap": 0
+   },
+   "evidence": {
+    "kick": {
+     "pad": 1,
+     "dominant": 161,
+     "ms": 5594.6,
+     "dbfs": -5.38,
+     "high": 0.4202
+    },
+    "tom": {
+     "pad": 2,
+     "dominant": 15983,
+     "ms": 4755.4,
+     "dbfs": -5.15,
+     "high": 0.6113
+    }
+   },
+   "notes": [
+    "aucun pad pour charleston fermé",
+    "aucun pad pour charleston ouvert",
+    "aucun pad pour caisse claire",
+    "aucun pad pour clap",
+    "pas d'aigu net : les charlestons retombent sur d'autres pads"
+   ]
+  },
+  {
+   "name": "metalgui",
+   "file": "metalgui.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 16,
+    "tom": 24,
+    "chat": 14,
+    "ohat": 11,
+    "snare": 5,
+    "clap": 21
+   },
+   "evidence": {
+    "kick": {
+     "pad": 16,
+     "dominant": 170,
+     "ms": 247.7,
+     "dbfs": -4.76,
+     "high": 0.5551
+    },
+    "tom": {
+     "pad": 24,
+     "dominant": 367,
+     "ms": 247.7,
+     "dbfs": -4.77,
+     "high": 0.5049
+    },
+    "chat": {
+     "pad": 14,
+     "dominant": 10394,
+     "ms": 247.6,
+     "dbfs": -4.78,
+     "high": 0.5577
+    },
+    "ohat": {
+     "pad": 11,
+     "dominant": 18683,
+     "ms": 1981.4,
+     "dbfs": -4.87,
+     "high": 0.6025
+    },
+    "snare": {
+     "pad": 5,
+     "dominant": 1012,
+     "ms": 495.3,
+     "dbfs": -4.85,
+     "high": 0.5984
+    },
+    "clap": {
+     "pad": 21,
+     "dominant": 448,
+     "ms": 247.7,
+     "dbfs": -4.88,
+     "high": 0.5711
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "mfdoom77",
+   "file": "mfdoom77.aif",
+   "distinct": 19,
+   "rows": {
+    "kick": 17,
+    "tom": 8,
+    "chat": 5,
+    "ohat": 16,
+    "snare": 19,
+    "clap": 11
+   },
+   "evidence": {
+    "kick": {
+     "pad": 17,
+     "dominant": 151,
+     "ms": 928.8,
+     "dbfs": -5.0,
+     "high": 0.4841
+    },
+    "tom": {
+     "pad": 8,
+     "dominant": 374,
+     "ms": 705.2,
+     "dbfs": -5.35,
+     "high": 0.5758
+    },
+    "chat": {
+     "pad": 5,
+     "dominant": 11026,
+     "ms": 205.1,
+     "dbfs": -5.45,
+     "high": 0.6103
+    },
+    "ohat": {
+     "pad": 16,
+     "dominant": 16123,
+     "ms": 877.5,
+     "dbfs": -5.03,
+     "high": 0.6034
+    },
+    "snare": {
+     "pad": 19,
+     "dominant": 2220,
+     "ms": 184.2,
+     "dbfs": -5.24,
+     "high": 0.3648
+    },
+    "clap": {
+     "pad": 11,
+     "dominant": 412,
+     "ms": 840.9,
+     "dbfs": -6.42,
+     "high": 0.5803
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "ntlowfid",
+   "file": "ntlowfid.aif",
+   "distinct": 24,
+   "rows": {
+    "kick": 6,
+    "tom": 12,
+    "chat": 9,
+    "ohat": 15,
+    "snare": 11,
+    "clap": 10
+   },
+   "evidence": {
+    "kick": {
+     "pad": 6,
+     "dominant": 231,
+     "ms": 390.4,
+     "dbfs": -6.76,
+     "high": 0.2846
+    },
+    "tom": {
+     "pad": 12,
+     "dominant": 62,
+     "ms": 876.6,
+     "dbfs": -4.83,
+     "high": 0.5719
+    },
+    "chat": {
+     "pad": 9,
+     "dominant": 13941,
+     "ms": 96.1,
+     "dbfs": -8.32,
+     "high": 0.6259
+    },
+    "ohat": {
+     "pad": 15,
+     "dominant": 14468,
+     "ms": 618.6,
+     "dbfs": -5.35,
+     "high": 0.6236
+    },
+    "snare": {
+     "pad": 11,
+     "dominant": 1623,
+     "ms": 431.3,
+     "dbfs": -5.1,
+     "high": 0.6008
+    },
+    "clap": {
+     "pad": 10,
+     "dominant": 689,
+     "ms": 249.6,
+     "dbfs": -4.85,
+     "high": 0.5917
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "po123815",
+   "file": "po123815.aif",
+   "distinct": 17,
+   "rows": {
+    "kick": 19,
+    "tom": 17,
+    "chat": 12,
+    "ohat": 10,
+    "snare": 8,
+    "clap": 18
+   },
+   "evidence": {
+    "kick": {
+     "pad": 19,
+     "dominant": 371,
+     "ms": 472.3,
+     "dbfs": -6.59,
+     "high": 0.5941
+    },
+    "tom": {
+     "pad": 17,
+     "dominant": 1750,
+     "ms": 219.4,
+     "dbfs": -7.2,
+     "high": 0.6065
+    },
+    "chat": {
+     "pad": 12,
+     "dominant": 16760,
+     "ms": 22.5,
+     "dbfs": -31.77,
+     "high": 0.692
+    },
+    "ohat": {
+     "pad": 10,
+     "dominant": 4737,
+     "ms": 579.1,
+     "dbfs": -5.52,
+     "high": 0.6019
+    },
+    "snare": {
+     "pad": 8,
+     "dominant": 2336,
+     "ms": 423.5,
+     "dbfs": -4.72,
+     "high": 0.4532
+    },
+    "clap": {
+     "pad": 18,
+     "dominant": 2363,
+     "ms": 548.1,
+     "dbfs": -5.88,
+     "high": 0.3829
+    }
+   },
+   "notes": []
+  },
+  {
+   "name": "vinylcra",
+   "file": "vinylcra.aif",
+   "distinct": 4,
+   "rows": {
+    "kick": 4,
+    "tom": 1,
+    "chat": 3,
+    "ohat": 2,
+    "snare": 0,
+    "clap": 0
+   },
+   "evidence": {
+    "kick": {
+     "pad": 4,
+     "dominant": 237,
+     "ms": 3183.9,
+     "dbfs": -4.88,
+     "high": 0.342
+    },
+    "tom": {
+     "pad": 1,
+     "dominant": 390,
+     "ms": 2455.3,
+     "dbfs": -4.77,
+     "high": 0.5946
+    },
+    "chat": {
+     "pad": 3,
+     "dominant": 5432,
+     "ms": 2342.2,
+     "dbfs": -4.72,
+     "high": 0.6122
+    },
+    "ohat": {
+     "pad": 2,
+     "dominant": 10551,
+     "ms": 3081.7,
+     "dbfs": -4.77,
+     "high": 0.6025
+    }
+   },
+   "notes": [
+    "aucun pad pour caisse claire",
+    "aucun pad pour clap"
+   ]
+  }
+ ]
+}

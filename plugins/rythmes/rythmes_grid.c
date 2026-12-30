@@ -21,14 +21,17 @@ const uint8_t rg_map_pads[RG_MAPS][RG_ROWS] = {
 };
 const char *const rg_map_names[RG_MAPS] = {"STOCK", "PACKED"};
 
-int rg_pad_of(int row, int map, int offset)
+void rg_pad_preset(uint8_t pads[RG_ROWS], int map)
 {
-    if (row < 0 || row >= RG_ROWS) return 0;
+    if (!pads) return;
     if (map < 0 || map >= RG_MAPS) map = RG_MAP_STOCK;
-    if (offset < 0) offset = 0;
-    if (offset > 11) offset = 11;
-    const int pad = rg_map_pads[map][row] + offset;
-    return pad > 23 ? 23 : pad;
+    for (int row = 0; row < RG_ROWS; row += 1) pads[row] = rg_map_pads[map][row];
+}
+
+int rg_pad_of(const uint8_t pads[RG_ROWS], int row)
+{
+    if (!pads || row < 0 || row >= RG_ROWS) return 0;
+    return pads[row] > 23 ? 23 : pads[row];
 }
 
 #define _ "................"

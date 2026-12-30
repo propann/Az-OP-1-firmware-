@@ -6,20 +6,21 @@ tempo de la machine.
 
 | Réglage | Geste |
 |---|---|
-| style | encodeur **bleu** (HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK) |
+| style | encodeur **vert** (HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK) |
 | variation | touches 1 à 4 (A à D) — chaque touche est un séquenceur |
 | tenir la lecture | appui sur l'encodeur **bleu** (bascule) |
-| swing | encodeur **vert** (0 à 100 %, appui = 50 %) |
-| tenue des notes | encodeur **blanc** (5 à 100 %, appui = 70 %) |
+| **pad de la ligne** | encodeur **bleu** — la ligne en cours passe d'un pad à l'autre (1 à 24) |
+| ligne à régler | **Shift + bleu** : ligne 1 à 6 (kick, snare, charleston fermé, ouvert, clap, tom) |
+| disposition de départ | appui sur **vert** (STOCK) ou sur **rouge** (PACKED) |
+| swing | encodeur **blanc** (0 à 100 %, appui = 50 % et tenue 70 %) |
+| tenue des notes | **Shift + blanc** (5 à 100 %) |
 | fills | encodeur **rouge** (0 à 3, appui = 0 : retour à la barre écrite) |
-| disposition du kit | **Shift + vert** : STOCK (kit d'usine) ou PACKED (échantillons rangés à la suite) |
-| écart des pads | **Shift + rouge** : 0 à 11 pads, pour caler un kit qui ne tombe pas juste |
 
-En mode batterie, les pistes visent les pads du kit : 24 pads existent sur la machine, et un kit
-les remplit dans un ordre qui lui est propre — d'où **Shift + vert** (STOCK : kick 1, snare 3,
-clap 6, hat 9, hat ouvert 11, tom 13 ; PACKED : une piste par pad depuis le premier) et
-**Shift + rouge** (écart de 0 à 11 pads). En mode synthèse, la même grille joue une pentatonique :
-les rythmes deviennent des motifs mélodiques.
+En mode batterie, chaque ligne vise **le pad qu'on lui donne** : un kit ne place pas ses sons au
+même endroit qu'un autre (mesuré : le grave tombe au pad 1 sur certains kits, au 8 ou au 20 sur
+d'autres). Les six valeurs à saisir pour les kits de l'appareil sont dans
+[`docs/CONVENTION-SONS-OP1.md`](../../docs/CONVENTION-SONS-OP1.md) et, en machine,
+`data/convention-pads.json`. En mode synthèse, la même grille joue une pentatonique.
 
 ## Ce qui est prouvé, et comment
 

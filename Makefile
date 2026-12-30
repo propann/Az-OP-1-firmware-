@@ -34,4 +34,4 @@ test-resources:
 
 .PHONY: test-drums
 test-drums:
-	python3 -m unittest tools/test_op1drumstudy.py -v
+	python3 -m unittest tools/test_op1drumstudy.py tools/test_op1padconvention.py -v

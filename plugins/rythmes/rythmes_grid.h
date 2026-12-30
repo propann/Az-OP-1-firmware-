@@ -42,8 +42,12 @@ enum { RG_MAP_STOCK = 0, RG_MAP_PACKED = 1 };
 extern const uint8_t rg_map_pads[RG_MAPS][RG_ROWS];
 extern const char *const rg_map_names[RG_MAPS];
 
-/* Pad réellement visé par une piste : la disposition choisie, décalée, bornée aux 24 pads. */
-int rg_pad_of(int row, int map, int offset);
+/* Remplit une table de six pads depuis une disposition connue (STOCK ou PACKED).
+ * C'est le point de départ : ensuite chaque ligne se règle sur le kit, une par une. */
+void rg_pad_preset(uint8_t pads[RG_ROWS], int map);
+
+/* Pad visé par une ligne : la valeur écrite, bornée aux 24 pads de la machine. */
+int rg_pad_of(const uint8_t pads[RG_ROWS], int row);
 
 /* Replie un pattern dans des masques. Rend 0 si une ligne n'a pas 16 caractères
  * ou contient autre chose que x X o . — le plugin refuse alors le style. */
