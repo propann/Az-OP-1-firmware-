@@ -114,7 +114,7 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   après `t1` à 5 s). Correctif complet : `patches/op1emu-050-tolerant-nand-et-windows.patch`
   (`0x50` NAND toléré, trace 64 événements, split-module Windows, provision YAFFS2 multi-blocs).
   Détail et recette : `docs/EMULATION-OP1EMU.md`.
-- `tsc` 0 erreur, **250 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
+- `tsc` 0 erreur, **253 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
   (Goertzel, fenêtre 8192, continu retiré) et offre un coupe-bande 50/100/150 Hz, décoché par
   défaut. Mesure jack vide : `50 Hz, -64,5 dBFS, secteur 78 %` → « fond de bruit », pas une panne.
 - Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
@@ -125,14 +125,21 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   (`hundekraft-3.3.3`, SHA-256 `06fdfae1…`) contient `USB AUDIO`, `usbout`, `TRACKS FROM`,
   `PRE/POST FADER`, `MASTER ONLY`, `MASTER+TRACKS`, `_usb_tracks_live`, `gain.usb` : la sortie USB
   existe et se règle sur l'appareil. Le core TE 2.46 n'a aucune de ces chaînes.
-- **Mesuré, USB branché** (11 h 52) : composite `VID_2367&PID_0004` avec **une seule** interface
-  `MI_00` (MEDIA), un seul endpoint PnP « Haut-parleurs (OP-1) », et `enumerateDevices` → 0 entrée.
-  Le registre garde un `Synthétiseur (OP-1)` en capture (`{0d48ce87-…}`, `DeviceState
-  0x10000001`) **sans appareil derrière** : trace, pas endpoint. Les descripteurs USB étant fixes
-  par compilation, ce firmware n'a pas de sortie audio USB vers l'ordinateur en l'état. Porte
-  restante : l'écran `USB AUDIO` de l'appareil, puis rebrancher (réénumération).
+- **Mesuré à 11 h 52** : composite `VID_2367&PID_0004`, une seule interface `MI_00` (MEDIA), un
+  seul endpoint « Haut-parleurs (OP-1) », `enumerateDevices` → 0 entrée. Le `Synthétiseur (OP-1)`
+  du registre (`{0d48ce87-…}`, `DeviceState 0x10000001`) n'avait alors aucun appareil derrière.
+- **Mesuré à 14 h** : après activation côté Windows, l'entrée `Synthétiseur (OP-1) (2367:0004)`
+  existe et se capture — la conclusion « pas de sortie USB » du matin était donc prématurée.
 - `pickInput` choisit d'office une entrée nommée d'après la machine **avant** l'entrée ligne :
   dès que l'USB audio fonctionnera, ce sera le son numérique, sans bourdonnement.
+- **L'entrée USB de la machine existe** (mesuré 2026-12-30 14 h) : `Synthétiseur (OP-1) (2367:0004)`
+  apparaît dans `enumerateDevices`, s'ouvre, se capture à 44,1 kHz et s'écrit en WAV. Elle est
+  **muette** (−76 dBFS, silence numérique) tant que le réglage `TRACKS FROM` / `gain.usb` de
+  l'écran `USB AUDIO` de l'appareil n'envoie rien. Le micro reste intact : 7 entrées coexistent.
+- Apparence : une seule barre pour les onglets et l'état, badge de l'onglet *Écran* corrigé (il
+  niait l'exécution), récit du panneau passé de « le jack est le seul chemin » à « USB d'abord ».
+  Bug trouvé à l'image : `MACHINE_HINTS` contenait un backspace (0x08) au lieu de ``, donc la
+  machine n'était jamais reconnue — extrait en `isMachineInput`, testé.
 - **Entrée ligne — le son de la machine** (onglet *Écran*, panneau « Le son de la machine, par le
   jack »). Mesuré : l'OP-1 n'expose **aucune entrée** audio USB (une seule interface `MI_00`, classe
   MEDIA ; `enumerateDevices` ne voit que « Haut-parleurs (OP-1) »). Le son ne remonte donc **pas**
@@ -171,7 +178,7 @@ make test               # tout le dépôt : web, outils Python, ressources, plug
 make build
 
 npm run lint            # tsc --noEmit
-npm run test            # vitest run  (attendre 250 tests)
+npm run test            # vitest run  (attendre 253 tests)
 npm run build           # tsc + vite
 
 # capture sans fenêtre (jamais sans OP1_SMOKE)
