@@ -356,8 +356,17 @@ static void screen_update(void *scr, int dt)
     char *p = sq_cat(line, rg_style_names[s->style]);
     *p++ = ' ';
     *p++ = (char)('A' + s->variation);
+    *p++ = '/';
+    p = sq_num(p, RG_VARS, 1);          /* A/24 : on voit la barre et le nombre de touches */
     *p = 0;
-    text(r, 12, 16, OP1_Q10(1.6), line, white);
+    text(r, 12, 16, OP1_Q10(1.5), line, white);
+
+    /* Le style dans la bibliothèque : 6/20, pour savoir où l'on est quand on tourne le vert. */
+    p = sq_num(line, (uint32_t)(s->style + 1), 1);
+    *p++ = '/';
+    p = sq_num(p, RG_STYLES, 1);
+    *p = 0;
+    text(r, 246, 18, OP1_Q10(0.8), line, blue);
 
     p = sq_cat(line, "SWING ");
     p = sq_num(p, s->swing, 1);

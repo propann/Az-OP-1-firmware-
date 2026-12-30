@@ -474,6 +474,57 @@ def doc_text(dump):
     return nl.join(head) + nl + dump.rstrip(nl) + nl + "```" + nl
 
 
+def cards_text():
+    """Le catalogue : une carte par style, ses quatre squelettes et ses couleurs."""
+    nl = chr(10)
+    head = [
+        "# rythmes — le catalogue : 20 styles, 480 rythmes prêts à jouer",
+        "",
+        "Page engendrée par `tools/op1rhythms.py --cards` depuis la description des styles : c'est la",
+        "musique du plugin, pas une illustration. Chaque style tient en **quatre squelettes** (la",
+        "grosse caisse et la caisse claire du genre, plus sa percussion identitaire) et **six couches**",
+        "qui en changent la couleur : sec, charleston, doubles, ouvert, clap, tom et fill.",
+        "",
+        "Sur la machine : encodeur vert pour le style, puis **une touche du clavier par barre** —",
+        "A-F = squelette 1 et ses six couleurs, G-L = squelette 2, M-R = le 3, S-X = le 4.",
+        "",
+        "`x` frappe, `X` frappe accentuée, `o` note fantôme, `.` silence ; 16 colonnes = 16 doubles-croches.",
+        "",
+        "Les six couleurs, dans l'ordre des touches :",
+        "",
+        "| Touche | Couche | Ce qu'elle ajoute |",
+        "|---|---|---|",
+        "| 1re | sec | rien : le squelette nu |",
+        "| 2e | charleston | le charleston fermé léger du style |",
+        "| 3e | doubles | le charleston dense |",
+        "| 4e | ouvert | charleston léger + charleston ouvert |",
+        "| 5e | clap | charleston léger + clap sur les contretemps |",
+        "| 6e | tom et fill | charleston léger + clap + un fill de tom sur le dernier temps |",
+        "",
+    ]
+    body = []
+    for index, style in enumerate(STYLES, start=1):
+        body.append(f"## {index}. {style['name']} — {style['bpm']} BPM — {style['family']}")
+        body.append("")
+        body.append(style['note'])
+        body.append("")
+        body.append("| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |")
+        body.append("|---|---|---|---|---|")
+        for skeleton in range(SKELETONS):
+            keys = f"{chr(ord('A') + skeleton * 6)}-{chr(ord('A') + skeleton * 6 + 5)}"
+            body.append(
+                f"| {skeleton + 1} | {keys} | `{style['kicks'][skeleton]}` | "
+                f"`{style['snares'][skeleton]}` | `{style['percs'][skeleton]}` |"
+            )
+        body.append("")
+        body.append(
+            f"Charleston léger `{style['chats'][0]}` · dense `{style['chats'][1]}` · "
+            f"ouvert `{style['ohat']}` · clap `{style['clap']}`"
+        )
+        body.append("")
+    return nl.join(head + body)
+
+
 def write(path):
     path = Path(path)
     path.write_text(header_text(), encoding='utf-8', newline='\n')
@@ -488,6 +539,7 @@ def main(argv=None):
                     help='imprime les barres (toutes, ou un style)')
     ap.add_argument('--header', default=None, help='chemin de rythmes_bars.h')
     ap.add_argument('--doc', default=None, help='écrit la page des grilles (Markdown)')
+    ap.add_argument('--cards', default=None, help='écrit le catalogue des styles (Markdown)')
     ap.add_argument('--grid-dump', default=None, help='sortie de ./rythmes_grid_test.exe --grid à joindre')
     args = ap.parse_args(argv)
 
@@ -507,6 +559,11 @@ def main(argv=None):
 
     if args.grid is not None:
         sys.stdout.write(grid_text(args.grid or None))
+        return 0
+
+    if args.cards:
+        Path(args.cards).write_text(cards_text(), encoding='utf-8', newline=chr(10))
+        print('ecrit ' + args.cards)
         return 0
 
     if args.doc:

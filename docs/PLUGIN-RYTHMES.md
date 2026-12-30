@@ -1,130 +1,192 @@
-# Plugin `rythmes` — un séquenceur de rythmes pour l'OP-1
+# Plugin `rythmes` — 480 rythmes prêts à jouer pour l'OP-1
 
-Ce que c'est : un **plugin de type *feature*** pour le firmware Hundekraft (canal 3.3.3), qui
-ajoute un séquenceur de batterie dans la liste des séquenceurs de la machine. Il ne flashe rien,
-n'écrit rien : c'est un fichier `.knl` que l'appareil charge comme ses autres plugins.
+Un **plugin de type *feature*** pour le firmware Hundekraft (canal 3.3.3) : il ajoute un
+séquenceur de batterie dans la liste des séquenceurs de la machine. Il ne flashe rien, n'écrit
+rien : c'est un fichier `.knl` que l'appareil charge comme ses autres plugins.
 
-Onglet **Studio plugins** de l'atelier pour le catalogue et la vérification d'un `.knl` ;
-ici, on parle du plugin lui-même, de sa musique et de ses preuves.
+**Ce qu'il y a dedans : 20 styles × 24 variations = 480 barres écrites, une par touche du
+clavier.** Pas deux boucles : une bibliothèque. Le style se choisit au vert, la touche choisit la
+barre, le tempo est celui de la machine.
 
-## Le geste
+| Où regarder | Quoi |
+|---|---|
+| ce fichier | le mode d'emploi, les gestes, les preuves, les limites |
+| [`docs/RYTHMES-CARTES.md`](RYTHMES-CARTES.md) | **le catalogue** : une carte par style, ses 4 squelettes et ses 6 couleurs |
+| [`docs/RYTHMES-GRILLES.md`](RYTHMES-GRILLES.md) | les 480 barres telles qu'elles sonnent (sortie du binaire de test) |
+| [`docs/CONVENTION-SONS-OP1.md`](CONVENTION-SONS-OP1.md) | les six pads à donner à chaque ligne, kit par kit |
+
+## Démarrage : trois gestes
+
+1. **encodeur vert** — choisir le style (l'écran écrit le nom, la barre et le rang : `AMAPIANO A/24  6/20`) ;
+2. **une touche du clavier** — jouer la barre (A à X) ;
+3. **appui sur le bleu** — tenir la lecture sans garder le doigt.
+
+Le reste (swing, tenue, fills, pads) se règle après, et se garde.
+
+## La bibliothèque : 20 styles, 480 barres
+
+| # | Style | BPM | Famille | Ce qui fait le genre |
+|---|---|---|---|---|
+| 1 | **HOUSE** | 124 | four-on-the-floor | grosse caisse sur chaque temps, shaker en doubles-croches, clap 2 et 4 |
+| 2 | **TECHNO** | 134 | driving | quatre temps secs, charleston en croches accentué sur les temps |
+| 3 | **HARDTECH** | 150 | hard | grosse caisse martelée, doubles-croches pleines, clap en retour |
+| 4 | **MELODIC** | 124 | melodic | quatre temps, charleston clairsemé, tom en fin de phrase |
+| 5 | **AFROHOUS** | 122 | afro house | quatre temps avec poussées syncopées, shaker, conga |
+| 6 | **AMAPIANO** | 112 | amapiano | **log drum (tom) syncopé**, grosse caisse qui respire, shaker |
+| 7 | **AFROBEAT** | 108 | afrobeats | grosse caisse 3-3-2, congas, clap en retour |
+| 8 | **DRILL** | 142 | uk drill | **808 (tom) en glissade**, caisse claire sur le 3, charleston clairsemé |
+| 9 | **TRAP** | 140 | trap | 808, caisse claire sur le 3, charleston en doubles-croches |
+| 10 | **PHONK** | 130 | phonk | **cowbell (charleston) en croches syncopées**, 808, caisse claire sur le 3 |
+| 11 | **JERSEY** | 140 | jersey club | grosse caisse syncopée, bed squeak (charleston) en croches |
+| 12 | **BAILE** | 130 | baile funk | **tamborzão** : grosse caisse syncopée, agogô (charleston) |
+| 13 | **DEMBOW** | 96 | reggaeton | kick sur 1 et 3, caisse claire 3-6-11-14 (dembow), clap en retour |
+| 14 | **DANCEHAL** | 100 | dancehall | riddim : kick 1 et 3, cross-stick 2 et 4, percussions |
+| 15 | **DNB** | 174 | drum and bass | two-step : kick 1 et 3&, caisse claire 2 et 4 |
+| 16 | **JUNGLE** | 160 | jungle | break choppé : kick déplacé, caisse claire et fantômes, tom |
+| 17 | **UKGAR** | 132 | uk garage | 2-step : kick 1 et 3&, caisse claire 2 et 4, shuffle (swing) |
+| 18 | **BREAK** | 136 | breakbeat | breakbeat funk : kick déplacé, caisse claire et fantômes |
+| 19 | **BOOMBAP** | 90 | boom bap | kick derrière le temps, caisse claire 2 et 4, shuffle |
+| 20 | **DISCO** | 120 | disco | quatre temps, charleston ouvert sur les contretemps, tom |
+
+Les BPM sont des **repères de genre** : le plugin suit le tempo de la machine, il ne l'impose pas.
+Un HOUSE à 100 BPM reste un HOUSE, plus lent.
+
+## Les 24 touches : quatre squelettes × six couleurs
+
+| Touches | Ce qu'on obtient |
+|---|---|
+| **A-F** | squelette 1 et ses six couleurs |
+| **G-L** | squelette 2 |
+| **M-R** | squelette 3 |
+| **S-X** | squelette 4 |
+
+Et, dans chaque groupe, la couleur de la touche :
+
+| Rang | Couche | Ce qu'elle ajoute |
+|---|---|---|
+| 1re | **sec** | rien : le squelette nu (kick + caisse claire + percussion du style) |
+| 2e | **charleston** | le charleston fermé léger du style |
+| 3e | **doubles** | le charleston dense |
+| 4e | **ouvert** | charleston léger + charleston ouvert |
+| 5e | **clap** | charleston léger + clap sur les contretemps |
+| 6e | **tom et fill** | charleston léger + clap + un fill de tom sur le dernier temps |
+
+Donc, dans un style, on ne quitte jamais le genre : on change de grosse caisse (A→G→M→S) ou de
+couleur (F→L→R→X). Le détail des 20 cartes est dans [`docs/RYTHMES-CARTES.md`](RYTHMES-CARTES.md).
+
+## Lire une barre
+
+16 colonnes = 16 doubles-croches = une mesure de 4/4. `x` frappe, `X` frappe accentuée,
+`o` note fantôme, `.` silence. Trois exemples réels, sortis du binaire de test :
+
+```text
+HOUSE B                                     DEMBOW A
+  kick  |X...x...x...x...|                    kick  |X.......x.......|
+  snare |................|                    snare |...x..x....x..x.|
+  chat  |xoxoxoxoxoxoxoxo|                    chat  |................|
+  ohat  |................|                    ohat  |................|
+  clap  |................|                    clap  |................|
+  tom   |................|                    tom   |................|
+```
+
+`HOUSE B` = la grosse caisse sur les quatre temps, un shaker en doubles-croches. `DEMBOW A` = le
+dembow nu : kick sur 1 et 3, la caisse claire en 3-6-11-14, rien d'autre — la base à habiller.
+
+```text
+AMAPIANO F                                  BOOMBAP S
+  kick  |X...x...x...x...|                    kick  |X......x.....x..|
+  snare |................|                    snare |....X.......X.o.|
+  chat  |x.oxx.oxx.oxx.ox|                    chat  |................|
+  ohat  |................|                    ohat  |................|
+  clap  |....X.......X...|                    clap  |................|
+  tom   |x..x..x...x.xxxX|                    tom   |..............x.|
+```
+
+`AMAPIANO F` = le log drum (tom) en avant, le shaker, le clap, et un fill de tom sur le dernier
+temps. `BOOMBAP S` = le squelette 4 : kick derrière le temps, caisse claire 2 et 4 avec un
+fantôme juste avant le 4, tom en levée.
+
+## Le geste complet
 
 | Ce qu'on veut | Ce qu'on touche |
 |---|---|
-| choisir le style | encodeur **vert** — 20 styles, de HOUSE à DISCO (liste plus bas) |
-| changer de barre | en mode batterie, **les 24 touches du clavier** = variations A à X |
+| choisir le style | encodeur **vert** (20 styles, l'écran écrit le rang) |
+| choisir la barre | en mode batterie, **une des 24 touches** (A à X) |
 | entendre sans tenir la touche | appui sur l'encodeur **bleu** (bascule tenir) |
 | régler le pad d'une ligne | encodeur **bleu**, ligne choisie par **Shift + bleu** (1 à 6) |
 | repartir d'une disposition connue | appui sur **vert** = STOCK, appui sur **rouge** = PACKED |
-| balancer le groove | encodeur **blanc** (swing 0–100 %, appui = 50 %) |
-| raccourcir les notes | **Shift + blanc** (tenue 5–100 %) |
-| remplir le dernier temps | encodeur **rouge** (fills 0–3, appui = retour à la barre écrite) |
+| balancer le groove | encodeur **blanc** (swing 0-100 %, appui = 50 %) |
+| raccourcir les notes | **Shift + blanc** (tenue 5-100 %) |
+| remplir le dernier temps | encodeur **rouge** (fills 0-3, appui = retour à la barre écrite) |
 
-**Sur chaque touche, un nouveau séquenceur** : le clavier ne transpose pas, il change de barre.
-C'est le geste demandé — une touche, une barre, sans menu. Les 24 barres d'un style sont les
-4 squelettes (la grosse caisse et la caisse claire du genre) × 6 couches (sec, charleston,
-doubles, ouvert, clap, tom et fill) : chaque touche change la couleur sans quitter le style.
+**En mode batterie seulement** : le clavier prend les 24 touches pour choisir les barres. En mode
+synthèse il garde ses notes et le séquenceur continue sa barre — le plugin ne vole rien.
 
-Le crochet `key()` du plugin ne prend **rien** : il reçoit les codes du KeyHandler avant le player,
-et consommer une touche là empêcherait le player de la voir. Le clavier est pris par
-`down()`/`up()`, qui reçoivent l'index de touche 0..23 (`op1_feature_seq.h`), et **seulement en
-mode batterie** : en mode synthèse le clavier garde ses notes. C'est écrit dans le code, à côté
-de la fonction, parce que c'est le genre de détail qui se « corrige » à tort.
+Deux détails qui ont coûté cher, écrits ici pour ne pas les « corriger » à tort :
 
-## Combien il y en a, exactement
+- le crochet `key()` du plugin ne prend **rien**, exprès : il reçoit les codes du KeyHandler
+  (`0x27`, `0x0D`, `0x28`…, voir `latch.c` `key_index`) **avant** le player ; consommer là
+  empêcherait le player de voir la touche, donc de changer de barre. Le clavier est pris par
+  `down()`/`up()`, qui reçoivent l'index de touche 0..23 (`op1_feature_seq.h`) ;
+- les 24 touches sont l'index du clavier, pas le numéro de note : `key_down(key 0..23)`.
 
-| Ce qu'on compte | Nombre |
-|---|---|
-| styles | **20** — HOUSE, TECHNO, HARDTECH, MELODIC, AFROHOUS, AMAPIANO, AFROBEAT, DRILL, TRAP, PHONK, JERSEY, BAILE, DEMBOW, DANCEHAL, DNB, JUNGLE, UKGAR, BREAK, BOOMBAP, DISCO |
-| variations par style | **24** — A à X, une par touche du clavier |
-| barres déjà remplies | **480** (20 × 24) |
-| pas par barre | **16** doubles-croches, soit une mesure de 4/4 |
-| pistes par barre | **6** — kick, snare, charleston fermé, charleston ouvert, clap, tom bas |
-| frappes écrites au total | **8 483** (comptées par le binaire de test, `--grid`), dont 850 notes fantômes |
-| tailles | `.text 5 108`, `.rodata 12 152` (les masques des 480 barres), `.data 72`, `.bss 624` |
-| pads disponibles sur la machine | **24** (`OP1_DRUM_PADS` dans l'API drum du SDK) |
+## Les pads : chaque kit range ses sons où il veut
 
-## La musique, et où elle vit
+Un kit de batterie de l'OP-1 remplit **24 pads** (le SDK : `OP1_DRUM_PADS 24`,
+`pad + 0x35 + 12 × DRUM_OCT()`). Ce que contient chaque pad dépend du **fichier du kit** : le kit
+d'usine place kick 1, snare 3, clap 6, charleston 9, charleston ouvert 11, tom bas 13 ; un kit
+communautaire range souvent ses échantillons à la suite depuis le premier pad.
 
-La musique est décrite **en clair** dans `tools/op1rhythms.py` : pour chaque style, quatre
-squelettes (grosse caisse, caisse claire, percussion identitaire) et les cellules de charleston,
-charleston ouvert et clap, 16 doubles-croches par ligne, `x` frappe, `X` accent, `o` fantôme,
-`.` silence. `rythmes_bars.h` en est la forme compilée — deux bits par pas, 20 × 24 × 6 × 4 octets,
-12 Ko au lieu des ~60 Ko de texte — et il est **engendré**, jamais écrit à la main :
-`python tools/op1rhythms.py --check` refuse toute divergence entre le fichier et la description.
+C'est mesuré, pas supposé : **163 kits lus, 3 459 tranches, le son le plus grave au pad 1 dans
+35 kits sur 161 seulement** — [`docs/ETUDE-SONS-OP1.md`](ETUDE-SONS-OP1.md). Les 19 kits présents
+sur l'appareil sont mesurés à part : [`docs/ETUDE-SONS-MACHINE.md`](ETUDE-SONS-MACHINE.md).
 
-Pourquoi des masques : 480 barres en texte feraient 49 Ko de `.rodata` et 11 Ko de tables de
-pointeurs, pour la même musique. Les accents et les fantômes sont conservés (deux bits par pas),
-et la relecture masque → ligne → masque est un test, pas une intention.
+D'où deux réglages, et pas une supposition :
 
-La liste des 20 styles, avec leur tempo de référence et ce qui fait leur genre, est dans
-[`docs/RYTHMES-GRILLES.md`](RYTHMES-GRILLES.md), avec les 480 barres telles qu'elles sonnent.
-
-### Où tombent les frappes : les pads ne sont pas au même endroit d'un kit à l'autre
-
-C'est mesuré, pas supposé : **163 kits lus, 3 459 tranches, le son le plus grave au pad 1 dans 35 kits
-sur 161 seulement** — voir [`docs/ETUDE-SONS-OP1.md`](ETUDE-SONS-OP1.md) et l'outil
-`tools/op1drumstudy.py`. Les 19 kits réellement présents sur l'appareil sont mesurés à part :
-[`docs/ETUDE-SONS-MACHINE.md`](ETUDE-SONS-MACHINE.md) — le plus grave y tombe au pad 2 dans 3 kits
-sur 18, au pad 1 dans 2.
-
-Le guide officiel de TE ne promet rien d'autre : en mode batterie, **chaque touche reçoit une tranche
-du sample** (`assigning sounds to keys`, `LIFT`/`DROP` pour recopier une position d'une touche à
-l'autre), et les kits d'usine sont rangés comme leurs auteurs les ont rangés. Il n'existe donc pas
-d'ordre officiel des pads à viser : l'ordre est dans le fichier du kit, et nous le lisons.
-
-
-Un kit de batterie de l'OP-1 remplit **24 pads** (notes `0x35` + le pad, plus l'octave de batterie
-courante : la convention du SDK, `pad + 0x35 + 12 × DRUM_OCT()`, reprise ici). Ce que contient
-chaque pad dépend du **fichier du kit** : le kit d'usine place kick 1, snare 3, clap 6,
-charleston 9, charleston ouvert 11, tom bas 13 ; un kit communautaire range souvent ses
-échantillons à la suite depuis le premier pad. D'où deux réglages, et pas une supposition :
-
-- **vert** (appui) ou **Shift + vert** — disposition : `STOCK` (kit d'usine) ;
-- **rouge** (appui) ou **Shift + rouge** — disposition : `PACKED` (rangé à la suite) ;
+- **vert** (appui) ou **Shift + vert** — disposition `STOCK` (kit d'usine) ;
+- **rouge** (appui) ou **Shift + rouge** — disposition `PACKED` (rangé à la suite) ;
 - **Shift + bleu** — la ligne à régler (1 à 6), puis **bleu** — son pad, de 1 à 24.
 
-Chaque ligne garde son pad, la table est sauvegardée avec le son, et l'écran écrit la ligne et son
-pad (`KICK PAD 11`) : on voit ce qu'on règle, on ne devine pas. Le test couvre chaque position des
-deux dispositions, la table réglée, la borne des 24 pads et le texte affiché.
+La table des six lignes est sauvegardée avec le son et l'écran écrit la ligne et son pad
+(`KICK PAD 11`) : on voit ce qu'on règle. Les valeurs déjà calculées pour les kits de l'appareil
+sont dans [`docs/CONVENTION-SONS-OP1.md`](CONVENTION-SONS-OP1.md) et `data/convention-pads.json`.
 
-## Le firmware
+## L'écran
 
-`plugins/rythmes/rythmes.c` — le player, les encodeurs, les touches, l'écran, la sauvegarde.
+- le style, la barre et le nombre de touches : `AMAPIANO A/24`, et le rang du style `6/20` ;
+- les trois réglages : `SWING 50 GATE 70 FILL 0` ;
+- la ligne qu'on règle et son pad : `KICK PAD 11` ;
+- la grille des 16 pas, le pas courant en rouge ;
+- les deux batteurs du SVG : kick à gauche sur 1 et 3, caisse claire à droite sur 2 et 4.
 
-- **Tempo** : le player avance sur le tick du séquenceur (96 par noire), donc le BPM de la machine
-  et le transport de la bande sont suivis sans réglage.
-- **Swing** : seules les doubles-croches impaires reculent, de 0 à 12 ticks (100 % = croches pointées).
-- **Tenue** : les notes sont relâchées à `tenue %` de la double-croche — un gate court fait un
-  rythme sec, un gate long fait un roulement.
-- **Fills** : générés de façon déterministe sur le dernier temps (toms et caisse claire), plus
-  dense quand on monte le rouge ; le pas 16 est toujours tenu pour retomber sur le temps.
-- **Sauvegarde** : style, variation, swing, tenue, fills et « tenir » sont gardés dans la table
-  SQLite du plugin (`rythmes`), donc on retrouve son réglage au boot suivant.
-- **Écran** : `plugins/rythmes/rythmes.svg` (320 × 160, commandes `M L C Z` uniquement) porte les
-  **deux batteurs** ; le code dessine la grille des 16 pas, la surbrillance du pas courant et les
-  bras qui battent la mesure : kick à gauche sur 1 et 3, caisse claire à droite sur 2 et 4.
+## Sauvegarde
 
-## Preuves mesurées
+Par mode (synthèse, batterie) : style, barre, swing, tenue, fills, tenir, la ligne réglée et les
+six pads. Format v3 (14 entiers) dans la table SQLite `rythmes` ; les sauvegardes v1 et v2 sont
+relues. Un style ou une barre hors bornes est refusé au chargement, pas rabattu en silence.
+
+## Ce qui est prouvé, et comment
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille et formats | `./build.sh test` | **9 676 contrôles, 0 échec** |
-| 20 styles × 24 variations, non vides et distinctes | inclus | oui, 480 |
-| relecture identique au texte écrit | inclus | oui, 192 lignes |
+| grille, bornes, accents, pads | `./build.sh test` | **9 676 contrôles, 0 échec** |
+| 20 styles × 24 barres non vides et distinctes | inclus | oui, 480 |
+| kick sur le temps 1 dans les 480 barres | inclus | oui |
+| masque → ligne → masque | inclus | identique |
 | swing : pas pairs intacts, 50 % = 6 ticks, 100 % = 12 | inclus | oui |
-| fills déterministes, rien à 0, pas 16 tenu | inclus | oui |
-| pads : dispositions STOCK/PACKED, table réglée à la main, borne des 24 pads | inclus | oui |
+| fills déterministes, dernier pas tenu | inclus | oui |
+| une touche = une barre, rien hors 0..23 | inclus | oui |
 | syntaxe contre les en-têtes du SDK | `./build.sh check` | **0 erreur, 0 avertissement** |
+| description des styles ↔ `rythmes_bars.h` | `python tools/op1rhythms.py --check` | aucune dérive |
+| 16 tests du générateur | `make test-plugin` | OK |
 | `.knl` contre un lien `bfin-elf-ld` | `tools/verify_knl.py` (DELTA) | identique octet pour octet, 2 bases |
-| `.knl` relu par l'atelier | `validateKnl` (via `build/check-knl.mjs`, hors dépôt) | `ok`, 0 erreur, 0 avertissement |
+| `.knl` relu par l'atelier | `validateKnl` | `ok`, 0 erreur |
 
-`docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 480 barres telles
-qu'elles sonnent, pas une illustration.
+Compteurs du binaire de test : **480 barres, 8 483 frappes** (dont 850 notes fantômes).
 
 ## Le `.knl` : construit et vérifié le 2026-12-30
 
-La chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) est construite sur
+Chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) construite sur
 **DELTA**, dans `/opt/bfin-elf` ; le plugin y est copié dans
 `/root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk/plugins/rythmes`.
 
@@ -133,15 +195,15 @@ La chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) 
 
 | Mesure | Valeur |
 |---|---|
-| fichier | **21 620 octets** |
-| SHA-256 | `9bdccf337de0fbff371f6aa3dbce91b2aef8f9ec751a368cbfed8da022c0cc75` |
-| sections | `.text 5 024`, `.rodata 12 152`, `.data 72`, `.bss 624` |
-| image chargée | **17 248 octets**, 219 relocations, 10 imports |
+| fichier | **21 756 octets** |
+| SHA-256 | `e9aa226fe29bf1bd3a72219c0e65cbdde15c89f8eac09cd777426b1ff774ec41` |
+| sections | `.text 5 112`, `.rodata 12 152` (les 480 barres), `.data 72`, `.bss 624` |
+| image chargée | **17 336 octets**, 223 relocations, 10 imports |
 | en-tête | `KNPL` v1, api 1, sorte `feature`, `type rythmes`, **à l'offset 1 400** |
-| CRC32 | `0x719ce103` |
-| entrée / écran | `0x13D4` / `0x1454` dans l'image |
-| lien `ld` à `0x0299F000` | 17 248 octets identiques, entrée `0x029A03D4` |
-| lien `ld` à `0x02A40000` | 17 248 octets identiques, entrée `0x02A413D4` |
+| CRC32 | `0x06A024DF` |
+| entrée / écran | `0x142C` / `0x14AC` dans l'image |
+| lien `ld` à `0x0299F000` | 17 336 octets identiques, entrée `0x029A042C` |
+| lien `ld` à `0x02A40000` | 17 336 octets identiques, entrée `0x02A4142C` |
 
 Deux pièges à retenir, tous deux mesurés sur ce fichier :
 
@@ -156,14 +218,14 @@ Le test du SDK (`tools/kennel/test_plugin_format.py`) empaquette **tous** les pl
 seul, `tools/verify_knl.py` du dépôt reprend `pack.compile_plugin` + `pack.link_relocatable` +
 `reloc.relocate` et compare au lien `bfin-elf-ld` aux deux bases :
 
-    PATH=/opt/bfin-elf/bin:$PATH python3 tools/verify_knl.py         --sdk /root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk         --out /root/rythmes.knl         /root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk/plugins/rythmes
+    PATH=/opt/bfin-elf/bin:$PATH python3 tools/verify_knl.py \
+        --sdk /root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk \
+        --out /root/rythmes.knl \
+        /root/op1/hundekraft-3.3.3-src/ext/kennel/synth_sdk/plugins/rythmes
 
-Deux constructions successives du même dossier donnent le **même SHA-256** : le `.knl` se
-reconstruit depuis les sources, il n'a pas besoin d'être archivé. Le fichier construit pour GAMMA
-vit **hors dépôt** : `PROJETS/OP1/build/rythmes.knl`.
-
-**Rien n'a tourné sur l'appareil** : le `.knl` n'a été ni copié sur la machine, ni chargé, ni
-entendu.
+Deux constructions du même dossier donnent le **même SHA-256** : le `.knl` se reconstruit depuis
+les sources. Le fichier construit pour GAMMA vit **hors dépôt** :
+`PROJETS/OP1/build/rythmes.knl`.
 
 ## Ce qui reste, dans l'ordre
 
@@ -172,20 +234,13 @@ entendu.
    `album`, `drum`, `synth`, `tape` — ce dossier n'existait pas lors du relevé). L'autre chemin
    prévu par le firmware est le SysEx `devupd`, qui prend `plugins/<fichier>.knl` sans démonter le
    disque. Ensuite vérifier sur l'appareil : le nom apparaît dans les séquenceurs, chaque touche
-   change de variation, le swing s'entend, l'écran montre les deux batteurs et la grille.
+   change de barre, le swing s'entend, l'écran montre `A/24`, les deux batteurs et la grille.
    **Aucune de ces quatre choses n'est prouvée aujourd'hui**, et la copie sur la machine est une
    action de l'opérateur, pas de l'agent.
-2. Écouter ce que le kit fait des pads : la disposition est celle du kit standard ; un kit remanié
-   déplacera les frappes (voir `docs/CONVENTION-SONS-OP1.md` pour les six lignes par kit).
-
-## Vérifier
-
-```bash
-cd plugins/rythmes
-./build.sh test      # grille
-./build.sh check     # syntaxe contre le SDK extrait dans repos/hundekraft-3.3.3-src
-```
-
-Le SDK attendu par défaut :
-`repos/hundekraft-3.3.3-src/ext/kennel/synth_sdk` (extrait de la source 3.3.3, révision publiée
-avec le firmware installé sur la machine).
+2. **Juger à l'oreille, style par style** : les barres suivent les règles mesurables du genre
+   (kick sur le temps 1, contretemps accentués, densité, swing), mais une grille n'est pas un
+   disque. Si un style sonne faux, c'est **une cellule** à corriger dans
+   `tools/op1rhythms.py` (`kicks`, `snares`, `percs`, `chats`, `ohat`, `clap`), puis
+   `--write` : les 24 barres du style suivent.
+3. **Écouter ce que le kit fait des pads** : la disposition dépend du kit ; un kit remanié
+   déplacera les frappes (voir `docs/CONVENTION-SONS-OP1.md`).

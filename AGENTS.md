@@ -70,6 +70,7 @@ Deux surfaces, une seule base de code :
 | `docs/ETUDE-SONS-MACHINE.md` | **les 19 kits réellement sur l'appareil** (mode disque `F:`), pad par pad, mesure du 2026-12-30 |
 | `docs/CONVENTION-KITS-BATTERIE.md` | **la convention de stockage des kits** : emplacements NAND, registres SQLite, formats `.raw`/`.aif`, unité des positions (2³¹ ticks / 12 s), récupération par `tools/op1kitdump.py` |
 | `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur 20 styles × 24 variations (une par touche), gestes, preuves, ce qui reste |
+| `docs/RYTHMES-CARTES.md` | **le catalogue du plugin** : une carte par style, ses 4 squelettes et ses 6 couleurs (engendré) |
 | `docs/RYTHMES-GRILLES.md` | les 480 barres du plugin et la table des 20 styles, sortie du binaire de test (pas une illustration) |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
 | `docs/POINT-FIRMWARE.md` | point complet des fonctions du firmware |
@@ -188,9 +189,9 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
   conforme aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement) ; `make test-plugin` →
   `tools/op1rhythms.py --check` + 16 tests Python (aucune dérive entre la description des styles
   et `rythmes_bars.h`). **Le `.knl` existe** : construit sur DELTA avec la chaîne `bfin-elf`
-  13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **21 620 octets**, SHA-256 `9bdccf33…22c0cc75`,
-  `.text 5 024 / .rodata 12 152 / .data 72 / .bss 624`, image 17 248 octets, 219 relocations,
-  10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0x719ce103`. Vérifié deux
+  13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **21 756 octets**, SHA-256 `e9aa226f…74ec41`,
+  `.text 5 112 / .rodata 12 152 / .data 72 / .bss 624`, image 17 336 octets, 223 relocations,
+  10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0x06A024DF`. Vérifié deux
   fois : identique octet pour octet à un lien `bfin-elf-ld` aux bases `0x0299F000` et `0x02A40000`,
   et relu par `validateKnl` de l'atelier (`ok`, 0 erreur). Le `.knl` se reconstruit depuis les
   sources (même dossier → même SHA-256). Fichier hors dépôt :

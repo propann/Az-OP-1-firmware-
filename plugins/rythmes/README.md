@@ -17,6 +17,11 @@ barre, tout est calé sur le tempo de la machine.
 | tenue des notes | **Shift + blanc** (5 à 100 %) |
 | fills | encodeur **rouge** (0 à 3, appui = 0 : retour à la barre écrite) |
 
+L'écran écrit `STYLE A/24` (la barre et le nombre de touches) et le rang du style (`6/20`).
+Le catalogue complet — une carte par style, ses 4 squelettes, ses 6 couleurs — est dans
+[`docs/RYTHMES-CARTES.md`](../../docs/RYTHMES-CARTES.md) ; les 480 barres telles qu'elles sonnent
+sont dans [`docs/RYTHMES-GRILLES.md`](../../docs/RYTHMES-GRILLES.md).
+
 En mode batterie, chaque ligne vise **le pad qu'on lui donne** : un kit ne place pas ses sons au
 même endroit qu'un autre (mesuré : le grave tombe au pad 1 sur certains kits, au 8 ou au 20 sur
 d'autres). Les six valeurs à saisir pour les kits de l'appareil sont dans
