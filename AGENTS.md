@@ -196,7 +196,7 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
   `tools/op1rhythms.py --check` + 16 tests Python (aucune dérive entre la description des styles
   et `rythmes_bars.h`). **Le `.knl` existe** : construit sur DELTA avec la chaîne `bfin-elf`
   13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **35 324 octets**, SHA-256 `852c92b9…0d726d6d`,
-  `.text 5 444 / .rodata 25 116 / .data 72 / .bss 624`, image 30 640 octets, 245 relocations,
+  `.text 5 452 / .rodata 25 116 / .data 72 / .bss 624`, image 30 640 octets, 245 relocations,
   10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0xA3A4BE7B`. Vérifié deux
   fois : identique octet pour octet à un lien `bfin-elf-ld` aux bases `0x0299F000` et `0x02A40000`,
   et relu par `validateKnl` de l'atelier (`ok`, 0 erreur). Le `.knl` se reconstruit depuis les
