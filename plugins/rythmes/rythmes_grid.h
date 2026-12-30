@@ -62,6 +62,10 @@ int rg_fold(rg_bar *bar, int style, int variation);
  * Une touche = une barre : c'est le geste du plugin, et il vaut pour les 24 touches. */
 int rg_variation_of_key(int key);
 
+/* Le potentiomètre des styles : un cran de plus ou de moins, qui boucle dans 0..RG_STYLES-1.
+ * C'est ce que tourne l'encodeur vert et ce que sautent les crans rapides (5 styles). */
+int rg_style_step(int style, int delta);
+
 /* Vitesse d'un pas pour une piste : 0 silence, 60 fantôme, 100 frappe, 127 accent. */
 int rg_velocity(uint32_t mask, int step);
 

@@ -183,19 +183,21 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
   breaks documentés (AMEN, FUNKYDR). Dans un style, les 24 barres = 4 squelettes
   × 6 couches (sec, charleston, doubles, ouvert, clap, tom et fill) : même genre, autre couleur.
   Gestes (quatre encodeurs) : **bleu** = pad de la ligne courante, Shift+bleu = ligne (6 lignes de
-  frappe), appui = marche/arrêt ; **vert** = style, Shift+vert ou appui = disposition STOCK ;
+  frappe), appui = marche/arrêt ; **vert** = le potentiomètre des styles (un cran = un style),
+  Shift+vert ou appui = disposition STOCK, **Shift+appui bleu = +5 styles**, **Shift+appui blanc =
+  -5** (crans rapides, `rg_style_step`) ;
   **blanc** = swing, Shift+blanc = tenue (gate), appui = 50 % / 70 % ; **rouge** = fills 0-3,
   Shift+rouge ou appui = disposition PACKED ; l'écran écrit la ligne réglée et son pad
-  (`KICK PAD 11`). **Le clavier est pris par `down()`/`up()` du player (index 0..23) ; le crochet
+  (`KICK PAD 11`) et le potentiomètre (piste de 42 crans, aiguille rouge). **Le clavier est pris par `down()`/`up()` du player (index 0..23) ; le crochet
   `key()` ne prend rien** — il voit les codes du KeyHandler avant le player, consommer là empêche
   le changement de barre (piège noté dans le code).
-  Preuves : `./build.sh test` → **20 258 contrôles, 0 échec** ; `./build.sh check` → syntaxe
+  Preuves : `./build.sh test` → **20 266 contrôles, 0 échec** ; `./build.sh check` → syntaxe
   conforme aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement) ; `make test-plugin` →
   `tools/op1rhythms.py --check` + 16 tests Python (aucune dérive entre la description des styles
   et `rythmes_bars.h`). **Le `.knl` existe** : construit sur DELTA avec la chaîne `bfin-elf`
-  13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **34 980 octets**, SHA-256 `13c40f4b…7c589bdf`,
-  `.text 5 112 / .rodata 25 112 / .data 72 / .bss 624`, image 30 296 octets, 245 relocations,
-  10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0xBB06E645`. Vérifié deux
+  13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **35 324 octets**, SHA-256 `852c92b9…0d726d6d`,
+  `.text 5 444 / .rodata 25 116 / .data 72 / .bss 624`, image 30 640 octets, 245 relocations,
+  10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0xA3A4BE7B`. Vérifié deux
   fois : identique octet pour octet à un lien `bfin-elf-ld` aux bases `0x0299F000` et `0x02A40000`,
   et relu par `validateKnl` de l'atelier (`ok`, 0 erreur). Le `.knl` se reconstruit depuis les
   sources (même dossier → même SHA-256). Fichier hors dépôt :

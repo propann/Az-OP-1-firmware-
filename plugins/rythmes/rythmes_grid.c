@@ -116,6 +116,13 @@ int rg_variation_of_key(int key)
     return key >= 0 && key < RG_VARS ? key : -1;
 }
 
+/* Le potentiomètre : on ajoute delta, on ramène dans 0..RG_STYLES-1 par pas de un. */
+int rg_style_step(int style, int delta)
+{
+    int next = (style + delta) % RG_STYLES;
+    return next < 0 ? next + RG_STYLES : next;
+}
+
 int rg_swing_ticks(int step, int swing)
 {
     if (swing <= 0) return 0;

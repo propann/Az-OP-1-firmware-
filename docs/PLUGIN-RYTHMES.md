@@ -133,7 +133,8 @@ fantôme juste avant le 4, tom en levée.
 
 | Ce qu'on veut | Ce qu'on touche |
 |---|---|
-| choisir le style | encodeur **vert** (42 styles, l'écran écrit le rang) |
+| choisir le style | encodeur **vert** : le potentiomètre, un cran = un style |
+| sauter 5 styles | **Shift + appui bleu** = +5, **Shift + appui blanc** = -5 |
 | choisir la barre | en mode batterie, **une des 24 touches** (A à X) |
 | entendre sans tenir la touche | appui sur l'encodeur **bleu** (bascule tenir) |
 | régler le pad d'une ligne | encodeur **bleu**, ligne choisie par **Shift + bleu** (1 à 6) |
@@ -176,7 +177,9 @@ sont dans [`docs/CONVENTION-SONS-OP1.md`](CONVENTION-SONS-OP1.md) et `data/conve
 
 ## L'écran
 
-- le style, la barre et le nombre de touches : `AMAPIANO A/24`, et le rang du style `6/20` ;
+- **le potentiomètre** : une piste de 42 crans sous les réglages, un cran long tous les 7 (les
+  familles), l'aiguille rouge sur le style courant — on voit sa position dans la bibliothèque ;
+- le style, la barre et le nombre de touches : `AMAPIANO A/24`, et le rang du style `6/42` ;
 - les trois réglages : `SWING 50 GATE 70 FILL 0` ;
 - la ligne qu'on règle et son pad : `KICK PAD 11` ;
 - la grille des 16 pas, le pas courant en rouge ;
@@ -192,7 +195,7 @@ relues. Un style ou une barre hors bornes est refusé au chargement, pas rabattu
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille, bornes, accents, pads | `./build.sh test` | **20 258 contrôles, 0 échec** |
+| grille, bornes, accents, pads, potentiomètre | `./build.sh test` | **20 266 contrôles, 0 échec** |
 | 42 styles × 24 barres non vides et distinctes | inclus | oui, 1 008 |
 | kick sur le temps 1 dans les 1 008 barres | inclus | oui |
 | masque → ligne → masque | inclus | identique |
@@ -218,15 +221,15 @@ Chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) con
 
 | Mesure | Valeur |
 |---|---|
-| fichier | **34 980 octets** |
-| SHA-256 | `13c40f4b283f0d32eea3f6533442c5daf829d2b23baf6e1718e8192b7c589bdf` |
-| sections | `.text 5 112`, `.rodata 25 112` (les 1 008 barres), `.data 72`, `.bss 624` |
-| image chargée | **30 296 octets**, 245 relocations, 10 imports |
+| fichier | **35 324 octets** |
+| SHA-256 | `852c92b91838a9f754403a80acf3a6485f30b1f143c4d333ee85156d0d726d6d` |
+| sections | `.text 5 452`, `.rodata 25 116` (les 1 008 barres), `.data 72`, `.bss 624` |
+| image chargée | **30 640 octets**, 245 relocations, 10 imports |
 | en-tête | `KNPL` v1, api 1, sorte `feature`, `type rythmes`, **à l'offset 1 400** |
-| CRC32 | `0xBB06E645` |
-| entrée / écran | `0x142C` / `0x14AC` dans l'image |
-| lien `ld` à `0x0299F000` | 30 296 octets identiques, entrée `0x029A042C` |
-| lien `ld` à `0x02A40000` | 30 296 octets identiques, entrée `0x02A4142C` |
+| CRC32 | `0xA3A4BE7B` |
+| entrée / écran | `0x1584` / `0x1604` dans l'image |
+| lien `ld` à `0x0299F000` | 30 640 octets identiques, entrée `0x029A0584` |
+| lien `ld` à `0x02A40000` | 30 640 octets identiques, entrée `0x02A41584` |
 
 Deux pièges à retenir, tous deux mesurés sur ce fichier :
 

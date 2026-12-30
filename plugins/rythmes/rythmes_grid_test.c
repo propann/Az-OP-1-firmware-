@@ -96,6 +96,23 @@ int main(int argc, char **argv)
         check(names, "42 noms de styles, non vides et distincts", NULL);
     }
 
+    /* 3 bis. Le potentiomètre des styles : un cran, ça boucle ; cinq crans, aussi. */
+    {
+        check(rg_style_step(0, 1) == 1, "cran suivant", NULL);
+        check(rg_style_step(41, 1) == 0, "le dernier style boucle sur le premier", NULL);
+        check(rg_style_step(0, -1) == RG_STYLES - 1, "cran precedent : boucle par la fin", NULL);
+        check(rg_style_step(20, 5) == 25, "gros cran +5", NULL);
+        check(rg_style_step(40, 5) == 3, "gros cran +5 qui boucle", NULL);
+        check(rg_style_step(2, -5) == RG_STYLES - 3, "gros cran -5 qui boucle", NULL);
+        check(rg_style_step(7, 0) == 7, "sans cran, rien ne bouge", NULL);
+        int ok = 1;
+        for (int style = 0; style < RG_STYLES; style += 1) {
+            const int next = rg_style_step(style, 1);
+            if (next < 0 || next >= RG_STYLES || next == style) ok = 0;
+        }
+        check(ok, "chaque cran reste dans la bibliotheque et change de style", NULL);
+    }
+
     /* 4. Chaque barre a un kick sur le temps 1 : le repère d'un rythme dansable. */
     for (int style = 0; style < RG_STYLES; style += 1)
         for (int variation = 0; variation < RG_VARS; variation += 1) {

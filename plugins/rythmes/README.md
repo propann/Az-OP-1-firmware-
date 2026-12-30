@@ -7,7 +7,8 @@ barre, tout est calé sur le tempo de la machine.
 
 | Réglage | Geste |
 |---|---|
-| style | encodeur **vert** — 42 styles (la liste et ce qui fait chaque genre : `docs/PLUGIN-RYTHMES.md`) |
+| style | encodeur **vert** — 42 styles ; le potentiomètre à l'écran montre où l'on est |
+| sauter 5 styles | **Shift + appui bleu** (+5) / **Shift + appui blanc** (-5) |
 | variation | en mode batterie, les 24 touches du clavier (A à X) — une touche, une barre |
 | tenir la lecture | appui sur l'encodeur **bleu** (bascule) |
 | **pad de la ligne** | encodeur **bleu** — la ligne en cours passe d'un pad à l'autre (1 à 24) |
@@ -32,7 +33,7 @@ séquenceur continue sa barre : le plugin ne prend les touches qu'en mode batter
 ## Ce qui est prouvé, et comment
 
 ```bash
-./build.sh test     # 20 258 contrôles de la grille, gcc natif, 0 échec
+./build.sh test     # 20 266 contrôles de la grille, gcc natif, 0 échec
 ./build.sh check    # syntaxe du plugin contre les en-têtes du SDK (gcc -m32)
 ./rythmes_grid_test.exe --grid   # les 1 008 barres, lisibles
 ```

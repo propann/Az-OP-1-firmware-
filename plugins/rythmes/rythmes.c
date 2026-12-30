@@ -248,6 +248,14 @@ static void *get_player(void)
  * tient la lecture (latch), un appui sur le rouge ajoute le fill du dernier temps. ---- */
 static int clamp(int x, int lo, int hi) { return x < lo ? lo : x > hi ? hi : x; }
 
+/* Changer de style, toujours de la même façon : le cran du potentiomètre, la barre repliée,
+ * la lecture repart sur le nouveau style. Appelé par le vert et par les crans rapides. */
+static void turn_style(int mode, rg_state *s, int delta)
+{
+    const int style = rg_style_step(s->style, delta);
+    if (select_bar(mode, style, s->variation)) { stop(s); s->running = 1; }
+}
+
 static void dirty(void)
 {
 #ifndef OP1_HOST
@@ -285,9 +293,7 @@ static void turn(int mode, int knob, int delta, int shift)
     if (knob == 0) {
         s->pads[s->row] = (uint8_t)clamp((int)s->pads[s->row] + step, 0, 23);
     } else if (knob == 1) {
-        /* Le style : la barre change, la lecture repart sur le nouveau style. */
-        const int style = (s->style + (delta > 0 ? 1 : RG_STYLES - 1)) % RG_STYLES;
-        if (select_bar(mode, style, s->variation)) { stop(s); s->running = 1; }
+        turn_style(mode, s, step);
     } else if (knob == 2) {
         s->swing = (uint8_t)clamp((int)s->swing + step * 5, 0, 100);
     } else {
@@ -306,8 +312,12 @@ static void press(int mode, int knob, int shift)
     if (knob == 0 && !shift) {
         s->latch = (uint8_t)!s->latch;
         if (s->latch && !s->running) { s->running = 1; s->step = 0; s->tick = 0; }
+    } else if (knob == 0 && shift) {
+        turn_style(mode, s, 5);                /* le gros cran : +5 styles d'un coup */
     } else if (knob == 1) {
         rg_pad_preset(s->pads, RG_MAP_STOCK);
+    } else if (knob == 2 && shift) {
+        turn_style(mode, s, -5);               /* et le retour : -5 styles */
     } else if (knob == 2) {
         s->swing = 50;
         s->gate = 70;
@@ -381,6 +391,25 @@ static void screen_update(void *scr, int dt)
      * changeraient un reglage invisible. */
     rg_pad_text(line, s->pads, s->row);
     text(r, 12, 52, OP1_Q10(0.9), line, white);
+
+    /* Le potentiomètre des styles : une piste de 42 crans sous les réglages, l'aiguille sur le
+     * style courant. Un cran tous les 4 pixels, un cran long tous les 7 (les familles), et
+     * l'aiguille en rouge : on voit où l'on est dans la bibliothèque sans lire le petit 6/42. */
+    {
+        static const uint8_t grey[4] = {110, 110, 110, 255};
+        const int x0 = 12, x1 = 188, y = 79;
+        const op1_pt a = {OP1_Q10(x0), OP1_Q10(y)}, b = {OP1_Q10(x1), OP1_Q10(y)};
+        op1_raster_line(r, &a, &b, OP1_Q10(1.0), grey);
+        for (int style = 0; style < RG_STYLES; style += 1) {
+            const int x = x0 + (style * (x1 - x0)) / (RG_STYLES - 1);
+            const int h = (style % 7 == 0) ? 4 : 2;
+            const op1_pt t0 = {OP1_Q10(x), OP1_Q10(y - h)}, t1 = {OP1_Q10(x), OP1_Q10(y + h)};
+            op1_raster_line(r, &t0, &t1, OP1_Q10(1.0), style == s->style ? red : white);
+        }
+        const int nx = x0 + (s->style * (x1 - x0)) / (RG_STYLES - 1);
+        const op1_pt n0 = {OP1_Q10(nx), OP1_Q10(y - 11)}, n1 = {OP1_Q10(nx), OP1_Q10(y + 11)};
+        op1_raster_line(r, &n0, &n1, OP1_Q10(2.0), red);
+    }
 
     /* Les 16 pas : largeur 14, hauteur 8, à partir de x = 12. */
     const int y = 96;
