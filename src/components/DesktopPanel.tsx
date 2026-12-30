@@ -3,10 +3,14 @@ import {
   DEFAULT_DISCOVERY_PAGE, desktopApi, summarizeRun,
   type DesktopInfo, type DeviceScan, type DeviceState, type DiscoverResult,
   type CoreIdentity, type Corpus, type DiffResult, type FetchResult, type PushFirmwareResult, type SendPlanResult,
-  type StudyTree, type WorkspaceListing,
+  type StudyTree, type WorkshopOpen, type WorkspaceListing,
 } from '../desktop/api';
 import { humanBytes } from '../studio/knlFormat';
 import { MachineScreenPanel } from './MachineScreenPanel';
+import {
+  compareToManifest, missingFromCatalog, parseCatalog, parseManifest,
+  type ManifestComparison,
+} from '../studio/hundekraft';
 
 type Tab = 'appareil' | 'ecran' | 'firmware' | 'plugins';
 
@@ -88,6 +92,10 @@ export const DesktopPanel: React.FC = () => {
   const [diffB, setDiffB] = useState('');
   const [diff, setDiff] = useState<DiffResult | null>(null);
   const [core, setCore] = useState<CoreIdentity | null>(null);
+  const [workshop, setWorkshop] = useState<WorkshopOpen | null>(null);
+  const [hfFirmware, setHfFirmware] = useState('');
+  const [hfResult, setHfResult] = useState<ManifestComparison | null>(null);
+  const [hfError, setHfError] = useState('');
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
   const [showLog, setShowLog] = useState(false);
@@ -134,6 +142,17 @@ export const DesktopPanel: React.FC = () => {
 
   useEffect(() => {
     if (!api) return;
+    const preset = api.defaultWorkshopDir;
+    if (!preset) return;
+    let alive = true;
+    api.hundekraftOpen(preset)
+      .then(opened => { if (alive && opened && !opened.canceled) setWorkshop(opened); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [api, api?.defaultWorkshopDir]);
+
+  useEffect(() => {
+    if (!api) return;
     let alive = true;
     api.firmwareCorpus()
       .then(result => {
@@ -141,6 +160,7 @@ export const DesktopPanel: React.FC = () => {
         setCorpus(result);
         setDiffA(current => current || result.items[0]?.path || '');
         setDiffB(current => current || result.items[1]?.path || '');
+        setHfFirmware(current => current || result.items[0]?.path || '');
       })
       .catch(() => undefined);
     return () => { alive = false; };
@@ -368,6 +388,93 @@ export const DesktopPanel: React.FC = () => {
               </ul>
             )}
             {fetched && <p className="mt-2 break-all text-[11px] font-mono text-emerald-400">{fetched.name} — {humanBytes(fetched.bytes)} — SHA-256 {fetched.sha256}</p>}
+          </Section>
+
+          <Section
+            title="Compatibilité Hundekraft"
+            hint="Leur atelier se lit par catalog.json (schéma 1) et base/manifest.json : fichiers patchés, fichiers ajoutés, chacun avec son SHA-256. On vérifie un firmware contre ce manifest, sans rien écrire."
+            action={(
+              <button className={btnGhost} disabled={busy !== null} onClick={() => void run('atelier', async () => {
+                const opened = await api.hundekraftOpen();
+                if (!opened || opened.canceled) { say('aucun dossier choisi'); return; }
+                setWorkshop(opened);
+                setHfResult(null);
+                setHfError('');
+                say(`atelier Hundekraft : ${opened.dir}`);
+              })}>ouvrir un atelier…</button>
+            )}
+          >
+            {!workshop && (
+              <p className="text-xs leading-relaxed text-zinc-400">
+                Choisissez le dossier qui contient <span className="font-mono text-zinc-200">catalog.json</span> et
+                <span className="font-mono text-zinc-200"> base/manifest.json</span> (un clone du workshop Hundekraft).
+                L’atelier lit ces deux fichiers, rien de plus.
+              </p>
+            )}
+
+            {workshop && (() => {
+              const catalog = parseCatalog(workshop.catalogText ?? '');
+              const manifest = parseManifest(workshop.manifestText ?? '{}');
+              const staged = (listing?.plugins ?? []).map(file => file.name);
+              const missing = missingFromCatalog(catalog, staged);
+              return (
+                <div className="space-y-3">
+                  <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    <Stat title="atelier" detail={workshop.variants?.length ? `${workshop.variants.length} variante(s)` : '—'} mono={workshop.dir} />
+                    <Stat title="catalogue" detail={`schéma ${catalog.schema ?? '?'} · ${catalog.base ?? 'base ?'}`} mono={`${catalog.counts.synth ?? 0} synth · ${catalog.counts.fx ?? 0} fx · ${catalog.counts.util ?? 0} util · ${catalog.counts.op1r ?? 0} op1r`} />
+                    <Stat title="manifest" detail={manifest.files.length ? `${manifest.files.length} fichier(s)` : 'absent'} mono={manifest.title ?? '—'} />
+                    <Stat title="plugins du catalogue" detail={`${missing.length} absent(s)`} mono={`${staged.length} plugin(s) importé(s) ici`} />
+                  </div>
+
+                  {(catalog.issues.length > 0 || manifest.issues.length > 0) && (
+                    <ul className="space-y-0.5 text-[11px] font-mono text-amber-300">
+                      {catalog.issues.slice(0, 6).map(issue => <li key={`c-${issue}`}>catalogue : {issue}</li>)}
+                      {manifest.issues.slice(0, 6).map(issue => <li key={`m-${issue}`}>manifest : {issue}</li>)}
+                    </ul>
+                  )}
+
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="min-w-[13rem] flex-1">
+                      <span className={label}>firmware à vérifier</span>
+                      <select className={cx(input, 'mt-1')} value={hfFirmware} onChange={event => setHfFirmware(event.target.value)}>
+                        <option value="">—</option>
+                        {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
+                      </select>
+                    </label>
+                    <button className={btnPrimary} disabled={busy !== null || !hfFirmware || !workshop.dir || !workshop.hasManifest} onClick={() => void run('vérification', async () => {
+                      if (!workshop.dir) return;
+                      try {
+                        setHfError('');
+                        const verified = await api.hundekraftVerify(workshop.dir, hfFirmware);
+                        const comparison = compareToManifest(manifest, verified.members);
+                        setHfResult(comparison);
+                        say(`vérification ${verified.firmware} : ${comparison.summary}`);
+                      } catch (error) {
+                        setHfResult(null);
+                        setHfError((error as Error).message);
+                      }
+                    })}>vérifier contre le manifest</button>
+                  </div>
+
+                  {hfError && <p className="text-[11px] font-mono text-red-400">{hfError}</p>}
+
+                  {hfResult && (
+                    <div className="rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-[11px] font-mono">
+                      <p className={hfResult.mismatch.length === 0 ? 'text-emerald-300' : 'text-amber-300'}>{hfResult.summary}</p>
+                      <div className="mt-2 max-h-40 space-y-0.5 overflow-auto">
+                        {hfResult.mismatch.slice(0, 12).map(item => (
+                          <p key={item.path} className="text-zinc-400">
+                            <span className="text-red-400">✗</span> {item.path}
+                            <span className="text-zinc-600"> · attendu {item.expected.slice(0, 10)}… · {item.got ? `obtenu ${item.got.slice(0, 10)}…` : 'absent du firmware'}</span>
+                          </p>
+                        ))}
+                        {hfResult.mismatch.length === 0 && <p className="text-zinc-500">ce firmware correspond au manifest Hundekraft</p>}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </Section>
 
           <Section

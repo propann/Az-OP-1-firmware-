@@ -159,6 +159,30 @@ supprimé. Les extractions transitoires (identité du core, écrans) vont dans l
 système, plus dans l'espace de travail ; les dossiers de comparaison restent dans
 `study/.compare-*`, hors des listes, et sont balayés s'ils datent de plus de six heures.
 
+## Compatibilité Hundekraft
+
+L'OP-1 de l'atelier tourne sous un firmware Hundekraft. Leur format n'est **pas** celui que
+suggèrent les extensions — vérifié sur leur dépôt :
+
+| Fichier | Ce que c'est réellement |
+|---|---|
+| `variants/<mask>/content_*.knl` | des **SVG d'écran** 320 × 160, malgré l'extension `.knl` |
+| `data/plugins/*.op1p` (op1r) | du XML/SVG, pas un binaire de plugin |
+| `catalog.json` | le vrai contrat : `schema: 1`, `base`, `synths`, `effects`, `utilities`, `op1r_plugins`, `core_options` |
+| `base/manifest.json` | firmware R246 reconstruit : 2 fichiers patchés (`OP1_vdk.ldr`, `content/op1_factory.db`) + 37 fichiers ajoutés, chacun avec son SHA-256 |
+
+L'onglet **Firmware → Compatibilité Hundekraft** lit ces deux fichiers et n'écrit rien :
+
+- résumé du catalogue (schéma, base, familles) et du manifest (titre, nombre de fichiers) ;
+- fichiers du catalogue **absents** de l'espace de travail ;
+- **vérification d'un firmware contre le manifest** : chaque chemin listé est comparé par SHA-256
+  (extraction temporaire, puis suppression).
+
+Mesuré sur leur atelier : catalogue `kennel30-plugins` (4 synth · 2 fx · 4 util · 46 op1r),
+manifest de 39 fichiers. Le 2.46 **stock** donne **0/39 conforme** — c'est normal et c'est la preuve
+que la vérification discrimine : le firmware Hundekraft a un core patché et 37 fichiers d'écrans en
+plus.
+
 ## Onglet Écran : machine et écrans réels
 
 L'onglet **Écran** dessine la machine (quatre encodeurs aux couleurs de l'appareil, 24 touches,

@@ -7,6 +7,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('op1Desktop', {
   version: 1,
+  // Crochet de démonstration : dossier d'atelier pré-ouvert dans les captures.
+  defaultWorkshopDir: process.env.OP1_WORKSHOP_DIR || null,
   info: () => ipcRenderer.invoke('app:info'),
   listWorkspace: () => ipcRenderer.invoke('workspace:list'),
   discoverFirmware: (pageUrl) => ipcRenderer.invoke('firmware:discover', pageUrl),
@@ -20,6 +22,8 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   firmwareCorpus: () => ipcRenderer.invoke('firmware:corpus'),
   firmwareCore: (relative) => ipcRenderer.invoke('firmware:core', relative),
   firmwareScreens: (relative) => ipcRenderer.invoke('firmware:screens', relative),
+  hundekraftOpen: (dirPath) => ipcRenderer.invoke('hundekraft:open', dirPath),
+  hundekraftVerify: (dirPath, relative) => ipcRenderer.invoke('hundekraft:verify', dirPath, relative),
   firmwareDiff: (left, right) => ipcRenderer.invoke('firmware:diff', left, right),
   scanDevices: () => ipcRenderer.invoke('device:scan'),
   deviceState: (volumeId) => ipcRenderer.invoke('device:state', volumeId),

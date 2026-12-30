@@ -86,6 +86,20 @@ export interface FirmwareScreens {
   total: number;
 }
 
+export interface WorkshopOpen {
+  canceled?: boolean;
+  dir?: string;
+  catalogText?: string;
+  manifestText?: string | null;
+  hasManifest?: boolean;
+  variants?: string[];
+}
+
+export interface WorkshopVerify {
+  firmware: string;
+  members: { path: string; sha256: string }[];
+}
+
 export interface DeviceFolder { name: string; files: number; bytes: number }
 
 export interface DeviceFileEntry { path: string; bytes: number; modified: string }
@@ -168,6 +182,7 @@ export interface InstalledPlugin { name: string; bytes: number; sha256: string }
 
 export interface DesktopApi {
   version: number;
+  defaultWorkshopDir?: string | null;
   info(): Promise<DesktopInfo>;
   listWorkspace(): Promise<WorkspaceListing>;
   discoverFirmware(pageUrl: string): Promise<DiscoverResult>;
@@ -181,6 +196,8 @@ export interface DesktopApi {
   firmwareCorpus(): Promise<Corpus>;
   firmwareCore(relative: string): Promise<CoreIdentity>;
   firmwareScreens(relative: string): Promise<FirmwareScreens>;
+  hundekraftOpen(dirPath?: string): Promise<WorkshopOpen>;
+  hundekraftVerify(dirPath: string, relative: string): Promise<WorkshopVerify>;
   firmwareDiff(left: string, right: string): Promise<DiffResult>;
   scanDevices(): Promise<DeviceScan>;
   deviceState(volumeId: string): Promise<DeviceState>;

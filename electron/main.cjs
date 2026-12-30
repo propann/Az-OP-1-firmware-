@@ -595,6 +595,63 @@ async function firmwareScreensUncached(relative) {
   }
 }
 
+// --- Compatibilité atelier Hundekraft : catalog.json + base/manifest.json ---
+
+async function hundekraftOpen(dirPath) {
+  let dir = typeof dirPath === 'string' && dirPath.trim() ? path.resolve(dirPath) : null;
+  if (!dir) {
+    const picked = await dialog.showOpenDialog({ properties: ['openDirectory'] });
+    if (picked.canceled || picked.filePaths.length === 0) return { canceled: true };
+    dir = picked.filePaths[0];
+  }
+  const catalogText = await fs.readFile(path.join(dir, 'catalog.json'), 'utf8').catch(() => null);
+  if (!catalogText) throw new Error('catalog.json introuvable dans ce dossier');
+  const manifestPath = path.join(dir, 'base', 'manifest.json');
+  const manifestText = await fs.readFile(manifestPath, 'utf8').catch(() => null);
+  const variants = await fs.readdir(path.join(dir, 'variants')).catch(() => []);
+  return {
+    dir,
+    catalogText: catalogText.slice(0, 400000),
+    manifestText: manifestText ? manifestText.slice(0, 400000) : null,
+    hasManifest: Boolean(manifestText),
+    variants: variants.slice(0, 32),
+  };
+}
+
+async function hundekraftVerify(dirPath, firmwareRelative) {
+  if (typeof dirPath !== 'string' || !dirPath.trim()) throw new Error('dossier d’atelier attendu');
+  const manifestText = await fs.readFile(path.join(path.resolve(dirPath), 'base', 'manifest.json'), 'utf8').catch(() => null);
+  if (!manifestText) throw new Error('base/manifest.json introuvable');
+  let manifest;
+  try { manifest = JSON.parse(manifestText); } catch { throw new Error('manifest illisible'); }
+
+  const root = await ensureWorkspace();
+  const source = resolveInWorkspace(root, firmwareRelative);
+  if (!/\.op1$/i.test(source)) throw new Error('vérification limitée aux .op1');
+  const stamp = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
+  const target = path.join(app.getPath('temp'), 'az-op-1', `hunde-${stamp}`);
+  try {
+    const run = await runPython(['unpack', source, '-o', target]);
+    if (run.code !== 0) throw new Error(`extraction impossible : ${run.stderr.slice(-200).trim()}`);
+    const listed = [...(manifest.patched_files || []), ...(manifest.added_files || [])];
+    const members = [];
+    for (const item of listed.slice(0, 200)) {
+      const relative = String((item && item.path) || '');
+      if (!relative) continue;
+      const buffer = await fs.readFile(path.join(target, ...relative.split('/'))).catch(() => null);
+      members.push({
+        path: relative,
+        sha256: buffer ? crypto.createHash('sha256').update(buffer).digest('hex') : '',
+      });
+    }
+    return { firmware: path.basename(source), members };
+  } finally {
+    await fs.rm(target, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+ipcMain.handle('hundekraft:open', (_event, dirPath) => hundekraftOpen(dirPath));
+ipcMain.handle('hundekraft:verify', (_event, dirPath, firmwareRelative) => hundekraftVerify(dirPath, firmwareRelative));
 ipcMain.handle('firmware:screens', (_event, relative) => firmwareScreens(relative));
 ipcMain.handle('firmware:core', (_event, relative) => firmwareCore(relative));
 ipcMain.handle('firmware:corpus', () => firmwareCorpus());
@@ -819,6 +876,27 @@ app.whenReady().then(async () => {
           }
         } catch (error) {
           report.device = { error: String(error && error.message ? error.message : error) };
+        }
+      }
+      if (process.env.OP1_HUNDEKRAFT_TEST) {
+        try {
+          const opened = await hundekraftOpen(process.env.OP1_HUNDEKRAFT_TEST);
+          const verified = await hundekraftVerify(process.env.OP1_HUNDEKRAFT_TEST, process.env.OP1_HUNDEKRAFT_FIRMWARE || 'firmware/op1_246.op1');
+          let ok = 0;
+          let bad = 0;
+          for (const member of verified.members) {
+            const listed = [].concat(
+              (JSON.parse(opened.manifestText || '{}').patched_files || []).map(x => ({ path: x.path, sha: x.result_sha256 })),
+              (JSON.parse(opened.manifestText || '{}').added_files || []).map(x => ({ path: x.path, sha: x.sha256 })),
+            ).find(x => x.path === member.path);
+            if (listed && listed.sha === member.sha256) ok += 1; else if (listed) bad += 1;
+          }
+          report.hundekraft = {
+            dir: opened.dir, hasManifest: opened.hasManifest, variants: opened.variants.length,
+            firmware: verified.firmware, checked: verified.members.length, conformes: ok, ecarts: bad,
+          };
+        } catch (error) {
+          report.hundekraft = { erreur: String(error && error.message ? error.message : error) };
         }
       }
       if (process.env.OP1_SHOT) {
