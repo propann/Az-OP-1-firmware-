@@ -218,23 +218,10 @@ export const DesktopPanel: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {state ? <Pill tone="ok">● {state.label} connecté</Pill> : <Pill tone="muted">○ aucun appareil</Pill>}
-          {state?.layout === 'user' && <Pill tone="info">disk mode</Pill>}
-          {state?.layout === 'firmware' && <Pill tone="info">arbre firmware</Pill>}
-          {state?.canSendPlugins && <Pill tone="ok">plugins joignables</Pill>}
-          {state?.space && <Pill tone="muted">{humanBytes(state.space.free)} libres</Pill>}
-          <Pill tone="muted">Electron {info?.versions.electron ?? '…'}</Pill>
-          <Pill tone={info?.python ? 'muted' : 'warn'}>{info?.python ? 'Python prêt' : 'Python absent'}</Pill>
-        </div>
-        <button className={btnGhost} onClick={() => void run('actualisation', async () => {
-          await refresh();
-          await findDevice();
-        })}>{busy === 'actualisation' ? '…' : 'actualiser'}</button>
-      </div>
-
-      <nav className="flex flex-wrap gap-1 rounded-xl border border-zinc-800 bg-zinc-900/50 p-1">
+      {/* Une seule barre : les onglets à gauche, l'état de la machine à droite. Quatre barres
+          empilées faisaient un fouillis ; l'état n'a pas besoin de sa propre ligne. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-2 py-2">
+        <nav aria-label="Sections de l’atelier" className="flex flex-wrap gap-1">
         {TABS.map(item => (
           <button
             key={item.id}
@@ -250,7 +237,21 @@ export const DesktopPanel: React.FC = () => {
             {item.label}
           </button>
         ))}
-      </nav>
+        </nav>
+
+        <div className="flex flex-wrap items-center gap-2 px-2">
+          {state ? <Pill tone="ok">● {state.label}</Pill> : <Pill tone="muted">○ aucun appareil</Pill>}
+          {state?.layout === 'user' && <Pill tone="info">disk mode</Pill>}
+          {state?.layout === 'firmware' && <Pill tone="info">arbre firmware</Pill>}
+          {state?.canSendPlugins && <Pill tone="ok">plugins joignables</Pill>}
+          {state?.space && <Pill tone="muted">{humanBytes(state.space.free)} libres</Pill>}
+          <Pill tone={info?.python ? 'muted' : 'warn'}>{info?.python ? 'Python prêt' : 'Python absent'}</Pill>
+          <button className={btnGhost} onClick={() => void run('actualisation', async () => {
+            await refresh();
+            await findDevice();
+          })}>{busy === 'actualisation' ? '…' : 'actualiser'}</button>
+        </div>
+      </div>
 
       {tab === 'appareil' && (
         <div className="space-y-4">

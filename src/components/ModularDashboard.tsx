@@ -130,13 +130,7 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             </div>
           )}
         </div>
-        <span className="mx-1 h-5 w-px bg-zinc-800" />
-        <button
-          onClick={onSwitchToHardwareView}
-          className="rounded-lg px-3.5 py-2 text-xs font-medium text-zinc-500 transition hover:text-zinc-200 cursor-pointer"
-        >
-          Console matérielle
-        </button>
+        {/* La console matérielle a déjà son bouton dans l'en-tête : pas de doublon ici. */}
       </nav>
 
       {/* Main Panel Content Area */}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  analyseNoise, concatSamples, dbfs, describeLevel, encodeWav, peak, pickInput, readWavPcm16, rms,
+  analyseNoise, concatSamples, dbfs, describeLevel, encodeWav, isMachineInput, peak, pickInput, readWavPcm16, rms,
   toneAmplitude, verdictFor, waveform, type AudioInput,
 } from './lineInput';
 
@@ -18,6 +18,20 @@ const inputs: AudioInput[] = [
   { deviceId: 'line-1', label: 'Entrée ligne (2- High Definition Audio Device)' },
   { deviceId: 'spdif', label: 'Audio numérique (SPDIF) (2- High Definition Audio Device)' },
 ];
+
+describe('reconnaître la machine', () => {
+  it('reconnaît le nom que Windows lui donne', () => {
+    expect(isMachineInput('Synthétiseur (OP-1) (2367:0004)')).toBe(true);
+    expect(isMachineInput('Haut-parleurs (OP-1)')).toBe(true);
+    expect(isMachineInput('OP-1')).toBe(true);
+  });
+
+  it('ne confond pas un micro avec la machine', () => {
+    expect(isMachineInput('Microphone (Razer Barracuda X 2.4)')).toBe(false);
+    expect(isMachineInput('Entrée ligne (2- High Definition Audio Device)')).toBe(false);
+    expect(isMachineInput('')).toBe(false);
+  });
+});
 
 describe('choix de l’entrée', () => {
   it('préfère l’entrée ligne, c’est là que se branche le jack de la machine', () => {

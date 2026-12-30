@@ -96,8 +96,8 @@ export const MachineScreenPanel: React.FC = () => {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-amber-800/70 bg-amber-950/40 px-2.5 py-0.5 text-[11px] font-mono text-amber-300">
-              rendu statique · pas d’exécution
+            <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-mono text-zinc-400">
+              dessins du firmware · cœur émulé ci-dessous
             </span>
             <button className={btn} disabled={busy || !source} onClick={() => void load(source)}>
               {busy ? '…' : 'recharger'}

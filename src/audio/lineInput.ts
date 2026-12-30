@@ -27,6 +27,11 @@ const MACHINE_HINTS: RegExp[] = [/op[ ._-]?1\b/i];
  * USB « in & out », donc son entrée est le son numérique de l'appareil — aucun câble analogique,
  * aucune boucle de masse. L'entrée ligne ne vient qu'après, pour les firmwares antérieurs.
  */
+/** Vrai si ce libellé désigne la machine elle-même (ex. « Synthétiseur (OP-1) »). */
+export function isMachineInput(label: string): boolean {
+  return MACHINE_HINTS.some(hint => hint.test(label ?? ''));
+}
+
 export function pickInput(inputs: AudioInput[], preferred?: string | null): AudioInput | null {
   if (inputs.length === 0) return null;
   if (preferred) {

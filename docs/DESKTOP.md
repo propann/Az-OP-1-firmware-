@@ -154,6 +154,11 @@ redondante.
 | Application | **Atelier**, **Plugins**, **Outils ▾**, **Console matérielle** | les cinq vues historiques (cockpit, firmware & rack, modifications, studio, pipeline) sont dans le menu *Outils* |
 | Atelier | **Appareil**, **Écran**, **Firmware**, **Plugins** | l'édition d'étude vit dans *Firmware*, le journal est une bande repliée en bas |
 
+Rangée d'onglets et état de la machine sur **une seule barre** : onglets à gauche, pastilles et
+*actualiser* à droite. Les quatre barres empilées d'avant (en-tête, navigation, pastilles, onglets)
+faisaient un fouillis. Le bouton « Console matérielle » a été retiré de la navigation : l'en-tête a
+déjà « Laboratoire Matériel », deux boutons pour la même vue, c'est un de trop.
+
 Règle appliquée : une action dominante par écran, et tout ce qui est décoratif ou redondant est
 supprimé. Les extractions transitoires (identité du core, écrans) vont dans le dossier temporaire du
 système, plus dans l'espace de travail ; les dossiers de comparaison restent dans

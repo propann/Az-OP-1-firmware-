@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { desktopApi, type RecordingSaved } from '../desktop/api';
 import {
-  LineInput, describeLevel, listInputs, pickInput, playTestTone, verdictFor,
+  LineInput, describeLevel, isMachineInput, listInputs, pickInput, playTestTone, verdictFor,
   type AudioInput, type NoiseReadout,
 } from '../audio/lineInput';
 
@@ -166,20 +166,27 @@ export const LineInputPanel: React.FC = () => {
     }
   };
 
-  const verdict = open ? verdictFor(level) : '';
+  // Le conseil doit coller à la source : « vérifier le câble » n'a aucun sens sur une entrée USB.
+  const machineSelected = isMachineInput(inputs.find(item => item.deviceId === deviceId)?.label ?? '');
+  const verdict = !open
+    ? ''
+    : machineSelected && level < 0.004
+      ? 'silence numérique — voir le réglage USB AUDIO de la machine'
+      : verdictFor(level);
   const tone = level >= 0.999 ? 'bg-red-400' : level > 0.02 ? 'bg-emerald-400' : level > 0.001 ? 'bg-amber-400' : 'bg-zinc-700';
 
   return (
-    <section className={card}>
+    <section className={card} data-debug={JSON.stringify(inputs.map(i => i.label))}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className={label}>entrée ligne du PC</p>
-          <h3 className="mt-1 text-sm font-semibold text-zinc-100">Le son de la machine, par le jack</h3>
+          <p className={label}>source du son</p>
+          <h3 className="mt-1 text-sm font-semibold text-zinc-100">Le son de la machine</h3>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-zinc-400">
-            Mesuré : l’OP-1 ne présente qu’une <span className="text-zinc-200">sortie</span> audio à
-            l’ordinateur — il reçoit du son, il n’en renvoie pas par l’USB. Le câble jack de sa sortie vers
-            l’entrée ligne est donc le seul chemin pour l’entendre ici. L’application ne fabrique aucun son
-            de son côté : ce que vous écoutez est celui de l’appareil.
+            L’OP-1 est une <span className="text-zinc-200">carte son USB</span> depuis l’OS #243 : son entrée
+            <span className="font-mono text-zinc-200"> Synthétiseur (OP-1)</span> porte son son en numérique,
+            sans bruit de masse — elle est choisie d’office quand elle existe. Repli : le câble jack de sa
+            sortie vers l’entrée ligne du PC. L’application ne fabrique aucun son : ce que vous écoutez est
+            celui de l’appareil.
           </p>
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-zinc-700 bg-zinc-950 px-2.5 py-0.5 text-[11px] font-mono text-zinc-400">
@@ -230,7 +237,7 @@ export const LineInputPanel: React.FC = () => {
         )}
       </div>
 
-      {!inputs.some(item => /op[ ._-]?1/i.test(item.label)) && (
+      {!inputs.some(item => isMachineInput(item.label)) && (
         <p className="mt-2 rounded-lg border border-amber-900/60 bg-amber-950/20 p-2 text-[11px] leading-relaxed text-amber-300" data-shot="line-input-no-op1">
           Aucune entrée au nom de la machine. L'OP-1 n'expose que « Haut-parleurs (OP-1) » : côté
           Windows, son entrée <span className="font-mono">Synthétiseur (OP-1)</span> existe mais
