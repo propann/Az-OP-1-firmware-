@@ -31,8 +31,9 @@ function ldrName() {
 }
 
 /** Ce qui manque pour démarrer : liste lisible, sans lancer l'émulateur. */
-function emulatorFiles() {
-  const dir = emulatorDirectory();
+function emulatorFiles(dirOverride, ldrOverride) {
+  const dir = dirOverride ? path.resolve(dirOverride) : emulatorDirectory();
+  const ldr = ldrOverride ? path.basename(ldrOverride) : ldrName();
   // op1emu-web.deferred.wasm n'existe que dans les builds scindés (wasm-split) : facultatif.
   const wanted = [
     { name: 'op1emu-web.mjs', role: 'module de l’émulateur' },
@@ -40,12 +41,12 @@ function emulatorFiles() {
     { name: 'nand.bin', role: 'image NAND (553 648 128 o)' },
     { name: 'otp.bin', role: 'OTP (8 192 o)' },
     { name: 'bootrom.bin', role: 'boot ROM BF526 (32 768 o)' },
-    { name: ldrName(), role: 'loader de boot' },
+    { name: ldr, role: 'loader de boot' },
     { name: 'op1emu-web.deferred.wasm', role: 'partie différée du module scindé (facultative)', required: false },
   ];
   return {
     dir,
-    ldr: ldrName(),
+    ldr,
     files: wanted.map(item => {
       const file = path.join(dir, item.name);
       let bytes = 0;
@@ -56,6 +57,37 @@ function emulatorFiles() {
       try { return fs.statSync(path.join(dir, item.name)).size > 0; } catch { return false; }
     }),
   };
+}
+
+/**
+ * Le banc de firmwares : la liste de ce qu'on peut booter, lue depuis `profiles.json`
+ * dans le dossier d'émulation (hors dépôt, propre à la machine). Chaque profil :
+ * { id, label, note, dir, ldr } — `dir` relatif au dossier d'émulation. La disponibilité
+ * (fichiers présents, NAND à la bonne taille) est vérifiée avant affichage.
+ */
+function emulatorProfiles() {
+  const base = emulatorDirectory();
+  const file = path.join(base, 'profiles.json');
+  let entries = [];
+  try {
+    entries = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!Array.isArray(entries)) entries = [];
+  } catch { /* pas de profiles.json : banc vide, l'onglet l'explique */ }
+  return entries
+    .filter(entry => entry && typeof entry.id === 'string' && entry.dir && entry.ldr)
+    .map(entry => {
+      const dir = path.isAbsolute(entry.dir) ? entry.dir : path.join(base, entry.dir);
+      const info = emulatorFiles(dir, entry.ldr);
+      return {
+        id: entry.id,
+        label: typeof entry.label === 'string' ? entry.label : entry.id,
+        note: typeof entry.note === 'string' ? entry.note : '',
+        dir,
+        ldr: info.ldr,
+        ready: info.ready,
+        missing: info.files.filter(f => !f.present && f.required !== false).map(f => f.name),
+      };
+    });
 }
 
 let child = null;
@@ -103,9 +135,21 @@ function onState(listener) {
   return () => listeners.delete(listener);
 }
 
-function start() {
+/** Départ : un profil du banc ({profileId}), un couple {dir, ldr}, ou les variables d'environnement. */
+function start(overrides = {}) {
   if (child) return { ok: true, already: true };
-  const info = emulatorFiles();
+  let dir = null;
+  let ldr = null;
+  if (overrides.profileId) {
+    const profile = emulatorProfiles().find(p => p.id === overrides.profileId);
+    if (!profile) return { ok: false, reason: `profil inconnu : ${overrides.profileId}` };
+    dir = profile.dir;
+    ldr = profile.ldr;
+  } else if (overrides.dir) {
+    dir = overrides.dir;
+    ldr = overrides.ldr;
+  }
+  const info = emulatorFiles(dir, ldr);
   if (!info.ready) return { ok: false, reason: 'fichiers manquants', info };
   const nand = info.files.find(file => file.name === 'nand.bin');
   if (nand.bytes !== NAND_BYTES) {
@@ -188,4 +232,4 @@ function status() {
   return { ...state, running: Boolean(child), ...emulatorFiles() };
 }
 
-module.exports = { start, stop, key, tap, status, onState, onFrame, emulatorFiles, emulatorDirectory };
+module.exports = { start, stop, key, tap, status, onState, onFrame, emulatorFiles, emulatorDirectory, emulatorProfiles };
