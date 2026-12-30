@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   installPlugins: (studyName, names) => ipcRenderer.invoke('plugins:install', studyName, names),
   firmwareCorpus: () => ipcRenderer.invoke('firmware:corpus'),
   firmwareCore: (relative) => ipcRenderer.invoke('firmware:core', relative),
+  firmwareScreens: (relative) => ipcRenderer.invoke('firmware:screens', relative),
   firmwareDiff: (left, right) => ipcRenderer.invoke('firmware:diff', left, right),
   scanDevices: () => ipcRenderer.invoke('device:scan'),
   deviceState: (volumeId) => ipcRenderer.invoke('device:state', volumeId),

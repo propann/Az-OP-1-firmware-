@@ -6,11 +6,13 @@ import {
   type StudyTree, type WorkspaceListing,
 } from '../desktop/api';
 import { humanBytes } from '../studio/knlFormat';
+import { MachineScreenPanel } from './MachineScreenPanel';
 
-type Tab = 'machine' | 'firmware' | 'plugins' | 'etude' | 'journal';
+type Tab = 'machine' | 'ecran' | 'firmware' | 'plugins' | 'etude' | 'journal';
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'machine', label: 'Machine' },
+  { id: 'ecran', label: 'Écran' },
   { id: 'firmware', label: 'Firmware' },
   { id: 'plugins', label: 'Plugins' },
   { id: 'etude', label: 'Étude' },
@@ -335,6 +337,8 @@ export const DesktopPanel: React.FC = () => {
           )}
         </div>
       )}
+
+      {tab === 'ecran' && <MachineScreenPanel />}
 
       {tab === 'firmware' && (
         <div className="space-y-4">

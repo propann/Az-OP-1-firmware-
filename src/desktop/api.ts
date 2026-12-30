@@ -77,6 +77,15 @@ export interface DiffResult {
   sample: { added: string[]; removed: string[]; changed: string[] };
 }
 
+export interface ScreenArt { name: string; file: string; bytes: number; svg: string }
+
+export interface FirmwareScreens {
+  file: string;
+  folder: string;
+  screens: ScreenArt[];
+  total: number;
+}
+
 export interface DeviceFolder { name: string; files: number; bytes: number }
 
 export interface DeviceFileEntry { path: string; bytes: number; modified: string }
@@ -171,6 +180,7 @@ export interface DesktopApi {
   installPlugins(studyName: string, names: string[]): Promise<{ study: string; installed: InstalledPlugin[] }>;
   firmwareCorpus(): Promise<Corpus>;
   firmwareCore(relative: string): Promise<CoreIdentity>;
+  firmwareScreens(relative: string): Promise<FirmwareScreens>;
   firmwareDiff(left: string, right: string): Promise<DiffResult>;
   scanDevices(): Promise<DeviceScan>;
   deviceState(volumeId: string): Promise<DeviceState>;

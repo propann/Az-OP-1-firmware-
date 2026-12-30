@@ -479,7 +479,7 @@ async function firmwareDiff(leftRelative, rightRelative) {
     const stat = await fs.stat(file).catch(() => null);
     if (!stat || !stat.isFile()) throw new Error(`firmware introuvable : ${path.basename(file)}`);
   }
-  const stamp = `${Date.now().toString(36)}`;
+  const stamp = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
   const base = path.join(root, 'study', `.compare-${stamp}`);
   const leftDir = path.join(base, 'a');
   const rightDir = path.join(base, 'b');
@@ -517,7 +517,7 @@ async function firmwareCore(relative) {
   const root = await ensureWorkspace();
   const source = resolveInWorkspace(root, relative);
   if (!/\.op1$/i.test(source)) throw new Error('identité limitée aux .op1');
-  const stamp = Date.now().toString(36);
+  const stamp = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
   const target = path.join(root, 'study', `.core-${stamp}`);
   try {
     const run = await runPython(['unpack', source, '-o', target]);
@@ -536,6 +536,53 @@ async function firmwareCore(relative) {
   }
 }
 
+/** Écrans réels d'un firmware : les SVG de `content/display`, extraits puis jetés. */
+const screenCache = new Map();
+const screensInFlight = new Map();
+
+async function firmwareScreens(relative) {
+  const root0 = await ensureWorkspace();
+  const source0 = resolveInWorkspace(root0, relative);
+  const key0 = `${source0}`;
+  if (screensInFlight.has(key0)) return screensInFlight.get(key0);
+  const task = firmwareScreensUncached(relative).finally(() => screensInFlight.delete(key0));
+  screensInFlight.set(key0, task);
+  return task;
+}
+
+async function firmwareScreensUncached(relative) {
+  const root = await ensureWorkspace();
+  const source = resolveInWorkspace(root, relative);
+  if (!/\.op1$/i.test(source)) throw new Error('écrans limités aux .op1');
+  const stat = await fs.stat(source);
+  const key = `${source}:${stat.size}:${stat.mtimeMs}`;
+  const cached = screenCache.get(key);
+  if (cached) return cached;
+
+  const stamp = `${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
+  const target = path.join(root, 'study', `.screens-${stamp}`);
+  try {
+    const run = await runPython(['unpack', source, '-o', target]);
+    if (run.code !== 0) throw new Error(`extraction impossible : ${run.stderr.slice(-200).trim()}`);
+    const dir = path.join(target, 'content', 'display');
+    const entries = await fs.readdir(dir).catch(() => []);
+    const screens = [];
+    for (const name of entries.filter(item => /\.svg$/i.test(item)).sort()) {
+      const svg = await fs.readFile(path.join(dir, name), 'utf8').catch(() => null);
+      if (!svg) continue;
+      screens.push({ name: name.replace(/\.svg$/i, ''), file: name, bytes: svg.length, svg: svg.slice(0, 200000) });
+      if (screens.length >= 64) break;
+    }
+    const result = { file: path.basename(source), folder: 'content/display', screens, total: screens.length };
+    screenCache.set(key, result);
+    if (screenCache.size > 8) screenCache.delete(screenCache.keys().next().value);
+    return result;
+  } finally {
+    await fs.rm(target, { recursive: true, force: true }).catch(() => undefined);
+  }
+}
+
+ipcMain.handle('firmware:screens', (_event, relative) => firmwareScreens(relative));
 ipcMain.handle('firmware:core', (_event, relative) => firmwareCore(relative));
 ipcMain.handle('firmware:corpus', () => firmwareCorpus());
 ipcMain.handle('firmware:diff', (_event, left, right) => firmwareDiff(left, right));
@@ -770,6 +817,21 @@ app.whenReady().then(async () => {
           }
           await new Promise(resolve => setTimeout(resolve, 3500));
           report.url = window.webContents.getURL();
+          if (process.env.OP1_SHOT_TAB) {
+            const target = JSON.stringify(String(process.env.OP1_SHOT_TAB).toLowerCase());
+            await window.webContents.executeJavaScript(`window.location.hash = ${target}; true`).catch(() => false);
+            await new Promise(resolve => setTimeout(resolve, 1500));
+          }
+          await new Promise(resolve => setTimeout(resolve, 3500));
+          report.url = window.webContents.getURL();
+          if (process.env.OP1_SCREENS_TEST) {
+            try {
+              const result = await firmwareScreens(process.env.OP1_SCREENS_TEST);
+              report.screens = { total: result.total, folder: result.folder, first: result.screens.slice(0, 3).map(x => ({ name: x.name, bytes: x.bytes })) };
+            } catch (error) {
+              report.screens = { error: String(error && error.message ? error.message : error) };
+            }
+          }
           const image = await window.webContents.capturePage();
           await fs.writeFile(path.resolve(process.env.OP1_SHOT), image.toPNG());
           report.shot = path.resolve(process.env.OP1_SHOT);

@@ -144,6 +144,36 @@ Onglet **Machine** → « Charger un firmware sur l'appareil » : le `.op1` est 
 `.part`, relu, comparé par SHA-256, puis renommé. Les étapes restantes (éjection, menu de démarrage
 de l'OP-1) sont affichées après le dépôt ; aucune n'est pilotée depuis l'ordinateur.
 
+## Onglet Écran : machine et écrans réels
+
+L'onglet **Écran** dessine la machine (quatre encodeurs aux couleurs de l'appareil, 24 touches,
+transport) avec un écran aux **dimensions réelles : 320 × 160**.
+
+Ce que l'écran affiche n'est pas une illustration : ce sont les SVG de
+`content/display` du firmware choisi (`adsr.svg`, `album.svg`, `bode.svg`… 61 fichiers dans un
+2.46), rendus tels quels. C'est le dessin que l'appareil exécute pour cet écran.
+
+### Ce que ce n'est pas
+
+**Aucune exécution.** Le rendu est statique, et l'interface l'affiche :
+
+- QEMU `op1-bf524` exécute de vraies instructions Blackfin, mais son `native/README.md` liste
+  l'affichage, la NAND, la DMA et l'audio comme **non implémentés** : il n'y a aucun framebuffer à
+  lire ;
+- l'onglet « Laboratoire Matériel » dessine un canvas décoratif à partir de paramètres React, pas la
+  mémoire de l'appareil ;
+- donc : juger un écran avant mise à jour est possible ; garantir qu'un plugin se comportera pareil
+  sur la machine ne l'est pas encore.
+
+### Le chemin vers une vraie garantie
+
+1. implémenter dans le patch QEMU le PPI/LCD (framebuffer 320 × 160) et le NAND BF524 ;
+2. exposer un `screendump` et le pousser vers la fenêtre (IPC + PNG) ;
+3. comparer le rendu émulé et le rendu sur appareil pour la même version — c'est cette comparaison
+   qui vaut preuve, pas un dessin.
+
+En attendant, la seule garantie réelle est l'appareil lui-même.
+
 ## Corpus et dissection
 
 L'onglet **Firmware** ne se contente pas de télécharger :
