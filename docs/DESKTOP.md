@@ -356,6 +356,36 @@ a handy usb sound card, for easy recording straight to a computer », PC, Mac, i
 Autrement dit : **depuis #243, l'OP-1 peut être la carte son** — son propre son part vers
 l'ordinateur par l'USB, sans câble analogique, donc sans boucle de masse.
 
+### Comparaison qui tranche : l'écran USB AUDIO est propre à Hundekraft
+
+| Chaîne cherchée dans `OP1_vdk.ldr` | TE 2.46 (`f79d299f…`) | Hundekraft 3.3.3 (`06fdfae1…`) |
+|---|---|---|
+| `usbout` | 0 | **4** |
+| `USB AUDIO` | 0 | **1** |
+| `TRACKS FROM` | 0 | **1** |
+| `MASTER+TRACKS` | 0 | **1** |
+| `gain.usb` | 0 | **1** |
+| `usbtracks` (réglage 0..2) | 0 | **4** |
+| `micusbgain` | 1 | 1 |
+
+Autrement dit : le routage USB de sortie (`TRACKS FROM`, `PRE/POST FADER`, `MASTER ONLY`,
+`MASTER+TRACKS`, réglage persistant `usbtracks` de 0 à 2) est **ajouté par Hundekraft** ; le
+firmware officiel 2.46 n'en a aucune trace. C'est donc sur cet écran de la machine que se décide
+ce qui part vers l'ordinateur — et c'est la première chose à vérifier quand Windows ne voit
+aucune entrée.
+
+### Guetteur d'entrée
+
+Pour savoir **si et quand** l'appareil expose son entrée, sans relancer l'application à l'aveugle :
+
+```bash
+OP1_SMOKE=1 OP1_INPUT_WATCH=90 ./node_modules/.bin/electron .
+```
+
+Le guetteur ouvre une entrée pour débloquer les libellés, puis relit `enumerateDevices()` chaque
+seconde pendant la durée demandée et consigne **chaque changement** de liste avec son horodatage.
+Si une entrée au nom de la machine apparaît pendant qu'on change un réglage, elle est datée.
+
 ### Ce que le firmware de la machine contient vraiment
 
 Le core du firmware installé (`hundekraft-3.3.3.op1`, `OP1_vdk.ldr`, 2,70 Mo, SHA-256 `06fdfae1…`)

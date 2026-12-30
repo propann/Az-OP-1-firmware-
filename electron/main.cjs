@@ -1070,6 +1070,39 @@ app.whenReady().then(async () => {
           report.inputScan = { erreur: String(error && error.message ? error.message : error) };
         }
       }
+      if (process.env.OP1_INPUT_WATCH) {
+        // Guetteur : on surveille la liste des entrees pendant N secondes et on note chaque
+        // changement. C'est ce qui dit si l'appareil expose enfin son entree USB, et a quel moment
+        // exact — au lieu de relancer l'application pour deviner.
+        try {
+          const wanted = Number(process.env.OP1_INPUT_WATCH);
+          const seconds = Math.min(120, Math.max(5, Number.isFinite(wanted) ? wanted : 30));
+          const changes = [];
+          let last = '';
+          // Une premiere ouverture debloque les libelles : sans elle, enumerateDevices rend des
+          // identifiants opaques et on ne peut pas nommer ce qui apparait.
+          await window.webContents.executeJavaScript(`(async () => {
+            try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); } catch (error) { return String(error && error.message); }
+            return 'ok';
+          })()`).catch(() => undefined);
+          const deadline = Date.now() + seconds * 1000;
+          while (Date.now() < deadline) {
+            const list = await window.webContents.executeJavaScript(
+              `navigator.mediaDevices.enumerateDevices().then(ds => ds.filter(d => d.kind === 'audioinput').map(d => d.label || d.deviceId))`,
+            ).catch(() => []);
+            const inputs = Array.isArray(list) ? list : [];
+            const key = inputs.join(' | ');
+            if (key !== last) {
+              changes.push({ at: new Date().toISOString().slice(11, 19), count: inputs.length, inputs });
+              last = key;
+            }
+            await new Promise(resolve => setTimeout(resolve, 1000));
+          }
+          report.inputWatch = { seconds, changes };
+        } catch (error) {
+          report.inputWatch = { erreur: String(error && error.message ? error.message : error) };
+        }
+      }
       if (process.env.OP1_HUNDEKRAFT_TEST) {
         try {
           const opened = await hundekraftOpen(process.env.OP1_HUNDEKRAFT_TEST);
