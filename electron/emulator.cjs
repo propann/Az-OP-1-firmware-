@@ -176,8 +176,16 @@ function key(bank, pin, pressed, delayMs = 0) {
   return { ok: true };
 }
 
+/** Impulsion clavier : pressée maintenant, relâchée holdMs plus tard (temps invité). */
+function tap(bank, pin, holdMs = 150) {
+  if (!child) return { ok: false, reason: 'émulateur arrêté' };
+  try { child.stdin.write(`${JSON.stringify({ type: 'tap', bank, pin, holdMs })}\n`); }
+  catch { return { ok: false, reason: 'émulateur arrêté' }; }
+  return { ok: true };
+}
+
 function status() {
   return { ...state, running: Boolean(child), ...emulatorFiles() };
 }
 
-module.exports = { start, stop, key, status, onState, onFrame, emulatorFiles, emulatorDirectory };
+module.exports = { start, stop, key, tap, status, onState, onFrame, emulatorFiles, emulatorDirectory };

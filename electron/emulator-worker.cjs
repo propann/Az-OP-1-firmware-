@@ -172,6 +172,15 @@ function onMessage(message) {
       if (!op1 || !running) return;
       const { bank, pin, pressed, delayMs } = message;
       op1._op1_key(Number(bank), Number(pin), pressed ? 1 : 0, Number(delayMs ?? 0));
+    } else if (message.type === 'tap') {
+      // Impulsion : pressée maintenant, relâchée holdMs plus tard en temps invité — la recette
+      // prouvée en headless (boot.mjs) : un appui-relâchement instantané peut être manqué par le
+      // balayage TWI du firmware, il faut tenir la touche un peu.
+      if (!op1 || !running) return;
+      const nowMs = op1._op1_guest_ns() / 1e6;
+      const hold = Number(message.holdMs ?? 150);
+      op1._op1_key(Number(message.bank), Number(message.pin), 1, nowMs);
+      op1._op1_key(Number(message.bank), Number(message.pin), 0, nowMs + hold);
     } else if (message.type === 'frames') {
       send('status', { state: running ? 'en marche' : 'arrêté', frames, guestSeconds: op1 ? op1._op1_guest_ns() / 1e9 : 0 });
     }

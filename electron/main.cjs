@@ -1127,9 +1127,24 @@ app.whenReady().then(async () => {
       if (process.env.OP1_EMU_TEST === '1') {
         try {
           const target = Number(process.env.OP1_EMU_FRAMES || 3);
+          // Impulsion clavier optionnelle : OP1_EMU_TAP="bank,pin" à la OP1_EMU_TAP_AT-ième image.
+          // La preuve « touche → écran » : la trame d'avant et celle d'après doivent différer.
+          const tapSpec = String(process.env.OP1_EMU_TAP || '').trim();
+          const tapAt = Number(process.env.OP1_EMU_TAP_AT || Math.max(1, Math.floor(target / 2)));
           let seen = 0;
           let last = null;
-          const off = emulator.onFrame(frame => { seen += 1; last = frame; });
+          let atTap = null;
+          let tapped = false;
+          const off = emulator.onFrame(frame => {
+            seen += 1;
+            last = frame;
+            if (tapSpec && !tapped && seen >= tapAt) {
+              atTap = frame;
+              tapped = true;
+              const [bank, pin] = tapSpec.split(',').map(part => Number(part.trim()));
+              emulator.tap(bank, pin);
+            }
+          });
           const started = emulator.start();
           const waitMs = Number(process.env.OP1_EMU_WAIT_MS || 45000);
           const deadline = Date.now() + waitMs;
@@ -1141,11 +1156,30 @@ app.whenReady().then(async () => {
           // OP1_EMU_KEEP=1 laisse l'émulateur tourner : la capture d'écran qui suit doit montrer
           // l'image émulée dans la découpe du panneau, pas un écran revenu au SVG.
           if (process.env.OP1_EMU_KEEP !== '1') emulator.stop();
+          // Empreinte d'une trame RGB565 : SHA-256 + pixels allumés (seuil 40 sur les canaux,
+          // comme l'analyse des PNG de preuve headless).
+          const fingerprint = (frame) => {
+            const source = new Uint16Array(frame.pixels);
+            let lit = 0;
+            for (let index = 0; index < source.length; index += 1) {
+              const value = source[index];
+              const red = ((value >> 11) & 0x1f) << 3;
+              const green = ((value >> 5) & 0x3f) << 2;
+              const blue = (value & 0x1f) << 3;
+              if (red > 40 || green > 40 || blue > 40) lit += 1;
+            }
+            return { lit, sha256: crypto.createHash('sha256').update(Buffer.from(frame.pixels)).digest('hex') };
+          };
           report.emulator = {
             started, state: finalState.state, frames: seen,
             guestSeconds: finalState.guestSeconds, dir: finalState.dir, ldr: finalState.ldr,
             files: finalState.files.map(file => `${file.name}:${file.present ? file.bytes : 'absent'}`),
           };
+          if (tapSpec) {
+            report.emulator.tap = { spec: tapSpec, atFrame: tapped ? tapAt : null };
+            if (atTap) report.emulator.beforeTap = fingerprint(atTap);
+            if (tapped && last) report.emulator.afterTap = fingerprint(last);
+          }
           if (last) {
             const frame = last;
             // RGB565 -> BGRA pour nativeImage, puis PNG : la meme preuve qu'une capture d'ecran.
