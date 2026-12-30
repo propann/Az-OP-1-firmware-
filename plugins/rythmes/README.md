@@ -1,13 +1,14 @@
 # rythmes — séquenceur de rythmes pour l'OP-1 (plugin kennel)
 
-Un séquenceur de batterie qui arrive avec **32 barres déjà remplies** : 8 styles × 4 variations.
-On choisit le style à l'encodeur bleu, chaque touche lance une variation, tout est calé sur le
-tempo de la machine.
+Un séquenceur de batterie qui arrive avec **480 barres déjà remplies** : 20 styles × 24 variations,
+une par touche du clavier.
+On choisit le style à l'encodeur vert ; en mode batterie, chaque touche du clavier lance une
+barre, tout est calé sur le tempo de la machine.
 
 | Réglage | Geste |
 |---|---|
-| style | encodeur **vert** (HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK) |
-| variation | touches 1 à 4 (A à D) — chaque touche est un séquenceur |
+| style | encodeur **vert** — 20 styles (HOUSE, TECHNO, HARDTECH, MELODIC, AFROHOUS, AMAPIANO, AFROBEAT, DRILL, TRAP, PHONK, JERSEY, BAILE, DEMBOW, DANCEHAL, DNB, JUNGLE, UKGAR, BREAK, BOOMBAP, DISCO) |
+| variation | en mode batterie, les 24 touches du clavier (A à X) — une touche, une barre |
 | tenir la lecture | appui sur l'encodeur **bleu** (bascule) |
 | **pad de la ligne** | encodeur **bleu** — la ligne en cours passe d'un pad à l'autre (1 à 24) |
 | ligne à régler | **Shift + bleu** : ligne 1 à 6 (kick, snare, charleston fermé, ouvert, clap, tom) |
@@ -20,14 +21,15 @@ En mode batterie, chaque ligne vise **le pad qu'on lui donne** : un kit ne place
 même endroit qu'un autre (mesuré : le grave tombe au pad 1 sur certains kits, au 8 ou au 20 sur
 d'autres). Les six valeurs à saisir pour les kits de l'appareil sont dans
 [`docs/CONVENTION-SONS-OP1.md`](../../docs/CONVENTION-SONS-OP1.md) et, en machine,
-`data/convention-pads.json`. En mode synthèse, la même grille joue une pentatonique.
+`data/convention-pads.json`. En mode synthèse le clavier garde son rôle (les notes du kit) et le
+séquenceur continue sa barre : le plugin ne prend les touches qu'en mode batterie.
 
 ## Ce qui est prouvé, et comment
 
 ```bash
-./build.sh test     # 505 contrôles de la grille, gcc natif, 0 échec
+./build.sh test     # 9 676 contrôles de la grille, gcc natif, 0 échec
 ./build.sh check    # syntaxe du plugin contre les en-têtes du SDK (gcc -m32)
-./rythmes_grid_test.exe --grid   # les 32 barres, lisibles
+./rythmes_grid_test.exe --grid   # les 480 barres, lisibles
 ```
 
 Le détail des barres est dans [`docs/RYTHMES-GRILLES.md`](../../docs/RYTHMES-GRILLES.md),

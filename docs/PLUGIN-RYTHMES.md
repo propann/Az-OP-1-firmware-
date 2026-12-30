@@ -11,8 +11,8 @@ ici, on parle du plugin lui-même, de sa musique et de ses preuves.
 
 | Ce qu'on veut | Ce qu'on touche |
 |---|---|
-| choisir le style | encodeur **vert** — HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK |
-| changer de variation | **touches 1 à 4** = variations A à D |
+| choisir le style | encodeur **vert** — 20 styles, de HOUSE à DISCO (liste plus bas) |
+| changer de barre | en mode batterie, **les 24 touches du clavier** = variations A à X |
 | entendre sans tenir la touche | appui sur l'encodeur **bleu** (bascule tenir) |
 | régler le pad d'une ligne | encodeur **bleu**, ligne choisie par **Shift + bleu** (1 à 6) |
 | repartir d'une disposition connue | appui sur **vert** = STOCK, appui sur **rouge** = PACKED |
@@ -20,29 +20,45 @@ ici, on parle du plugin lui-même, de sa musique et de ses preuves.
 | raccourcir les notes | **Shift + blanc** (tenue 5–100 %) |
 | remplir le dernier temps | encodeur **rouge** (fills 0–3, appui = retour à la barre écrite) |
 
-**Sur chaque touche, un nouveau séquenceur** : les quatre premières touches ne transposent pas,
-elles changent de barre. C'est le geste demandé — une touche, une variation, sans menu.
+**Sur chaque touche, un nouveau séquenceur** : le clavier ne transpose pas, il change de barre.
+C'est le geste demandé — une touche, une barre, sans menu. Les 24 barres d'un style sont les
+4 squelettes (la grosse caisse et la caisse claire du genre) × 6 couches (sec, charleston,
+doubles, ouvert, clap, tom et fill) : chaque touche change la couleur sans quitter le style.
+
+Le crochet `key()` du plugin ne prend **rien** : il reçoit les codes du KeyHandler avant le player,
+et consommer une touche là empêcherait le player de la voir. Le clavier est pris par
+`down()`/`up()`, qui reçoivent l'index de touche 0..23 (`op1_feature_seq.h`), et **seulement en
+mode batterie** : en mode synthèse le clavier garde ses notes. C'est écrit dans le code, à côté
+de la fonction, parce que c'est le genre de détail qui se « corrige » à tort.
 
 ## Combien il y en a, exactement
 
 | Ce qu'on compte | Nombre |
 |---|---|
-| styles | **8** — HOUSE, TECHNO, FUNK, TRAP, AFRO, LATIN, ELECTRO, BREAK |
-| variations par style | **4** — A, B, C, D |
-| barres déjà remplies | **32** (8 × 4) |
+| styles | **20** — HOUSE, TECHNO, HARDTECH, MELODIC, AFROHOUS, AMAPIANO, AFROBEAT, DRILL, TRAP, PHONK, JERSEY, BAILE, DEMBOW, DANCEHAL, DNB, JUNGLE, UKGAR, BREAK, BOOMBAP, DISCO |
+| variations par style | **24** — A à X, une par touche du clavier |
+| barres déjà remplies | **480** (20 × 24) |
 | pas par barre | **16** doubles-croches, soit une mesure de 4/4 |
 | pistes par barre | **6** — kick, snare, charleston fermé, charleston ouvert, clap, tom bas |
-| frappes écrites au total | **561** (comptées par le binaire de test, `--grid`) |
+| frappes écrites au total | **8 483** (comptées par le binaire de test, `--grid`), dont 850 notes fantômes |
+| tailles | `.text 5 108`, `.rodata 12 152` (les masques des 480 barres), `.data 72`, `.bss 624` |
 | pads disponibles sur la machine | **24** (`OP1_DRUM_PADS` dans l'API drum du SDK) |
 
 ## La musique, et où elle vit
 
-`plugins/rythmes/rythmes_grid.c` — **32 barres écrites en clair**, 16 doubles-croches par piste.
-Le format est le même que celui du modèle de batterie du SDK : `x` frappe, `X` accent, `o` fantôme,
-`.` silence.
+La musique est décrite **en clair** dans `tools/op1rhythms.py` : pour chaque style, quatre
+squelettes (grosse caisse, caisse claire, percussion identitaire) et les cellules de charleston,
+charleston ouvert et clap, 16 doubles-croches par ligne, `x` frappe, `X` accent, `o` fantôme,
+`.` silence. `rythmes_bars.h` en est la forme compilée — deux bits par pas, 20 × 24 × 6 × 4 octets,
+12 Ko au lieu des ~60 Ko de texte — et il est **engendré**, jamais écrit à la main :
+`python tools/op1rhythms.py --check` refuse toute divergence entre le fichier et la description.
 
-Le repli en masques (deux bits par pas, donc accents et fantômes conservés) est fait une fois au
-démarrage, et **la relecture doit redonner le texte d'origine** : c'est un test, pas une intention.
+Pourquoi des masques : 480 barres en texte feraient 49 Ko de `.rodata` et 11 Ko de tables de
+pointeurs, pour la même musique. Les accents et les fantômes sont conservés (deux bits par pas),
+et la relecture masque → ligne → masque est un test, pas une intention.
+
+La liste des 20 styles, avec leur tempo de référence et ce qui fait leur genre, est dans
+[`docs/RYTHMES-GRILLES.md`](RYTHMES-GRILLES.md), avec les 480 barres telles qu'elles sonnent.
 
 ### Où tombent les frappes : les pads ne sont pas au même endroit d'un kit à l'autre
 
@@ -93,8 +109,8 @@ deux dispositions, la table réglée, la borne des 24 pads et le texte affiché.
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille et formats | `./build.sh test` | **505 contrôles, 0 échec** |
-| 8 styles, 4 variations chacun, non vides et distinctes | inclus | oui |
+| grille et formats | `./build.sh test` | **9 676 contrôles, 0 échec** |
+| 20 styles × 24 variations, non vides et distinctes | inclus | oui, 480 |
 | relecture identique au texte écrit | inclus | oui, 192 lignes |
 | swing : pas pairs intacts, 50 % = 6 ticks, 100 % = 12 | inclus | oui |
 | fills déterministes, rien à 0, pas 16 tenu | inclus | oui |
@@ -103,7 +119,7 @@ deux dispositions, la table réglée, la borne des 24 pads et le texte affiché.
 | `.knl` contre un lien `bfin-elf-ld` | `tools/verify_knl.py` (DELTA) | identique octet pour octet, 2 bases |
 | `.knl` relu par l'atelier | `validateKnl` (via `build/check-knl.mjs`, hors dépôt) | `ok`, 0 erreur, 0 avertissement |
 
-`docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 32 barres telles
+`docs/RYTHMES-GRILLES.md` est la sortie du binaire de test (`--grid`) : les 480 barres telles
 qu'elles sonnent, pas une illustration.
 
 ## Le `.knl` : construit et vérifié le 2026-12-30
@@ -117,15 +133,15 @@ La chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) 
 
 | Mesure | Valeur |
 |---|---|
-| fichier | **13 888 octets** |
-| SHA-256 | `3b1ed293d033423131ac52767c9a57c344eec218c2719929985015920ac6fecd` |
-| sections | `.text 5 104`, `.rodata 2 180`, `.data 72`, `.bss 624` |
-| image chargée | **7 356 octets**, 399 relocations, 10 imports |
+| fichier | **21 620 octets** |
+| SHA-256 | `9bdccf337de0fbff371f6aa3dbce91b2aef8f9ec751a368cbfed8da022c0cc75` |
+| sections | `.text 5 024`, `.rodata 12 152`, `.data 72`, `.bss 624` |
+| image chargée | **17 248 octets**, 219 relocations, 10 imports |
 | en-tête | `KNPL` v1, api 1, sorte `feature`, `type rythmes`, **à l'offset 1 400** |
-| CRC32 | `0x8fdf6bb5` |
-| entrée / écran | `0x1424` / `0x14A4` dans l'image |
-| lien `ld` à `0x0299F000` | 7 356 octets identiques, entrée `0x029A0424` |
-| lien `ld` à `0x02A40000` | 7 356 octets identiques, entrée `0x02A41424` |
+| CRC32 | `0x719ce103` |
+| entrée / écran | `0x13D4` / `0x1454` dans l'image |
+| lien `ld` à `0x0299F000` | 17 248 octets identiques, entrée `0x029A03D4` |
+| lien `ld` à `0x02A40000` | 17 248 octets identiques, entrée `0x02A413D4` |
 
 Deux pièges à retenir, tous deux mesurés sur ce fichier :
 

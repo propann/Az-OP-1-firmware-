@@ -11,13 +11,16 @@
 
 #include <stdint.h>
 
-#define RG_STYLES 8
-#define RG_VARS   4
+#define RG_STYLES 20
+#define RG_VARS   24
 #define RG_STEPS  16
 #define RG_ROWS   6
 
 /* Une ligne de pattern : 16 caractères, un par double-croche.
- *   'x' frappe, 'X' frappe accentuée, 'o' note fantôme, '.' silence. */
+ *   'x' frappe, 'X' frappe accentuée, 'o' note fantôme, '.' silence.
+ * Les 20 styles × 24 variations vivent dans `rythmes_bars.h`, engendré par
+ * `tools/op1rhythms.py` depuis la description en clair de chaque style ; ici on ne garde
+ * que les masques, deux bits par pas (12 Ko au lieu de 60 Ko de texte). */
 enum { RG_KICK = 0, RG_SNARE, RG_CHAT, RG_OHAT, RG_CLAP, RG_LOW };
 
 /* Barre repliée : deux bits par pas et par piste (0 silence, 1 fantôme, 2 frappe,
@@ -26,12 +29,7 @@ typedef struct {
     uint32_t mask[RG_ROWS];
 } rg_bar;
 
-typedef struct {
-    const char *row[RG_ROWS];
-} rg_pattern;
-
 extern const char *const rg_style_names[RG_STYLES];
-extern const rg_pattern rg_patterns[RG_STYLES][RG_VARS];
 
 /* Dispositions connues des kits (position de la piste, comptée depuis 0 sur les 24 pads) :
  * STOCK = kit d'usine de la machine (kick 1, snare 3, clap 6, hat 9, hat ouvert 11, tom 13),
@@ -57,9 +55,12 @@ extern const char *const rg_row_names[RG_ROWS];
  * La composition du texte vit ici pour être testée sur l'hôte, pas dans l'écran. */
 void rg_pad_text(char *out, const uint8_t pads[RG_ROWS], int row);
 
-/* Replie un pattern dans des masques. Rend 0 si une ligne n'a pas 16 caractères
- * ou contient autre chose que x X o . — le plugin refuse alors le style. */
+/* Copie la barre d'un style et d'une variation. Rend 0 hors bornes : jamais de devinette. */
 int rg_fold(rg_bar *bar, int style, int variation);
+
+/* Touche du clavier (code du player, 0..23) -> variation, ou -1 pour une autre touche.
+ * Une touche = une barre : c'est le geste du plugin, et il vaut pour les 24 touches. */
+int rg_variation_of_key(int key);
 
 /* Vitesse d'un pas pour une piste : 0 silence, 60 fantôme, 100 frappe, 127 accent. */
 int rg_velocity(uint32_t mask, int step);

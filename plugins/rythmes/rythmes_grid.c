@@ -1,16 +1,22 @@
-/* rythmes — les 32 barres : 8 styles × 4 variations, écrites en clair.
+/* rythmes — les 480 barres : 20 styles × 24 variations, un masque par pas.
  *
- * Chaque ligne fait exactement 16 caractères, un par double-croche :
+ * La musique est décrite en clair dans `tools/op1rhythms.py` (une cellule par piste et par
+ * squelette), et `rythmes_bars.h` en est la forme compilée : deux bits par pas, dans l'ordre
+ * des pistes kick, snare, chat, ohat, clap, tom. Chaque ligne de texte fait 16 pas :
  *   x = frappe · X = frappe accentuée · o = note fantôme · . = silence
- * Le repli en masques est fait au démarrage (rg_fold) : une seule source de vérité,
- * lisible, et le test hôte vérifie que la relecture redonne le texte d'origine.
+ * Le test hôte vérifie que chaque masque se relit en une ligne valide, que les 24 variations
+ * d'un style sont distinctes et qu'elles tombent toutes sur le temps 1.
  *
  * Copyright (C) 2026 Azoth (projet OP-1). GPL-3.0-or-later avec la permission firmware OP-1.
  */
 #include "rythmes_grid.h"
+#include "rythmes_bars.h"      /* les 20 × 24 barres, engendrées par tools/op1rhythms.py */
 
 const char *const rg_style_names[RG_STYLES] = {
-    "HOUSE", "TECHNO", "FUNK", "TRAP", "AFRO", "LATIN", "ELECTRO", "BREAK",
+    "HOUSE", "TECHNO", "HARDTECH", "MELODIC", "AFROHOUS",
+    "AMAPIANO", "AFROBEAT", "DRILL", "TRAP", "PHONK",
+    "JERSEY", "BAILE", "DEMBOW", "DANCEHAL", "DNB",
+    "JUNGLE", "UKGAR", "BREAK", "BOOMBAP", "DISCO",
 };
 
 /* Dispositions des kits, positions comptées depuis 0 sur les 24 pads de la machine.
@@ -52,66 +58,6 @@ void rg_pad_text(char *out, const uint8_t pads[RG_ROWS], int row)
     *out = 0;
 }
 
-#define _ "................"
-
-const rg_pattern rg_patterns[RG_STYLES][RG_VARS] = {
-    /* ---------------- HOUSE ---------------- */
-    {
-        { { "x...x...x...x...", "................", "..x...x...x...x.", "....x.......x...", "....x.......x...", _ } },
-        { { "x...x...x...x...", "................", ".x.x.x.x.x.x.x.x", "..x...x...x...x.", "....x.......x...", _ } },
-        { { "x...x...x...x...", "................", "x.x.x.x.x.x.x.x.", "................", "....x.......x...", "..............x." } },
-        { { "x..x..x...x..x..", "....x.......x...", "..x...x...x...x.", "....x.......x...", "................", _ } },
-    },
-    /* ---------------- TECHNO ---------------- */
-    {
-        { { "x...x...x...x...", "................", "x.x.x.x.x.x.x.x.", "..x...x...x...x.", "....x.......x...", _ } },
-        { { "x...x...x...x...", "................", ".x.x.x.x.x.x.x.x", "................", "....x.......x...", _ } },
-        { { "x...x...x...x...", "................", "XxxxXxxxXxxxXxxx", "....x.......x...", "....x.......x...", _ } },
-        { { "x...x...x...x...", "................", "x.xxx.x.x.xxx.x.", "................", "....x.......x...", "........x.x....." } },
-    },
-    /* ---------------- FUNK ---------------- */
-    {
-        { { "x..x..x...x..x..", "....x..x..x.x...", "x.x.x.x.x.x.x.x.", "................", "............x...", _ } },
-        { { "x.x...x..x...x..", "....x.o...x..x..", "xXxXxXxXxXxXxXxX", "..x.......x.....", _, _ } },
-        { { "x.....x...x....x", "....x.......x..x", "x.xxx.x.x.xxx.x.", "................", _, _ } },
-        { { "x..x..x...x..x..", "....x.o..ox..x..", "x.x.x.x.x.x.x.x.", "..........x.....", _, _ } },
-    },
-    /* ---------------- TRAP ---------------- */
-    {
-        { { "x.......x.x.....", "........x.......", "xxxxxxxxxxxxxxxx", "................", "........x.......", _ } },
-        { { "x.....x...x.....", "........x.......", "x.xxx.xxx.xxx.xx", "...............x", _, _ } },
-        { { "x..x....x..x....", "........x.......", "xxxxxxxxxxxxxxxx", "................", "................", "..............x." } },
-        { { "x.......x...x...", "........x.......", "xxxxxxxxxxxxxxxx", "................", "................", _ } },
-    },
-    /* ---------------- AFRO ---------------- */
-    {
-        { { "x..x..x...x..x..", "................", "..x..x..x..x..x.", "................", "..x..x..x..x..x.", "....x......x...." } },
-        { { "x...x..x..x.....", "................", ".x.x.x.x.x.x.x.x", "................", "................", "....x...x...x..." } },
-        { { "x..x..x...x..x..", "................", "x.x.x.x.x.x.x.x.", "................", "................", "..x...x...x...x." } },
-        { { "x.x..x....x.x...", "................", ".x..x..x.x..x..x", "................", "................", ".....x.....x...." } },
-    },
-    /* ---------------- LATIN ---------------- */
-    {
-        { { "x...x...x...x...", "................", "..x...x...x...x.", "................", "................", "x..x..x...x..x.." } },
-        { { "x..x..x...x..x..", "................", "x.x.x.x.x.x.x.x.", "................", "....x.......x...", "..x..x..x..x..x." } },
-        { { "x...x...x...x...", "................", ".x.x.x.x.x.x.x.x", "................", "................", "x.x.x.x.x.x.x.x." } },
-        { { "x.....x...x.....", "................", "..x.x...x..x.x..", "................", "........x.......", "....x......x...." } },
-    },
-    /* ---------------- ELECTRO ---------------- */
-    {
-        { { "x...x...x...x...", "....x.......x...", "x.x.x.x.x.x.x.x.", "................", _, _ } },
-        { { "x..x....x..x....", "....x.......x...", "xxxxxxxxxxxxxxxx", "....x.......x...", _, _ } },
-        { { "x...x...x...x...", "....x.......x...", "..x...x...x...x.", "................", "................", "............x.x." } },
-        { { "x.x.x...x...x.x.", "....x.......x...", "x.x.x.x.x.x.x.x.", "................", "......x.....x...", _ } },
-    },
-    /* ---------------- BREAK ---------------- */
-    {
-        { { "x.......x.x.....", "....x.....x.....", "x.x.x.x.x.x.x.x.", "..x.......x.....", _, _ } },
-        { { "x.....x.x.......", "....x..x..x..x..", "xxxxxxxxxxxxxxxx", "................", _, _ } },
-        { { "x..x......x.x...", "....x.......x.x.", "x.xxx.xxx.xxx.xx", "................", "................", "..............x." } },
-        { { "x.......x..x....", "....x.o...x.....", "x.x.x.x.x.x.x.x.", "....x.......x...", _, _ } },
-    },
-};
 
 /* Deux bits par pas, du pas 0 (bits 0-1) au pas 15 (bits 30-31). */
 int rg_mask_of(const char *row, uint32_t *mask)
@@ -155,13 +101,14 @@ int rg_velocity(uint32_t mask, int step)
 int rg_fold(rg_bar *bar, int style, int variation)
 {
     if (!bar || style < 0 || style >= RG_STYLES || variation < 0 || variation >= RG_VARS) return 0;
-    const rg_pattern *pattern = &rg_patterns[style][variation];
-    for (int row = 0; row < RG_ROWS; row += 1) {
-        uint32_t mask;
-        if (!rg_mask_of(pattern->row[row], &mask)) return 0;
-        bar->mask[row] = mask;
-    }
+    for (int row = 0; row < RG_ROWS; row += 1) bar->mask[row] = rg_bars[style][variation][row];
     return 1;
+}
+
+/* 24 touches, une barre par touche. Hors de là, le clavier garde son rôle (notes, MIDI). */
+int rg_variation_of_key(int key)
+{
+    return key >= 0 && key < RG_VARS ? key : -1;
 }
 
 int rg_swing_ticks(int step, int swing)

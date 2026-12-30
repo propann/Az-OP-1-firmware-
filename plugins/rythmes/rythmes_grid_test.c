@@ -1,8 +1,9 @@
 /* rythmes — tests de la grille, compilés et exécutés sur l'hôte (gcc), hors firmware.
  *
- * Ce qui est prouvé ici : les 32 barres sont bien formées, chaque style a quatre
- * variations réellement différentes, le repli est réversible, le swing tombe sur les
- * bons pas, les fills sont déterministes et les pads visent la bonne position du kit.
+ * Ce qui est prouvé ici : les 20 styles × 24 variations (480 barres) sont bien formées,
+ * chaque style a 24 barres réellement différentes, une touche du clavier vaut une barre,
+ * la relecture d'un masque redonne une ligne valide, le swing tombe sur les bons pas, les
+ * fills sont déterministes et les pads visent la bonne position du kit.
  *
  * Copyright (C) 2026 Azoth (projet OP-1). GPL-3.0-or-later avec la permission firmware OP-1.
  */
@@ -23,7 +24,7 @@ static void check(int ok, const char *what, const char *detail)
     }
 }
 
-/* Mode « grille » : imprime les 32 barres telles qu'elles sonnent, pour la documentation
+/* Mode « grille » : imprime les 480 barres telles qu'elles sonnent, pour la documentation
  * et pour l'œil. Aucun contrôle n'est sauté : c'est un mode de lecture, pas un test. */
 static void print_grids(void)
 {
@@ -53,36 +54,47 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    /* 1. Les huit styles existent et sont complets. */
+    /* 1. Les vingt styles existent et sont complets : 24 variations non vides et distinctes. */
     for (int style = 0; style < RG_STYLES; style += 1) {
         char detail[64];
         snprintf(detail, sizeof detail, "%s", rg_style_names[style]);
-        check(rg_style_ok(style), "style complet (4 variations non vides et distinctes)", detail);
+        check(rg_style_ok(style), "style complet (24 variations non vides et distinctes)", detail);
     }
 
-    /* 2. Chaque ligne fait exactement 16 caractères et ne contient que x X o . */
+    /* 2. Chaque piste se relit en une ligne de 16 caracteres valides (x X o .). */
     for (int style = 0; style < RG_STYLES; style += 1)
-        for (int variation = 0; variation < RG_VARS; variation += 1)
+        for (int variation = 0; variation < RG_VARS; variation += 1) {
+            rg_bar bar;
+            if (!rg_fold(&bar, style, variation)) { check(0, "repli de la barre", rg_style_names[style]); continue; }
             for (int row = 0; row < RG_ROWS; row += 1) {
-                const char *line = rg_patterns[style][variation].row[row];
-                uint32_t mask;
+                char line[RG_STEPS + 1];
                 char detail[96];
-                snprintf(detail, sizeof detail, "%s/%d piste %d (%zu car.)", rg_style_names[style], variation,
-                         row, strlen(line));
-                check(rg_mask_of(line, &mask) == 1, "ligne de 16 caracteres valides", detail);
+                uint32_t back = 0;
+                rg_row_text(bar.mask[row], line);
+                snprintf(detail, sizeof detail, "%s/%d piste %d", rg_style_names[style], variation, row);
+                check(strlen(line) == RG_STEPS, "ligne de 16 caracteres", detail);
+                check(rg_mask_of(line, &back) == 1, "ligne relue valide", detail);
+                check(back == bar.mask[row], "relecture identique au masque", detail);
             }
+        }
 
-    /* 3. Le repli est réversible : la relecture redonne le texte d'origine. */
-    for (int style = 0; style < RG_STYLES; style += 1)
-        for (int variation = 0; variation < RG_VARS; variation += 1)
-            for (int row = 0; row < RG_ROWS; row += 1) {
-                uint32_t mask;
-                char back[RG_STEPS + 1];
-                const char *line = rg_patterns[style][variation].row[row];
-                rg_mask_of(line, &mask);
-                rg_row_text(mask, back);
-                check(strcmp(back, line) == 0, "relecture identique au texte ecrit", line);
-            }
+    /* 3. Une touche du clavier (0..23) vaut une barre, et rien d'autre. */
+    {
+        int ok = 1;
+        for (int key = 0; key < RG_VARS; key += 1) if (rg_variation_of_key(key) != key) ok = 0;
+        check(ok, "les 24 touches du clavier tombent sur les 24 variations", NULL);
+        check(rg_variation_of_key(-1) == -1, "touche -1 : laissee au clavier", NULL);
+        check(rg_variation_of_key(RG_VARS) == -1, "touche au-dela du clavier : laissee", NULL);
+        check(RG_VARS == 24, "24 variations par style, comme de touches", NULL);
+        check(RG_STYLES == 20, "20 styles", NULL);
+        int names = 1;
+        for (int a = 0; a < RG_STYLES; a += 1) {
+            if (!rg_style_names[a] || !rg_style_names[a][0]) names = 0;
+            for (int b = 0; b < a; b += 1)
+                if (strcmp(rg_style_names[a], rg_style_names[b]) == 0) names = 0;
+        }
+        check(names, "20 noms de styles, non vides et distincts", NULL);
+    }
 
     /* 4. Chaque barre a un kick sur le temps 1 : le repère d'un rythme dansable. */
     for (int style = 0; style < RG_STYLES; style += 1)
@@ -92,27 +104,37 @@ int main(int argc, char **argv)
             check(rg_velocity(bar.mask[RG_KICK], 0) > 0, "kick sur le premier temps", rg_style_names[style]);
         }
 
-    /* 5. Accents et fantômes gardés : TECHNO/C a un accent sur chaque temps,
-     *    FUNK/B a des accents, TRAP/A pas un accent (16e plats). */
+    /* 5. Accents et fantomes : le temps 1 est accentue, la caisse claire et le clap aussi,
+     *    les fantomes existent, et une couche dense ne melange pas les deux. */
     {
-        rg_bar bar;
-        rg_fold(&bar, 1, 2);
-        int accents = 0;
-        for (int step = 0; step < RG_STEPS; step += 1) if (rg_velocity(bar.mask[RG_CHAT], step) == 127) accents += 1;
-        check(accents == 4, "TECHNO/C : un accent de charleston par temps", NULL);
-
-        rg_fold(&bar, 2, 1);
-        int ghost = 0;
-        for (int step = 0; step < RG_STEPS; step += 1) if (rg_velocity(bar.mask[RG_SNARE], step) == 60) ghost += 1;
-        check(ghost == 1, "FUNK/B : une note fantome de caisse claire", NULL);
-
-        rg_fold(&bar, 3, 3);
-        int flat = 0;
-        for (int step = 0; step < RG_STEPS; step += 1)
-            if ((bar.mask[RG_CHAT] >> (step * 2)) & 3u) {
-                if (((bar.mask[RG_CHAT] >> (step * 2)) & 3u) != 2) flat = 1;
+        int kick_accent = 1, backbeat = 1, ghosts = 0;
+        for (int style = 0; style < RG_STYLES; style += 1)
+            for (int variation = 0; variation < RG_VARS; variation += 1) {
+                rg_bar bar;
+                rg_fold(&bar, style, variation);
+                if (rg_velocity(bar.mask[RG_KICK], 0) != 127) kick_accent = 0;
+                for (int step = 0; step < RG_STEPS; step += 1) {
+                    if (rg_velocity(bar.mask[RG_SNARE], step) == 60) ghosts += 1;
+                    if (rg_velocity(bar.mask[RG_CLAP], step) == 60) ghosts += 1;
+                }
+                /* Un contretemps est soit accentue (frappe), soit une note fantome assume : jamais une
+                 * frappe molle. C'est la difference entre un backbeat et un clic. */
+                const int snare4 = rg_velocity(bar.mask[RG_SNARE], 4);
+                const int clap12 = rg_velocity(bar.mask[RG_CLAP], 12);
+                if (snare4 == 100 || clap12 == 100) backbeat = 0;
             }
-        check(flat == 0, "TRAP/D : charleston en doubles-croches non accentuees", NULL);
+        check(kick_accent, "le temps 1 est accentue dans les 480 barres", NULL);
+        check(backbeat, "les contretemps de caisse claire et de clap sont accentues", NULL);
+        check(ghosts > 0, "les notes fantomes existent dans la bibliotheque", NULL);
+
+        rg_bar bar;
+        rg_fold(&bar, 1, 2);            /* TECHNO / C : charleston dense */
+        int flat = 1;
+        for (int step = 0; step < RG_STEPS; step += 1) {
+            const int velocity = rg_velocity(bar.mask[RG_CHAT], step);
+            if (velocity && velocity != 100 && velocity != 127) flat = 0;
+        }
+        check(flat, "TECHNO/C : charleston dense sans fantome", NULL);
     }
 
     /* 6. Swing : rien sur les pas pairs, 12 ticks au maximum sur les impairs. */

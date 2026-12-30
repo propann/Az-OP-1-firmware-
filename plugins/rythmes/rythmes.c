@@ -1,8 +1,8 @@
-/* rythmes — séquenceur de rythmes : 8 styles, 4 variations chacun, swing et fills.
+/* rythmes — séquenceur de rythmes : 20 styles, 24 variations chacun, swing et fills.
  *
  * L'écran du séquenceur (slot 0x2D) montre le style, la variation, les quatre réglages et
  * la grille des 16 pas ; deux batteurs y battent la mesure (kick à gauche, caisse claire à
- * droite). Quatre touches choisissent la variation, les encodeurs règlent style, swing,
+ * droite). Chaque touche du clavier choisit une barre (24 par style), les encodeurs règlent style, swing,
  * tenue et fills. Le tempo est celui de la machine : le player avance sur le tick du
  * séquenceur (96 par noire), donc un changement de BPM ou le transport de la bande
  * s'entendent tout de suite.
@@ -114,11 +114,16 @@ static void play_step(int mode, rg_state *s)
 static int down(void *self, int key)
 {
     (void)self;
-    /* Quatre touches = quatre variations : c'est le geste demandé, une touche par séquenceur. */
-    if (key < 0 || key >= RG_VARS) return 0;
+    /* En mode batterie, une touche = une barre, sur les 24 touches du clavier : c'est le geste
+     * demandé. Le player reçoit l'index de touche 0..23 (op1_feature_seq.h), pas le code du
+     * KeyHandler. En mode synthèse on ne prend rien : le clavier y joue les notes du kit, et le
+     * séquenceur continue sa barre — voler 24 touches pour changer de variation y serait gratuit. */
     const int mode = MODE();
+    if (mode != 1) return 0;
+    const int variation = rg_variation_of_key(key);
+    if (variation < 0) return 0;
     ensure(mode);
-    if (!select_bar(mode, st[mode].style, key)) return 0;
+    if (!select_bar(mode, st[mode].style, variation)) return 0;
     stop(&st[mode]);
     st[mode].running = 1;
     return 1;
@@ -127,7 +132,7 @@ static int down(void *self, int key)
 static int up(void *self, int key)
 {
     (void)self;
-    if (key < 0 || key >= RG_VARS) return 0;
+    if (MODE() != 1 || rg_variation_of_key(key) < 0) return 0;
     const int mode = MODE();
     if (!st[mode].latch) stop(&st[mode]);
     return 1;
@@ -313,11 +318,13 @@ static void press(int mode, int knob, int shift)
     dirty();
 }
 
-/* Une touche hors des quatre variations est laissée au reste de la machine. */
+/* Ne rien prendre ici, exprès : ce crochet reçoit les codes du KeyHandler (0x27, 0x0D, 0x28…,
+ * voir latch.c key_index) AVANT le player, et consommer une touche ici empêcherait le player
+ * de la voir — donc de changer de barre. Le clavier est pris par down()/up(), plus bas. */
 static int key(int mode, int code, int pressed, int shift)
 {
-    (void)mode; (void)pressed; (void)shift;
-    return code >= 0 && code < RG_VARS;
+    (void)mode; (void)code; (void)pressed; (void)shift;
+    return 0;
 }
 
 static void midi_start(void)
