@@ -1,17 +1,26 @@
 // Worker d'émulation : le module WebAssembly d'op1emu tourne ici, pas dans le processus principal.
 //
-// Pourquoi un worker : un slice `op1_step(100)` peut durer plusieurs secondes quand l'émulateur
-// compile un bloc. Dans le processus principal, la fenêtre se figerait à chaque fois.
+// Deux transports, une seule logique d'émulation :
+// - fil d'exécution (worker_threads) : OP1_EMU_TRANSPORT absent ;
+// - processus Node fils (stdio JSON) : OP1_EMU_TRANSPORT=stdio — le mode que l'atelier utilise.
+//   Le tas du V8 d'Electron explose sur le module wasm scindé (crash natif mesuré à ~1,1 Go de
+//   tas vif, deux fois le RSS total du même boot sous Node 26) : le processus fils donne à
+//   l'émulateur le V8 de Node, et un crash de l'émulateur ne tue plus l'atelier.
 //
 // Ce que le worker reçoit : {type:'start'}, {type:'stop'}, {type:'key'}, {type:'pause'}.
 // Ce qu'il envoie : {type:'status'}, {type:'frame', width, height, pixels} (RGB565, transféré),
 // {type:'log'}, {type:'error'}.
 
-const { parentPort, workerData } = require('node:worker_threads');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
+
+const IN_CHILD = process.env.OP1_EMU_TRANSPORT === 'stdio';
+const parentPort = IN_CHILD ? null : require('node:worker_threads').parentPort;
+const workerData = IN_CHILD
+  ? { dir: process.env.OP1_EMU_DIR, ldr: process.env.OP1_EMU_LDR || 'boot.ldr' }
+  : require('node:worker_threads').workerData;
 
 const DETERMINISTIC = 1;
 const NAND_SNAPSHOT = 2;
@@ -25,10 +34,31 @@ let running = false;
 let lastFrameAt = 0;
 let frames = 0;
 
-const say = (message) => parentPort.postMessage({ type: 'log', message: String(message) });
+const say = (message) => send('log', { message: String(message) });
 
+/** Envoyer un message au parent : postMessage (fil) ou ligne JSON sur stdout (processus fils). */
 function send(type, extra = {}) {
-  parentPort.postMessage({ type, ...extra });
+  if (IN_CHILD) {
+    const payload = { type, ...extra };
+    if (payload.pixels) payload.pixels = Buffer.from(payload.pixels).toString('base64');
+    process.stdout.write(`${JSON.stringify(payload)}\n`);
+  } else {
+    parentPort.postMessage({ type, ...extra });
+  }
+}
+
+// Journal fichier de diagnostic (OP1_EMU_DIAG) : survit à un crash du processus.
+const diagPath = process.env.OP1_EMU_DIAG ? path.resolve(process.env.OP1_EMU_DIAG) : null;
+function diag(step) {
+  if (!diagPath) return;
+  try {
+    const v8 = require('node:v8');
+    const h = v8.getHeapStatistics();
+    const mu = process.memoryUsage();
+    fs.appendFileSync(diagPath,
+      `${new Date().toISOString()} ${step} limite=${Math.round(h.heap_size_limit / 1048576)}Mo ` +
+      `heap=${Math.round(mu.heapUsed / 1048576)}Mo rss=${Math.round(mu.rss / 1048576)}Mo externe=${Math.round(mu.external / 1048576)}Mo\n`);
+  } catch { /* le diagnostic ne doit jamais casser le worker */ }
 }
 
 /** Monter le dossier de travail comme racine du FS émulé (NODEFS ne résout pas /hostC:/…). */
@@ -46,7 +76,7 @@ async function start() {
     nand: path.join(dir, 'nand.bin'),
     otp: path.join(dir, 'otp.bin'),
     bootrom: path.join(dir, 'bootrom.bin'),
-    ldr: path.join(dir, 'boot.ldr'),
+    ldr: path.join(dir, workerData.ldr || 'boot.ldr'),
   };
 
   for (const [name, file] of Object.entries(files)) {
@@ -56,9 +86,11 @@ async function start() {
   if (nandSize !== NAND_BYTES) throw new Error(`nand.bin fait ${nandSize} octets, attendu ${NAND_BYTES}`);
   if (fs.statSync(files.otp).size !== OTP_BYTES) throw new Error('otp.bin doit faire 8 192 octets');
 
+  diag('start');
   send('status', { state: 'chargement', dir });
   const createOp1 = (await import(pathToFileURL(files.module).href)).default;
 
+  diag('module importe');
   op1 = await createOp1({
     print: line => say(line),
     printErr: line => say(line),
@@ -71,7 +103,7 @@ async function start() {
     frames += 1;
     // RGB565 : on transmet tel quel, le rendu convertit. Copie, car le tampon est réutilisé.
     const bytes = new Uint8Array(op1.HEAPU8.subarray(pointer, pointer + width * height * 2));
-    send('frame', { width, height, pixels: bytes.buffer }, [bytes.buffer]);
+    send('frame', { width, height, pixels: bytes.buffer });
     if (frames === 1) say(`première frame ${width}×${height}`);
   };
 
@@ -85,6 +117,7 @@ async function start() {
   mountDirectory(FS, work, '/data');
   FS.chdir('/data');
 
+  diag('createOp1 ok');
   const nand = op1.stringToNewUTF8('/store/nand.bin');
   const ldr = op1.stringToNewUTF8('/data/prog.ldr');
   const started = op1._op1_start(nand, ldr, DETERMINISTIC | NAND_SNAPSHOT, 0, 0);
@@ -92,6 +125,7 @@ async function start() {
   op1._free(ldr);
   if (started !== 0) throw new Error("op1_start a échoué");
 
+  diag('op1_start ok');
   op1._op1_accel(100, -100, 500);
   op1._op1_volume(128);
 
@@ -105,6 +139,7 @@ function pump() {
   if (!running || !op1) return;
   setImmediate(() => {
     try {
+      if (frames > 0 && frames % 20 === 0) diag(`pump frame=${frames}`);
       if (op1._op1_step(100) < 0) {
         running = false;
         send('status', { state: 'terminé', frames });
@@ -125,13 +160,14 @@ function stop() {
   send('status', { state: 'arrêté', frames });
 }
 
-parentPort.on('message', (message) => {
+function onMessage(message) {
   if (!message || typeof message !== 'object') return;
   try {
     if (message.type === 'start') {
       start().catch(error => send('error', { message: String(error && error.message ? error.message : error) }));
     } else if (message.type === 'stop') {
       stop();
+      if (IN_CHILD) process.exit(0);
     } else if (message.type === 'key') {
       if (!op1 || !running) return;
       const { bank, pin, pressed, delayMs } = message;
@@ -142,4 +178,26 @@ parentPort.on('message', (message) => {
   } catch (error) {
     send('error', { message: String(error && error.message ? error.message : error) });
   }
-});
+}
+
+if (IN_CHILD) {
+  // Processus fils : lignes JSON sur stdin, une commande par ligne.
+  process.stdin.setEncoding('utf8');
+  let buffer = '';
+  process.stdin.on('data', chunk => {
+    buffer += chunk;
+    let cut = buffer.indexOf('\n');
+    while (cut >= 0) {
+      const line = buffer.slice(0, cut);
+      buffer = buffer.slice(cut + 1);
+      if (line.trim()) {
+        try { onMessage(JSON.parse(line)); } catch { /* ligne illisible : ignorée */ }
+      }
+      cut = buffer.indexOf('\n');
+    }
+  });
+  process.stdin.on('end', () => process.exit(0));
+  process.on('disconnect', () => process.exit(0));
+} else {
+  parentPort.on('message', onMessage);
+}

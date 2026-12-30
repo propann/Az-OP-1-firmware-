@@ -196,6 +196,8 @@ export interface EmulatorFile {
   role: string;
   bytes: number;
   present: boolean;
+  /** false = facultatif (ex. partie différée d'un module scindé). */
+  required?: boolean;
 }
 
 export interface EmulatorStatus {
@@ -204,6 +206,7 @@ export interface EmulatorStatus {
   guestSeconds: number;
   running: boolean;
   dir: string;
+  ldr?: string;
   ready: boolean;
   files: EmulatorFile[];
   error?: string;

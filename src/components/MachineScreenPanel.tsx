@@ -202,12 +202,12 @@ export const MachineScreenPanel: React.FC = () => {
                 .finally(() => setEmulatorBusy(false));
             }}
           >arrêter</button>
-          <span className="text-[11px] font-mono text-zinc-500">{emulator?.dir ?? ''}</span>
+          <span className="text-[11px] font-mono text-zinc-500">{emulator?.dir ?? ''}{emulator?.ldr ? ` · LDR ${emulator.ldr}` : ''}</span>
         </div>
 
         {emulator && !emulator.ready && (
           <p className="mt-2 rounded-lg border border-amber-900/60 bg-amber-950/20 p-2 text-[11px] leading-relaxed text-amber-300">
-            Fichiers manquants dans ce dossier : {emulator.files.filter(file => !file.present).map(file => file.name).join(', ')}.
+            Fichiers manquants dans ce dossier : {emulator.files.filter(file => !file.present && file.required !== false).map(file => file.name).join(', ')}.
             Voir <span className="font-mono">docs/EMULATION-OP1EMU.md</span> pour les reconstituer, ou lancer avec
             <span className="font-mono"> OP1_EMU_DIR</span> pointant sur un dossier complet.
           </p>

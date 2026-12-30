@@ -1126,12 +1126,14 @@ app.whenReady().then(async () => {
       }
       if (process.env.OP1_EMU_TEST === '1') {
         try {
-          const collected = [];
-          const off = emulator.onFrame(frame => collected.push(frame));
+          const target = Number(process.env.OP1_EMU_FRAMES || 3);
+          let seen = 0;
+          let last = null;
+          const off = emulator.onFrame(frame => { seen += 1; last = frame; });
           const started = emulator.start();
           const waitMs = Number(process.env.OP1_EMU_WAIT_MS || 45000);
           const deadline = Date.now() + waitMs;
-          while (Date.now() < deadline && collected.length < 3) {
+          while (Date.now() < deadline && seen < target) {
             await new Promise(resolve => setTimeout(resolve, 500));
           }
           off();
@@ -1140,12 +1142,12 @@ app.whenReady().then(async () => {
           // l'image émulée dans la découpe du panneau, pas un écran revenu au SVG.
           if (process.env.OP1_EMU_KEEP !== '1') emulator.stop();
           report.emulator = {
-            started, state: finalState.state, frames: collected.length,
-            guestSeconds: finalState.guestSeconds, dir: finalState.dir,
+            started, state: finalState.state, frames: seen,
+            guestSeconds: finalState.guestSeconds, dir: finalState.dir, ldr: finalState.ldr,
             files: finalState.files.map(file => `${file.name}:${file.present ? file.bytes : 'absent'}`),
           };
-          if (collected.length > 0) {
-            const frame = collected[collected.length - 1];
+          if (last) {
+            const frame = last;
             // RGB565 -> BGRA pour nativeImage, puis PNG : la meme preuve qu'une capture d'ecran.
             const pixels = new Uint8Array(frame.width * frame.height * 4);
             const source = new Uint16Array(frame.pixels);
