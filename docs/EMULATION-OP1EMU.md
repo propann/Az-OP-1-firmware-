@@ -176,8 +176,9 @@ preuves d'interaction — reste **non prouvé** pour le firmware (il l'est pour 
 
 ## Le correctif complet
 
-`patches/op1emu-050-tolerant-nand-et-windows.patch` (5 fichiers, s'applique sur `op1emu`
-`build-main` @ 2649570) :
+`native/patches/op1emu-050-tolerant-nand-et-windows.patch` (5 fichiers, s'applique sur `op1emu`
+`build-main` @ 2649570 — commité aussi dans la copie de travail `patches/op1emu-build/`
+@ `b4a2c44`) :
 
 | Fichier | Correctif |
 |---|---|
