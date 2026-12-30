@@ -2,7 +2,7 @@
 
 Base examinée : `e1fb935d6bd5ac00359a56ae29a63b6bcf035ef5`. Cœur QEMU épinglé :
 `vapier/qemu@ae8fe9a85080fab503230411af068507af91a36c`.
-Pistes reproductibles, pas un correctif ni un résultat de boot réel.
+Audit statique et contre-tests isolés, pas un correctif ni un résultat de boot réel.
 Ne pas publier le LDR local, les octets du firmware, les images de NAND,
 les clés ou OTP ; aucune intervention matérielle dans cette mission.
 
@@ -129,3 +129,56 @@ sorties provenant réellement du firmware.
 Livraison : branche dédiée, tests et rapport avant/après, aucune fusion
 automatique. Le jalon P0 est atteint quand le chargeur s'exécute correctement
 sur plusieurs fixtures indépendantes, pas seulement quand une faute change.
+
+## Contre-tests exécutés le 30 décembre
+
+Fixtures entièrement synthétiques, headers ADI 16 octets avec XOR correct,
+source main `e1fb935`. Python appelle `tools.op1lab.parse_ldr`, TS appelle
+`LdrParser.parse/loadIntoMemory` dans Vitest ; C compile la fonction
+`op1_load_bf52x_ldr` extraite textuellement du patch avec un harnais qui
+journalise les appels `address_space_write`, sans lancer QEMU ni exécuter
+la moindre instruction Blackfin. Référence : `ldr.cpp/.h` non modifiés,
+récupérés au commit op1emu épinglé, compilés avec C++17 et appelés sur les
+mêmes fichiers. Le test Vitest de diagnostic passe parce qu'il constate le
+comportement existant, ce n'est pas une validation du chargeur.
+
+| Fixture | Python | TS / C (résultats identiques) | op1emu |
+|---|---|---|---|
+| FIRST 0xFFA00000 DATA 4 octets, FINAL 0xFF900000 DATA 4 | valide, 4 trailing, hash FINAL nul, entrée FF900000 | valide, 4 octets de FIRST chargés, FINAL ignoré, PC FF900000 | les deux charges utiles lues |
+| Même, FINAL tronqué à 1 octet | valide, 1 trailing, hash FINAL nul | valide, aucune écriture FINAL | refus |
+| FIRST, FILL 8 octets arg 0x12345678, FINAL vide | valide | 78 78 78 78 78 78 78 78 | 78 56 34 12 78 56 34 12 |
+| FIRST puis FILL+FINAL, arg identique | valide | FILL entièrement ignoré, PC FF800000 | 8 octets générés comme motif 32 bits |
+| FIRST à 0xFFA00000, FINAL vide à 0 | valide, entrée 0 | valide, PC 0 | parser lit les blocs, exécuteur choisit FIRST |
+
+Les données arbitraires de ces tests ne sont pas un programme exécutable ;
+aucun fichier du synthétiseur n'a été lu. Les cas confirment
+l'insuffisance du traitement de FINAL et FILL, et le choix d'entrée
+effectivement erroné sur la fixture FIRST/FINAL distincte. La double
+copie QEMU et l'exception de te-boot restent à reproduire dans le
+vrai moteur.
+
+Génération indépendante des headers en Python :
+```python
+import struct
+def header(flags, address, count, argument=0):
+    b = bytearray(struct.pack("<IIII", 0xAD000000 | flags, address, count, argument))
+    b[2] = 0
+    for i, x in enumerate(b):
+        if i != 2:
+            b[2] ^= x
+    return bytes(b)
+first = header(0x4000, 0xFFA00000, 4) + bytes.fromhex("11223344")
+final = header(0x8000, 0xFF900000, 4) + bytes.fromhex("55667788")
+fill = header(0x0100, 0xFF800000, 8, 0x12345678)
+cases = {
+    "final-data": first + final,
+    "final-truncated": first + final[:-3],
+    "fill-pattern": first + fill + header(0x8000, 0xFFA00000, 0),
+    "fill-final": first + header(0x8100, 0xFF800000, 8, 0x12345678),
+    "final-empty": first + header(0x8000, 0, 0),
+}
+```
+
+Suite urgente : introduire des tests de régression rouges sur ces
+fixtures avant de corriger les trois implémentations. Le reste de la
+qualification native exige le binaire existant sur le poste Vibe.
