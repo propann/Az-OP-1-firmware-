@@ -227,6 +227,33 @@ Relevé du 2026-12-30, rien de branché sur l'OP-1 :
 Les micros à −20/−25 dBFS captent la pièce : ce sont des entrées à fort gain, à éviter pour une
 ligne. L'entrée ligne est la plus silencieuse en valeur absolue.
 
+## Stéréo : ce que la machine envoie est gardé
+
+L'USB de la machine sort en **deux canaux**. Le panneau ne mélange plus en mono : la capture garde
+les canaux séparés dans un bloc entrelacé, et `encodeWav()` écrit un WAV **2 canaux** (alignement 4,
+44100 Hz) quand la source en fournit deux, un WAV mono sinon. Le panneau affiche la vraie nature de
+la source (`mono` / `stéréo`), lue sur `MediaStreamTrack.getSettings().channelCount` puis confirmée
+par chaque bloc capturé.
+
+Un seul cas force le mono : le **jack**, dont la sortie est mono et qui arrive sur une entrée mono.
+L'analyse de bruit, elle, se fait toujours sur un **mélange des canaux** — lire un flux entrelacé
+comme une piste unique doublerait la fréquence et décalerait tout le spectre.
+
+Vérifié par le test « garde deux pistes quand la source est stéréo » : bloc
+`[0.5, −0.5, 0.25, 0.75]` → canaux 2, alignement 4, octets de données 8, échantillons
+`[16384, −16384, 8192, 24575]`.
+
+## Le réglage `USB AUDIO` n'est pas dans le NAND
+
+Piste fermée, et c'est un résultat utile. Le dump de la mémoire de masse
+(`PROJETS/OP1/emu/nand.bin`, 528 Mo) se lit très bien — `yaffs` ×500, `tape`, `album`, `TE-BOOT` —
+mais il ne contient **aucune** occurrence de `usbtracks`, `op1rsettings`, `gain.usb` ni
+`USB AUDIO` ; un seul en-tête SQLite à l'offset `0xa3118`, avec un en-tête incohérent.
+
+Conclusion : ce réglage n'est pas sur le disque visible de la machine. Il n'y a donc rien à lire
+par ce chemin, et aucune raison d'y revenir — le seul moyen de le changer reste l'écran de
+l'appareil.
+
 ## Guetteur d'entrée
 
 Pour savoir **si et quand** l'appareil expose son entrée, sans relancer l'application à l'aveugle :

@@ -123,9 +123,12 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   recompilé (tas ~1,1 Go ; le même boot tient en 539 Mo sous Node 26), et le fils isole l'atelier
   d'un crash. `node` requis sur le `PATH` (ou `OP1_EMU_NODE`). Régression vérifiée : le mode
   officiel te-boot fonctionne inchangé.
-- `tsc` 0 erreur, **253 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
+- `tsc` 0 erreur, **254 tests** verts sur 27 fichiers. Le panneau entrée ligne nomme le bruit
   (Goertzel, fenêtre 8192, continu retiré) et offre un coupe-bande 50/100/150 Hz, décoché par
   défaut. Mesure jack vide : `50 Hz, -64,5 dBFS, secteur 78 %` → « fond de bruit », pas une panne.
+  **Stéréo gardée** : les blocs capturés restent entrelacés et `encodeWav(chunks, rate, channels)`
+  écrit un WAV 2 canaux (alignement 4) quand la source en donne deux ; l'analyse de bruit, elle,
+  moyenne les canaux pour ne pas doubler la fréquence lue.
 - Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
   (`-62 dBFS`), les micros casque/caméra sont à `-20/-25 dBFS` (ils captent la pièce — à éviter
   pour une ligne).
@@ -186,7 +189,7 @@ make test               # tout le dépôt : web, outils Python, ressources, plug
 make build
 
 npm run lint            # tsc --noEmit
-npm run test            # vitest run  (attendre 253 tests)
+npm run test            # vitest run  (attendre 254 tests)
 npm run build           # tsc + vite
 
 # capture sans fenêtre (jamais sans OP1_SMOKE)

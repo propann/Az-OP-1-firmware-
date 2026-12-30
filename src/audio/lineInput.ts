@@ -208,30 +208,37 @@ export function concatSamples(chunks: Float32Array[]): Float32Array {
 
 const WAV_HEADER_BYTES = 44;
 
-/** WAV mono 16 bits, format 1 : ce que lisent les outils audio et l'OP-1. */
-export function encodeWav(chunks: Float32Array[], sampleRate: number): Uint8Array {
+/**
+ * WAV 16 bits, format 1. `chunks` sont les blocs dans l'ordre d'arrivée ; avec `channels = 2` ils
+ * sont entrelacés, comme la machine les envoie par l'USB. Écraser en mono perdrait le placement
+ * stéréo, donc on garde ce que la source a donné.
+ */
+export function encodeWav(chunks: Float32Array[], sampleRate: number, channels = 1): Uint8Array {
+  const block = Math.max(1, Math.min(2, Math.round(channels)));
   const samples = concatSamples(chunks);
-  const bytes = new Uint8Array(WAV_HEADER_BYTES + samples.length * 2);
+  const frames = Math.floor(samples.length / block);
+  const blockAlign = block * 2;
+  const bytes = new Uint8Array(WAV_HEADER_BYTES + frames * blockAlign);
   const view = new DataView(bytes.buffer);
   const writeText = (offset: number, text: string) => {
     for (let i = 0; i < text.length; i += 1) view.setUint8(offset + i, text.charCodeAt(i));
   };
 
   writeText(0, 'RIFF');
-  view.setUint32(4, 36 + samples.length * 2, true);
+  view.setUint32(4, 36 + frames * blockAlign, true);
   writeText(8, 'WAVE');
   writeText(12, 'fmt ');
   view.setUint32(16, 16, true); // taille du bloc fmt
   view.setUint16(20, 1, true); // PCM
-  view.setUint16(22, 1, true); // mono
+  view.setUint16(22, block, true);
   view.setUint32(24, Math.round(sampleRate), true);
-  view.setUint32(28, Math.round(sampleRate) * 2, true); // octets par seconde
-  view.setUint16(32, 2, true); // alignement d'un bloc
+  view.setUint32(28, Math.round(sampleRate) * blockAlign, true); // octets par seconde
+  view.setUint16(32, blockAlign, true); // alignement d'un bloc
   view.setUint16(34, 16, true); // bits par échantillon
   writeText(36, 'data');
-  view.setUint32(40, samples.length * 2, true);
+  view.setUint32(40, frames * blockAlign, true);
 
-  for (let i = 0; i < samples.length; i += 1) {
+  for (let i = 0; i < frames * block; i += 1) {
     const clamped = Math.max(-1, Math.min(1, samples[i]));
     const value = clamped < 0 ? Math.round(clamped * 0x8000) : Math.round(clamped * 0x7fff);
     view.setInt16(WAV_HEADER_BYTES + i * 2, value, true);
@@ -278,6 +285,8 @@ export class LineInput {
   private humFilter = false;
   private processor: ScriptProcessorNode | null = null;
   private chunks: Float32Array[] = [];
+  private sourceChannels = 0; // 0 = pas encore vu de bloc : la source décide
+  private inputChannels = 1;
   private reading = new Float32Array(8192);
   private chosen = '';
 
@@ -285,7 +294,11 @@ export class LineInput {
   get sampleRate(): number { return this.ctx?.sampleRate ?? 0; }
   get isOpen(): boolean { return this.stream !== null; }
   get isRecording(): boolean { return this.processor !== null; }
-  get recordedFrames(): number { return this.chunks.reduce((sum, chunk) => sum + chunk.length, 0); }
+  /** Canaux que la source donne réellement : 2 pour la machine en USB, 1 pour un jack mono. */
+  get channels(): number { return this.sourceChannels || this.inputChannels; }
+  get recordedFrames(): number {
+    return Math.floor(this.chunks.reduce((sum, chunk) => sum + chunk.length, 0) / Math.max(1, this.sourceChannels));
+  }
 
   /** Ouvre une entrée. Le flux est rééchantillonné à 44 100 Hz : le taux natif de l'appareil. */
   async open(deviceId?: string): Promise<void> {
@@ -350,6 +363,8 @@ export class LineInput {
     this.hub.connect(this.monitor);
     this.monitor.connect(this.ctx.destination);
     this.chosen = deviceId ?? '';
+    const settings = this.stream.getAudioTracks()[0]?.getSettings?.() as MediaTrackSettings | undefined;
+    this.inputChannels = Math.max(1, Math.min(2, Number(settings?.channelCount) || 1));
   }
 
   /** Niveau du dernier bloc lu. */
@@ -390,14 +405,19 @@ export class LineInput {
     if (this.processor) return true;
     this.chunks = [];
     const processor = this.ctx.createScriptProcessor(4096, 2, 1);
+    this.sourceChannels = 0;
     processor.onaudioprocess = event => {
       const input = event.inputBuffer;
+      // On garde les canaux séparés dans un bloc entrelacé de 1 ou 2 pistes : le mélange en mono
+      // se décide à l'écriture, pas à la capture.
       const frames = input.length;
+      this.sourceChannels = Math.max(1, Math.min(2, input.numberOfChannels));
+      const merged = new Float32Array(frames * this.sourceChannels);
       const left = input.getChannelData(0);
       const right = input.numberOfChannels > 1 ? input.getChannelData(1) : null;
-      const merged = new Float32Array(frames);
       for (let i = 0; i < frames; i += 1) {
-        merged[i] = right ? (left[i] + right[i]) / 2 : left[i];
+        merged[i * this.sourceChannels] = left[i];
+        if (this.sourceChannels > 1) merged[i * this.sourceChannels + 1] = right ? right[i] : left[i];
       }
       this.chunks.push(merged);
     };
@@ -407,7 +427,7 @@ export class LineInput {
     return true;
   }
 
-  /** Arrête et rend le WAV. */
+  /** Arrête et rend le WAV, en gardant la stéréo si la source en a. */
   stopRecording(): Uint8Array {
     if (this.processor) {
       try {
@@ -417,7 +437,7 @@ export class LineInput {
       this.processor.onaudioprocess = null;
       this.processor = null;
     }
-    return encodeWav(this.chunks, this.sampleRate || 44100);
+    return encodeWav(this.chunks, this.sampleRate || 44100, this.sourceChannels);
   }
 
   close(): void {
@@ -457,6 +477,7 @@ export interface CaptureReport {
   sampleRate: number;
   seconds: number;
   frames: number;
+  channels: number;
   rms: number;
   peak: number;
   dbfs: number;
@@ -487,7 +508,7 @@ export async function captureLineInput(options: { ms?: number; deviceId?: string
   const chosen = pickInput(inputs, options.deviceId);
   const report: CaptureReport = {
     inputs, chosen, deviceId: chosen?.deviceId ?? '', sampleRate: 0,
-    seconds: 0, frames: 0, rms: 0, peak: 0, dbfs: -96, verdict: 'non mesuré', waveform: [],
+    seconds: 0, frames: 0, channels: 1, rms: 0, peak: 0, dbfs: -96, verdict: 'non mesuré', waveform: [],
   };
   if (!chosen) {
     report.error = 'aucune entrée audio visible';
@@ -500,10 +521,18 @@ export async function captureLineInput(options: { ms?: number; deviceId?: string
     await new Promise(resolve => setTimeout(resolve, ms));
     report.sampleRate = line.sampleRate;
     const wav = line.stopRecording();
-    const { samples } = readWavPcm16(wav);
-    const floats = new Float32Array(samples.length);
-    for (let i = 0; i < samples.length; i += 1) floats[i] = samples[i] / 0x8000;
-    report.frames = floats.length;
+    const { samples, channels } = readWavPcm16(wav);
+    // L'analyse se fait sur un mélange des canaux : en stéréo, lire le flux entrelacé comme une
+    // seule piste doublerait la fréquence et fausserait le spectre.
+    const frames = Math.floor(samples.length / Math.max(1, channels));
+    const floats = new Float32Array(frames);
+    for (let i = 0; i < frames; i += 1) {
+      let sum = 0;
+      for (let channel = 0; channel < channels; channel += 1) sum += samples[i * channels + channel] / 0x8000;
+      floats[i] = sum / channels;
+    }
+    report.frames = frames;
+    report.channels = channels;
     report.seconds = Number((floats.length / (report.sampleRate || 44100)).toFixed(2));
     report.rms = Number(rms(floats).toFixed(5));
     report.peak = Number(peak(floats).toFixed(5));

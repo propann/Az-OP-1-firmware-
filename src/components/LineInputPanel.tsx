@@ -33,6 +33,7 @@ export const LineInputPanel: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [monitoring, setMonitoring] = useState(false);
   const [level, setLevel] = useState(0);
+  const [channels, setChannels] = useState(1);
   const [recording, setRecording] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [noise, setNoise] = useState<NoiseReadout | null>(null);
@@ -80,6 +81,7 @@ export const LineInputPanel: React.FC = () => {
     setMonitoring(false);
     setRecording(false);
     setLevel(0);
+    setChannels(1);
     setSeconds(0);
     setNoise(null);
     setDeadInput(false);
@@ -106,6 +108,7 @@ export const LineInputPanel: React.FC = () => {
         if (!line) return;
         const peak = line.level().peak;
         setLevel(peak);
+        setChannels(line.channels);
         // Une entrée ouverte qui reste plate une seconde et demie n'a rien à faire écouter :
         // le dire vaut mieux que laisser croire à un réglage de volume. Le seuil est en temps
         // réel, pas en nombre de mesures : une fenêtre masquée étrangle ses minuteurs.
@@ -256,7 +259,9 @@ export const LineInputPanel: React.FC = () => {
             />
           </div>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
-            <span className="text-zinc-400">{describeLevel(level)} · crête</span>
+            <span className="text-zinc-400">
+              {describeLevel(level)} · crête · {channels === 2 ? 'stéréo' : 'mono'}
+            </span>
             <span className={level > 0.001 ? 'text-emerald-300' : 'text-amber-300'} data-shot="line-input-verdict">{verdict}</span>
           </div>
           {deadInput && (

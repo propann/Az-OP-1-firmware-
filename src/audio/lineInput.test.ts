@@ -137,6 +137,19 @@ describe('WAV', () => {
     expect(Array.from(samples)).toEqual([0, 16384, -16384, 32767, -32768, 8192]);
   });
 
+  it('garde deux pistes quand la source est stéréo', () => {
+    const block = new Float32Array([0.5, -0.5, 0.25, 0.75]); // gauche, droite, gauche, droite
+    const bytes = encodeWav([block], 44100, 2);
+    const view = new DataView(bytes.buffer);
+    expect(view.getUint16(22, true)).toBe(2); // canaux
+    expect(view.getUint16(32, true)).toBe(4); // alignement d'un bloc
+    expect(view.getUint32(40, true)).toBe(8); // octets de donnees
+    const { sampleRate, channels, samples } = readWavPcm16(bytes);
+    expect(sampleRate).toBe(44100);
+    expect(channels).toBe(2);
+    expect(Array.from(samples)).toEqual([16384, -16384, 8192, 24575]);
+  });
+
   it('refuse ce qui n’est pas un WAV au lieu de deviner', () => {
     expect(() => readWavPcm16(new Uint8Array(8))).toThrow();
     expect(() => readWavPcm16(new Uint8Array(60))).toThrow();
