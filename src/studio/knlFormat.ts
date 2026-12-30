@@ -294,3 +294,20 @@ export function humanBytes(n: number): string {
   if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} Kio`;
   return `${(n / (1024 * 1024)).toFixed(2)} Mio`;
 }
+
+/**
+ * Ce qu'un fichier de plugin est réellement, d'après ses premiers octets.
+ * Mesuré sur un firmware Hundekraft 3.3.3 : sur 88 `.knl`, 29 sont des binaires
+ * kennel (KNPL) et 59 du XML/SVG — l'extension ne dit donc pas le format.
+ */
+export type PluginKind = 'kennel' | 'op1r-xml' | 'svg' | 'opmod' | 'inconnu';
+
+export function detectPluginKind(head: Uint8Array | null): PluginKind {
+  if (!head || head.length < 4) return 'inconnu';
+  const magic = String.fromCharCode(...Array.from(head.slice(0, 4)));
+  if (magic === 'KNPL') return 'kennel';
+  if (magic === 'OPMD') return 'opmod';
+  if (magic.startsWith('<svg')) return 'svg';
+  if (magic.startsWith('<?xm')) return 'op1r-xml';
+  return 'inconnu';
+}

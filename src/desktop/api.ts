@@ -10,7 +10,7 @@ export interface DesktopInfo {
   packaged: boolean;
 }
 
-export interface FileInfo { name: string; bytes: number; modified: string }
+export interface FileInfo { name: string; bytes: number; modified: string; kind?: string }
 
 export interface WorkspaceListing {
   root: string;

@@ -664,6 +664,15 @@ export const DesktopPanel: React.FC = () => {
                       ? [...previous, file.name]
                       : previous.filter(name => name !== file.name))} />
                   <span className="flex-1 truncate text-zinc-300">{file.name}</span>
+                  {file.kind && (
+                    <span className={cx('rounded border px-1.5 py-0.5 text-[10px]',
+                      file.kind === 'kennel' ? 'border-cyan-800/60 text-cyan-300'
+                        : file.kind === 'opmod' ? 'border-amber-800/60 text-amber-300'
+                          : file.kind === 'inconnu' ? 'border-red-900/60 text-red-300'
+                            : 'border-zinc-700 text-zinc-400')}>
+                      {file.kind}
+                    </span>
+                  )}
                   <span className="text-zinc-500">{humanBytes(file.bytes)}</span>
                 </li>
               ))}

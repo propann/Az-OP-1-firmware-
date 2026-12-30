@@ -23,6 +23,15 @@ const MAX_VOLUMES = 24;
 const MAX_TREE_ENTRIES = 400;
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
+function magicKind(head) {
+  const text = head ? head.toString('latin1').slice(0, 4) : '';
+  if (text === 'KNPL') return 'kennel';
+  if (text === 'OPMD') return 'opmod';
+  if (text.startsWith('<svg')) return 'svg';
+  if (text.startsWith('<?xm')) return 'op1r-xml';
+  return 'inconnu';
+}
+
 function workspaceRoot() {
   return path.join(app.getPath('userData'), 'workspace');
 }
@@ -151,12 +160,24 @@ ipcMain.handle('app:info', async () => {
 
 ipcMain.handle('workspace:list', async () => {
   const root = await ensureWorkspace();
-  const read = async dir => {
+  const read = async (dir, withKind = false) => {
     try {
       const entries = await fs.readdir(path.join(root, dir), { withFileTypes: true });
       return Promise.all(entries.filter(e => e.isFile()).map(async entry => {
-        const stat = await fs.stat(path.join(root, dir, entry.name));
-        return { name: entry.name, bytes: stat.size, modified: stat.mtime.toISOString() };
+        const full = path.join(root, dir, entry.name);
+        const stat = await fs.stat(full);
+        const item = { name: entry.name, bytes: stat.size, modified: stat.mtime.toISOString() };
+        if (!withKind) return item;
+        // L'extension ne dit pas le format : on lit les quatre premiers octets.
+        const handle = await fs.open(full, 'r').catch(() => null);
+        if (!handle) return { ...item, kind: 'inconnu' };
+        try {
+          const buffer = Buffer.alloc(4);
+          const { bytesRead } = await handle.read(buffer, 0, 4, 0);
+          return { ...item, kind: magicKind(buffer.subarray(0, bytesRead)) };
+        } finally {
+          await handle.close().catch(() => undefined);
+        }
       }));
     } catch { return []; }
   };
@@ -164,7 +185,7 @@ ipcMain.handle('workspace:list', async () => {
   return {
     root,
     firmware: await read('firmware'),
-    plugins: await read('plugins'),
+    plugins: await read('plugins', true),
     study: study.filter(e => e.isDirectory() && !e.name.startsWith('.')).map(e => e.name),
     built: await Promise.all(study
       .filter(e => e.isFile() && /\.op1$/i.test(e.name))
