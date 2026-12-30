@@ -12,9 +12,15 @@ const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 const { MAX_DOWNLOAD_BYTES, isAllowedUrl, safeName, assertInsidePath, extractCandidates } = require('./shared.cjs');
+const {
+  isPluginFile, pluginDirectory, classifyVolume, planSend, describePlan, idIssue,
+  MAX_PLUGIN_BYTES, MAX_PLUGIN_COUNT,
+} = require('./device.cjs');
 
 const PY_TIMEOUT_MS = 180000;
-const MAX_PLUGIN_BYTES = 512 * 1024;
+const MAX_FIRMWARE_BYTES = 64 * 1024 * 1024;
+const MAX_VOLUMES = 24;
+const MAX_TREE_ENTRIES = 400;
 const isDev = Boolean(process.env.VITE_DEV_SERVER_URL);
 
 function workspaceRoot() {
@@ -147,6 +153,12 @@ ipcMain.handle('workspace:list', async () => {
     firmware: await read('firmware'),
     plugins: await read('plugins'),
     study: study.filter(e => e.isDirectory()).map(e => e.name),
+    built: await Promise.all(study
+      .filter(e => e.isFile() && /\.op1$/i.test(e.name))
+      .map(async entry => {
+        const stat = await fs.stat(path.join(root, 'study', entry.name));
+        return { name: entry.name, path: `study/${entry.name}`, bytes: stat.size, modified: stat.mtime.toISOString() };
+      })),
   };
 });
 
@@ -227,6 +239,263 @@ ipcMain.handle('plugins:install', async (_event, studyName, names) => {
   return { study: safeName(studyName), installed };
 });
 
+// --- Appareil : un OP-1 monté en disk mode se présente comme un disque ---------
+
+/** Racines candidates : lettres de lecteur Windows, points de montage Linux/macOS. */
+function candidateVolumeRoots() {
+  const roots = [];
+  if (process.platform === 'win32') {
+    const system = String(process.env.SystemDrive || 'C:').toUpperCase();
+    for (let code = 68; code <= 90; code += 1) {
+      const letter = String.fromCharCode(code);
+      if (`${letter}:`.toUpperCase() === system) continue;
+      try { fssync.statSync(`${letter}:\\`); roots.push(`${letter}:\\`); } catch { /* lecteur absent */ }
+    }
+    return roots.slice(0, MAX_VOLUMES);
+  }
+  const bases = process.platform === 'darwin' ? ['/Volumes', '/media', '/mnt'] : ['/media', '/run/media', '/mnt'];
+  for (const base of bases) {
+    let entries;
+    try { entries = fssync.readdirSync(base, { withFileTypes: true }); } catch { continue; }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      const full = path.join(base, entry.name);
+      roots.push(full);
+      try {
+        for (const nested of fssync.readdirSync(full, { withFileTypes: true })) {
+          if (nested.isDirectory()) roots.push(path.join(full, nested.name));
+        }
+      } catch { /* illisible */ }
+    }
+  }
+  return [...new Set(roots)].slice(0, MAX_VOLUMES);
+}
+
+/** Plugins réellement présents dans le dossier du chargeur. */
+async function readDevicePlugins(pluginDir) {
+  const plugins = [];
+  let entries;
+  try { entries = await fs.readdir(pluginDir, { withFileTypes: true }); } catch (error) {
+    if (error.code === 'ENOENT') return plugins;
+    throw error;
+  }
+  for (const entry of entries) {
+    if (!entry.isFile() || !isPluginFile(entry.name)) continue;
+    const full = path.join(pluginDir, entry.name);
+    const stat = await fs.stat(full);
+    if (stat.size > MAX_PLUGIN_BYTES) {
+      plugins.push({ name: entry.name, bytes: stat.size, sha256: null, warning: 'plus de 512 Kio : le firmware l’ignore' });
+    } else {
+      const buffer = await fs.readFile(full);
+      plugins.push({
+        name: entry.name, bytes: buffer.length,
+        sha256: crypto.createHash('sha256').update(buffer).digest('hex'),
+        warning: idIssue(entry.name),
+      });
+    }
+    if (plugins.length >= MAX_PLUGIN_COUNT) break;
+  }
+  return plugins.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+async function scanVolume(root) {
+  let entries;
+  try { entries = await fs.readdir(root, { withFileTypes: true }); } catch { return null; }
+  const signature = classifyVolume(entries.map(entry => ({ name: entry.name, isDirectory: entry.isDirectory() })));
+  if (!signature.isOp1) return null;
+  const pluginDir = pluginDirectory(root, signature.contentDir);
+  let writable = true;
+  try { fssync.accessSync(root, fssync.constants.W_OK); } catch { writable = false; }
+  return {
+    id: root, root, label: path.basename(root) || root, signature, pluginDir, writable,
+    plugins: await readDevicePlugins(pluginDir).catch(() => []),
+    firmware: entries.filter(entry => entry.isFile() && /\.op1$/i.test(entry.name)).map(entry => entry.name),
+  };
+}
+
+/** Volume redemandé à chaque opération : jamais un chemin fourni par l'interface. */
+async function requireVolume(volumeId) {
+  if (typeof volumeId !== 'string' || !candidateVolumeRoots().includes(volumeId)) {
+    throw new Error('volume inconnu : relancer la recherche d’appareil');
+  }
+  const volume = await scanVolume(volumeId);
+  if (!volume) throw new Error('ce volume n’est plus reconnu comme un OP-1');
+  return volume;
+}
+
+/** Plugins de l'espace de travail, mesurés avant tout envoi. */
+async function stagedPlugins(names) {
+  if (!Array.isArray(names) || names.length === 0) throw new Error('1 à 64 plugins attendus');
+  if (names.length > MAX_PLUGIN_COUNT) throw new Error(`au plus ${MAX_PLUGIN_COUNT} plugins par envoi`);
+  const root = await ensureWorkspace();
+  const incoming = [];
+  for (const raw of names) {
+    const name = safeName(raw);
+    if (!isPluginFile(name)) throw new Error(`extension refusée : ${name}`);
+    const source = resolveInWorkspace(root, `plugins/${name}`);
+    const stat = await fs.stat(source).catch(() => null);
+    if (!stat || !stat.isFile()) throw new Error(`plugin absent de l’espace : ${name}`);
+    if (stat.size > MAX_PLUGIN_BYTES) throw new Error(`${name} dépasse 512 Kio`);
+    const buffer = await fs.readFile(source);
+    incoming.push({ name, bytes: buffer.length, sha256: crypto.createHash('sha256').update(buffer).digest('hex') });
+  }
+  return incoming;
+}
+
+async function deviceScan() {
+  const roots = candidateVolumeRoots();
+  const volumes = [];
+  for (const root of roots) {
+    const volume = await scanVolume(root);
+    if (volume) volumes.push(volume);
+  }
+  return { platform: process.platform, scanned: roots.length, volumes, pluginLimit: MAX_PLUGIN_BYTES, pluginCountLimit: MAX_PLUGIN_COUNT };
+}
+
+ipcMain.handle('device:scan', () => deviceScan());
+
+async function devicePlan(volumeId, names, options) {
+  const volume = await requireVolume(volumeId);
+  const incoming = await stagedPlugins(names);
+  const plan = planSend(volume.plugins, incoming, { allowReplace: Boolean(options && options.allowReplace) });
+  return { root: volume.root, pluginDir: volume.pluginDir, plan, summary: describePlan(plan) };
+}
+
+ipcMain.handle('device:plan', (_event, volumeId, names, options) => devicePlan(volumeId, names, options));
+
+async function deviceSend(volumeId, names, options) {
+  const volume = await requireVolume(volumeId);
+  const root = await ensureWorkspace();
+  const incoming = await stagedPlugins(names);
+  const plan = planSend(volume.plugins, incoming, { allowReplace: Boolean(options && options.allowReplace) });
+  if (plan.refused.length > 0) {
+    throw new Error(`envoi refusé : ${plan.refused.map(item => `${item.name || 'envoi'} (${item.reason})`).join(' ; ')}`);
+  }
+  if (plan.add.length + plan.replace.length === 0) {
+    return { root: volume.root, pluginDir: volume.pluginDir, sent: [], skipped: plan.skip, summary: describePlan(plan), plugins: volume.plugins };
+  }
+  await fs.mkdir(volume.pluginDir, { recursive: true });
+  const sent = [];
+  for (const item of [...plan.add, ...plan.replace]) {
+    const source = resolveInWorkspace(root, `plugins/${item.name}`);
+    const target = assertInsidePath(volume.pluginDir, path.join(volume.pluginDir, item.name));
+    const temp = assertInsidePath(volume.pluginDir, `${target}.part`);
+    const data = await fs.readFile(source);
+    await fs.writeFile(temp, data);
+    const digest = crypto.createHash('sha256').update(await fs.readFile(temp)).digest('hex');
+    if (digest !== item.sha256) {
+      await fs.rm(temp, { force: true });
+      throw new Error(`écriture corrompue sur ${item.name} : rien n’a été remplacé`);
+    }
+    await fs.rm(target, { force: true });
+    await fs.rename(temp, target);
+    sent.push({ name: item.name, bytes: data.length, sha256: digest, replaced: plan.replace.some(entry => entry.name === item.name) });
+  }
+  const after = await scanVolume(volume.root);
+  return {
+    root: volume.root, pluginDir: volume.pluginDir, sent, skipped: plan.skip,
+    summary: describePlan(plan), plugins: after ? after.plugins : [],
+  };
+}
+
+ipcMain.handle('device:send', (_event, volumeId, names, options) => deviceSend(volumeId, names, options));
+
+async function deviceRemove(volumeId, name) {
+  const volume = await requireVolume(volumeId);
+  const safe = safeName(name);
+  if (!isPluginFile(safe)) throw new Error(`extension refusée : ${safe}`);
+  const target = assertInsidePath(volume.pluginDir, path.join(volume.pluginDir, safe));
+  await fs.rm(target);
+  const after = await scanVolume(volume.root);
+  return { removed: safe, plugins: after ? after.plugins : [] };
+}
+
+ipcMain.handle('device:remove', (_event, volumeId, name) => deviceRemove(volumeId, name));
+
+async function devicePushFirmware(volumeId, relative) {
+  const volume = await requireVolume(volumeId);
+  const root = await ensureWorkspace();
+  const source = resolveInWorkspace(root, relative);
+  if (!/\.op1$/i.test(source)) throw new Error('seul un .op1 se dépose sur l’appareil');
+  const stat = await fs.stat(source);
+  if (stat.size > MAX_FIRMWARE_BYTES) throw new Error('firmware trop gros pour être déposé');
+  const name = safeName(path.basename(source));
+  const target = assertInsidePath(volume.root, path.join(volume.root, name));
+  const temp = assertInsidePath(volume.root, `${target}.part`);
+  const data = await fs.readFile(source);
+  await fs.writeFile(temp, data);
+  const landed = crypto.createHash('sha256').update(await fs.readFile(temp)).digest('hex');
+  const expected = crypto.createHash('sha256').update(data).digest('hex');
+  if (landed !== expected) {
+    await fs.rm(temp, { force: true });
+    throw new Error('copie incomplète : rien n’a été déposé sur l’appareil');
+  }
+  await fs.rm(target, { force: true });
+  await fs.rename(temp, target);
+  return {
+    name, bytes: data.length, sha256: landed, path: target,
+    steps: [
+      'Le fichier est déposé à la racine de l’appareil : éjectez le disque avant de débrancher.',
+      'L’installation se fait ensuite sur l’OP-1, depuis son menu de démarrage.',
+      'Aucun flash n’est piloté depuis l’ordinateur : l’appareil reste maître de son installation.',
+    ],
+  };
+}
+
+ipcMain.handle('device:pushFirmware', (_event, volumeId, relative) => devicePushFirmware(volumeId, relative));
+
+// --- Édition de l'étude : voir, remplacer, supprimer avant de reconstruire -----
+
+ipcMain.handle('study:tree', async (_event, studyName) => {
+  const root = await ensureWorkspace();
+  const study = resolveInWorkspace(root, `study/${safeName(studyName)}`);
+  const entries = [];
+  const walk = async (dir, prefix) => {
+    let list;
+    try { list = await fs.readdir(dir, { withFileTypes: true }); } catch { return; }
+    for (const entry of list.sort((a, b) => a.name.localeCompare(b.name))) {
+      if (entries.length >= MAX_TREE_ENTRIES) return;
+      if (entry.name.startsWith('.')) continue;
+      const relative = prefix ? `${prefix}/${entry.name}` : entry.name;
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { await walk(full, relative); continue; }
+      if (!entry.isFile()) continue;
+      const stat = await fs.stat(full);
+      entries.push({ path: relative, bytes: stat.size, extension: path.extname(entry.name).toLowerCase() });
+    }
+  };
+  await walk(study, '');
+  return { study: safeName(studyName), entries, truncated: entries.length >= MAX_TREE_ENTRIES, limit: MAX_TREE_ENTRIES };
+});
+
+ipcMain.handle('study:replaceFile', async (_event, studyName, relative) => {
+  if (typeof relative !== 'string' || !relative.trim()) throw new Error('chemin relatif attendu');
+  const root = await ensureWorkspace();
+  const target = resolveInWorkspace(root, `study/${safeName(studyName)}/${relative}`);
+  if (fssync.existsSync(target) && !fssync.statSync(target).isFile()) throw new Error('seuls les fichiers se remplacent');
+  const picked = await dialog.showOpenDialog({ properties: ['openFile'] });
+  if (picked.canceled || picked.filePaths.length === 0) return { replaced: null };
+  const source = picked.filePaths[0];
+  const stat = await fs.stat(source);
+  if (stat.size > MAX_FIRMWARE_BYTES) throw new Error('fichier trop gros pour une étude');
+  const data = await fs.readFile(source);
+  await fs.writeFile(target, data);
+  const expected = crypto.createHash('sha256').update(data).digest('hex');
+  const landed = crypto.createHash('sha256').update(await fs.readFile(target)).digest('hex');
+  if (landed !== expected) throw new Error('écriture corrompue dans l’étude');
+  return { replaced: relative, bytes: data.length, sha256: landed, source: path.basename(source) };
+});
+
+ipcMain.handle('study:deleteFile', async (_event, studyName, relative) => {
+  if (typeof relative !== 'string' || !relative.trim()) throw new Error('chemin relatif attendu');
+  const root = await ensureWorkspace();
+  const target = resolveInWorkspace(root, `study/${safeName(studyName)}/${relative}`);
+  const stat = await fs.stat(target);
+  if (!stat.isFile()) throw new Error('seuls les fichiers se suppriment');
+  await fs.rm(target);
+  return { removed: relative, bytes: stat.size };
+});
+
 app.whenReady().then(async () => {
   await ensureWorkspace();
   const window = createWindow();
@@ -256,6 +525,49 @@ app.whenReady().then(async () => {
           report.selftest = { file: name, code: run.code, stdoutHead: run.stdout.slice(0, 400), stderrHead: run.stderr.slice(0, 400) };
         } catch (error) {
           report.selftest = { error: String(error && error.message ? error.message : error) };
+        }
+      }
+      if (process.env.OP1_DEVICE_TEST) {
+        try {
+          const scan = await deviceScan();
+          const prefix = String(process.env.OP1_DEVICE_TEST).slice(0, 2).toUpperCase();
+          const found = scan.volumes.find(volume => volume.root.slice(0, 2).toUpperCase() === prefix);
+          const staged = String(process.env.OP1_DEVICE_PLUGINS || '').split(',').map(n => n.trim()).filter(Boolean);
+          report.device = {
+            scanned: scan.scanned,
+            volumes: scan.volumes.map(volume => ({
+              root: volume.root, pluginDir: volume.pluginDir,
+              reasons: volume.signature.reasons, plugins: volume.plugins.map(item => item.name),
+            })),
+          };
+          if (!found) throw new Error('volume de test non reconnu');
+          if (staged.length > 0) {
+            const allowReplace = process.env.OP1_DEVICE_ALLOW_REPLACE === '1';
+            const plan = await devicePlan(found.id, staged, { allowReplace });
+            report.device.plan = plan.summary;
+            if (plan.plan.refused.length > 0) {
+              report.device.refused = plan.plan.refused.map(item => ({ name: item.name, reason: item.reason }));
+              try { await deviceSend(found.id, staged, { allowReplace }); report.device.sendThrew = false; }
+              catch (error) { report.device.sendThrew = String(error.message).slice(0, 120); }
+            } else {
+              const sent = await deviceSend(found.id, staged, { allowReplace });
+              report.device.replaced = sent.sent.filter(item => item.replaced).map(item => item.name);
+              report.device.sent = sent.sent.map(item => ({ name: item.name, bytes: item.bytes }));
+              report.device.pluginsAfter = sent.plugins.map(item => item.name);
+              report.device.secondPlan = (await devicePlan(found.id, staged, { allowReplace })).summary;
+            }
+          }
+          if (process.env.OP1_DEVICE_REMOVE) {
+            const removed = await deviceRemove(found.id, process.env.OP1_DEVICE_REMOVE);
+            report.device.removed = removed.removed;
+            report.device.pluginsEnd = removed.plugins.map(item => item.name);
+          }
+          if (process.env.OP1_DEVICE_FIRMWARE) {
+            const push = await devicePushFirmware(found.id, process.env.OP1_DEVICE_FIRMWARE);
+            report.device.pushed = { name: push.name, bytes: push.bytes, sha256: push.sha256 };
+          }
+        } catch (error) {
+          report.device = { error: String(error && error.message ? error.message : error) };
         }
       }
       await fs.writeFile(reportPath, JSON.stringify(report, null, 2));

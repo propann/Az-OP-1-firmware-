@@ -53,8 +53,10 @@ principal sont toujours **relatifs** à ce dossier, et refusés s'ils en sortent
 3. **Inspecter / extraire / recompresser** avec `op1lab.py` (format `op1-container`, CRC32 vérifié).
 4. **Importer un plugin** `.knl` (512 Kio maximum), l'installer dans la copie de travail du
    firmware, comparer deux états.
-5. **Préparer** un firmware modifié : le résultat reste un fichier local, l'app ne parle pas à
-   l'OP-1.
+5. **Éditer l'étude, fichier par fichier** : remplacer un son, une image d'écran ou un `.knl` dans
+   `content/`, supprimer ce qui ne doit pas partir — chaque écriture est relue et comparée par SHA-256.
+6. **Envoyer les plugins sur l'appareil** en disk mode : plan relu, écriture vérifiée, retrait.
+7. **Déposer un firmware préparé** à la racine de l'appareil, prêt pour son menu de démarrage.
 
 ## Garde-fous
 
@@ -104,6 +106,50 @@ Sur Windows, la signature edite l'exe et échoue sans privilège : le build du d
 
 Désinstallation : *Paramètres → Applications*, ou `Uninstall Atelier OP-1.exe` dans ce dossier.
 
+## L'appareil, concrètement
+
+L'OP-1 se monte comme un disque en **disk mode**. Le firmware y cherche ses plugins au démarrage
+dans deux dossiers (`ext/kennel/synth_sdk/kennel/kn_boot.c`) :
+
+```c
+#define DIR_PLUGINS   "/yaffs2/plugins"
+#define DIR_CONTENT   "/yaffs2/content"
+```
+
+D'où le comportement de l'atelier :
+
+| Étape | Ce que fait l'atelier |
+|---|---|
+| Reconnaissance | un volume n'est proposé que si sa racine ressemble à un OP-1 : `content/`, `plugins/`, `.ldr`, ou les bases `op1.db`, `kerntable.db`, `tape.db` (au moins deux indices) |
+| Cible | `plugins/` posé **à côté** de `content/`, jamais ailleurs |
+| Avant écriture | plan affiché : ajouts, remplacements, inchangés, refusés |
+| Écriture | fichier temporaire `.part`, relecture, SHA-256 comparé à la source, puis renommage |
+| Remplacement | refusé par défaut ; il faut cocher « autoriser le remplacement », et l'ancien SHA-256 reste affiché |
+| Limites | 512 Kio par plugin, 64 plugins par envoi |
+| Retrait | suppression explicite d'un plugin présent, avec liste rafraîchie |
+
+Ce qui n'est **pas** fait : aucun flash, aucune écriture ailleurs que dans `plugins/` (ou la racine
+pour un `.op1`), et pas de SysEx. L'atelier utilise le disk mode, pas le chemin USB MIDI du
+Hundekraft Workshop : ce dernier est plus rapide mais demande une session MIDI et un protocole
+propre, non implémenté ici.
+
+## Auto-test appareil (volume factice)
+
+Sous Windows, un dossier peut être monté en lettre sans droits admin :
+
+```bash
+mkdir -p /tmp/faux-op1/{content,plugins}
+printf 'db' > /tmp/faux-op1/content/kerntable.db
+printf 'b'  > /tmp/faux-op1/te-boot.ldr
+cmd //c "subst Z: $(cygpath -w /tmp/faux-op1)"
+
+OP1_SMOKE=1 OP1_DEVICE_TEST=Z: OP1_DEVICE_PLUGINS=content_clouds.knl npm run desktop
+```
+
+Variables reconnues par le crochet : `OP1_DEVICE_TEST` (lettre du volume), `OP1_DEVICE_PLUGINS`
+(noms séparés par des virgules, pris dans `workspace/plugins`), `OP1_DEVICE_FIRMWARE` (chemin
+relatif à déposer), `OP1_DEVICE_REMOVE` (plugin à retirer), `OP1_DEVICE_ALLOW_REPLACE=1`.
+
 ## Ce qui a été vérifié
 
 | Quoi | Où | Résultat |
@@ -116,6 +162,13 @@ Désinstallation : *Paramètres → Applications*, ou `Uninstall Atelier OP-1.ex
 | Cycle de modification | Windows + Debian 13 | extraire → ajouter un `.knl` → repack → `crc32_valid: true`, 118 membres |
 | Aller-retour | Windows | 107 fichiers extraits, repack, ré-extraction : 0 ajouté, 0 perdu, 0 modifié |
 | Interface | paquet installé | onglets *Atelier local* et *Studio plugins* présents dans le bundle |
+| Reconnaissance d'appareil | volume factice `Z:`/`Y:` (`subst`) | volume retenu sur 3 indices (content/, plugins/, .ldr), 4 volumes scannés, 1 reconnu |
+| Envoi de plugins | même volume, app du dépôt | 2 plugins écrits, SHA-256 identiques, second plan « 2 inchangé(s) » |
+| Refus de remplacement | même volume | plan « 1 refusé(s) » et envoi qui échoue : l'ancien fichier reste intact (14 664 octets) |
+| Remplacement autorisé | même volume | écriture confirmée (14 665 octets), plan suivant « 1 inchangé(s) » |
+| Retrait | même volume | plugin supprimé, liste rechargée |
+| Dépôt de firmware | même volume | `plus1.op1` (12 134 206 octets) à la racine, SHA-256 `c47ea78a…` identique à la source |
+| Chaîne complète | **app installée** | volume trouvé, 1 plugin envoyé, vérifié, plan suivant « inchangé » |
 
 Un repack reconstruit l'archive : le **contenu** est identique (107 fichiers comparés par SHA-256),
 mais le fichier n'est pas identique octet pour octet — l'arbre est recompressé en LZMA, d'où un
@@ -130,6 +183,9 @@ mais le fichier n'est pas identique octet pour octet — l'arbre est recompress�
 - **Repack non validé sur matériel** : l'archive produite passe notre inspecteur, elle n'a pas été
   installée sur un OP-1 réel. Ne pas flasher sans sauvegarde.
 - Pas de signature de code : Windows SmartScreen demandera une confirmation au premier lancement.
-- L'atelier ne flashe pas, ne monte pas de système de fichiers de l'OP-1 et ne parle pas en USB :
-  ces étapes restent manuelles, côté appareil. Les `.knl` sont mis en scène dans `study/<essai>/plugins`
-  et ne sont **pas** injectés dans le conteneur `.op1` (les plugins se chargent depuis l'appareil).
+- L'atelier ne flashe pas et ne pilote pas le menu de démarrage : il dépose le fichier, l'appareil
+  reste maître de l'installation.
+- Les `.knl` ne sont **pas** injectés dans le conteneur `.op1` : le firmware les charge depuis son
+  disque (voir plus haut). Les copier dans `study/<essai>/plugins` ne les installe pas.
+- Aucun test sur un OP-1 réel : toute la chaîne appareil a été validée sur un volume factice
+  (`subst`), jamais sur un appareil branché.

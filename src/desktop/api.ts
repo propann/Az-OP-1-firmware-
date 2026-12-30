@@ -17,7 +17,71 @@ export interface WorkspaceListing {
   firmware: FileInfo[];
   plugins: FileInfo[];
   study: string[];
+  built: BuiltArchive[];
 }
+
+export interface BuiltArchive { name: string; path: string; bytes: number; modified: string }
+
+export interface DevicePlugin { name: string; bytes: number; sha256: string | null; warning: string | null }
+
+export interface VolumeSignature { isOp1: boolean; contentDir: string | null; reasons: string[] }
+
+export interface DeviceVolume {
+  id: string;
+  root: string;
+  label: string;
+  signature: VolumeSignature;
+  pluginDir: string;
+  writable: boolean;
+  plugins: DevicePlugin[];
+  firmware: string[];
+}
+
+export interface DeviceScan {
+  platform: string;
+  scanned: number;
+  volumes: DeviceVolume[];
+  pluginLimit: number;
+  pluginCountLimit: number;
+}
+
+export interface PlanItem {
+  name: string;
+  bytes?: number;
+  sha256?: string | null;
+  warning?: string | null;
+  reason?: string;
+  previous?: string | null;
+}
+
+export interface SendPlan { add: PlanItem[]; replace: PlanItem[]; skip: PlanItem[]; refused: PlanItem[] }
+
+export interface SendPlanResult { root: string; pluginDir: string; plan: SendPlan; summary: string }
+
+export interface SentPlugin { name: string; bytes: number; sha256: string; replaced: boolean }
+
+export interface SendResult {
+  root: string;
+  pluginDir: string;
+  sent: SentPlugin[];
+  skipped: PlanItem[];
+  summary: string;
+  plugins: DevicePlugin[];
+}
+
+export interface PushFirmwareResult {
+  name: string;
+  bytes: number;
+  sha256: string;
+  path: string;
+  steps: string[];
+}
+
+export interface StudyEntry { path: string; bytes: number; extension: string }
+
+export interface StudyTree { study: string; entries: StudyEntry[]; truncated: boolean; limit: number }
+
+export interface ReplaceResult { replaced: string | null; bytes?: number; sha256?: string; source?: string }
 
 export interface FirmwareCandidate { url: string; name: string }
 
@@ -41,6 +105,14 @@ export interface DesktopApi {
   compareArchives(a: string, b: string): Promise<PythonRun>;
   importPlugins(): Promise<{ imported: string[] }>;
   installPlugins(studyName: string, names: string[]): Promise<{ study: string; installed: InstalledPlugin[] }>;
+  scanDevices(): Promise<DeviceScan>;
+  planSend(volumeId: string, names: string[], options?: { allowReplace?: boolean }): Promise<SendPlanResult>;
+  sendPlugins(volumeId: string, names: string[], options?: { allowReplace?: boolean }): Promise<SendResult>;
+  removeDevicePlugin(volumeId: string, name: string): Promise<{ removed: string; plugins: DevicePlugin[] }>;
+  pushFirmware(volumeId: string, relative: string): Promise<PushFirmwareResult>;
+  studyTree(studyName: string): Promise<StudyTree>;
+  replaceStudyFile(studyName: string, relative: string): Promise<ReplaceResult>;
+  deleteStudyFile(studyName: string, relative: string): Promise<{ removed: string; bytes: number }>;
 }
 
 declare global {

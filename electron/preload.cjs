@@ -17,4 +17,12 @@ contextBridge.exposeInMainWorld('op1Desktop', {
   compareArchives: (a, b) => ipcRenderer.invoke('archive:compare', a, b),
   importPlugins: () => ipcRenderer.invoke('plugins:import'),
   installPlugins: (studyName, names) => ipcRenderer.invoke('plugins:install', studyName, names),
+  scanDevices: () => ipcRenderer.invoke('device:scan'),
+  planSend: (volumeId, names, options) => ipcRenderer.invoke('device:plan', volumeId, names, options),
+  sendPlugins: (volumeId, names, options) => ipcRenderer.invoke('device:send', volumeId, names, options),
+  removeDevicePlugin: (volumeId, name) => ipcRenderer.invoke('device:remove', volumeId, name),
+  pushFirmware: (volumeId, relative) => ipcRenderer.invoke('device:pushFirmware', volumeId, relative),
+  studyTree: (studyName) => ipcRenderer.invoke('study:tree', studyName),
+  replaceStudyFile: (studyName, relative) => ipcRenderer.invoke('study:replaceFile', studyName, relative),
+  deleteStudyFile: (studyName, relative) => ipcRenderer.invoke('study:deleteFile', studyName, relative),
 });
