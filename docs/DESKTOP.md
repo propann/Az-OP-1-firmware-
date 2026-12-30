@@ -368,6 +368,31 @@ présents, zéro OP-1), et `enumerateDevices()` ne renvoie aucune entrée. Tant 
 Dès qu'un périphérique d'entrée nommé d'après la machine apparaît, il est **choisi d'office** par le
 panneau (avant l'entrée ligne) : c'est du numérique, sans le bourdonnement du jack.
 
+### Mesure quand l'USB est enfin branché (2026-12-30, 11 h 52)
+
+Trois couches, trois réponses identiques :
+
+| Couche | Ce qu'elle dit |
+|---|---|
+| PnP (Windows) | composite `USB\VID_2367&PID_0004` avec **une seule** interface : `MI_00`, classe MEDIA, « OP-1 » |
+| Endpoints audio PnP | **« Haut-parleurs (OP-1) »** seulement — aucune entrée, aucun « Synthétiseur (OP-1) » vivant |
+| Chromium (`enumerateDevices`) | 2 `audiooutput` (Haut-parleurs + Communications), **0 `audioinput`** |
+
+Détail qui mérite d'être noté : le registre Windows garde une entrée de capture **« Synthétiseur
+(OP-1) »** (`MMDevices\Audio\Capture\{0d48ce87-…}`, `DeviceState = 0x10000001`) **sans appareil
+derrière** — une trace d'une entrée que Windows a connue un jour, pas un endpoint utilisable. C'est
+exactement le genre de chose qu'une liste de « périphériques désactivés » ferait croire à tort : il
+n'y a rien à activer, et la pastille Chromium a raison.
+
+Les descripteurs USB sont **fixes par compilation** : si ce firmware déclarait une entrée
+isochrone, Windows créerait l'endpoint à chaque branchement. Il ne le crée pas — donc, en l'état,
+cet appareil envoie du son **vers** lui-même et pas vers l'ordinateur.
+
+Reste une porte, et elle est côté machine : l'écran **`USB AUDIO`** du firmware (voir plus haut).
+Si ce réglage existe et qu'il coupe l'envoi, le rebrancher après l'avoir activé fera réénumérer
+l'appareil — et l'entrée apparaîtra. À vérifier sur l'appareil ; en attendant, le jack est le seul
+chemin, avec son bourdonnement mesuré.
+
 Le crochet qui scanne **toutes** les entrées, une par une, dit laquelle est la moins bruitée :
 
 ```bash

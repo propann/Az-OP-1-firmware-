@@ -118,8 +118,12 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   (`hundekraft-3.3.3`, SHA-256 `06fdfae1…`) contient `USB AUDIO`, `usbout`, `TRACKS FROM`,
   `PRE/POST FADER`, `MASTER ONLY`, `MASTER+TRACKS`, `_usb_tracks_live`, `gain.usb` : la sortie USB
   existe et se règle sur l'appareil. Le core TE 2.46 n'a aucune de ces chaînes.
-- **Bloquant mesuré** : Windows ne voit aucun `VID_2367` (27 périphériques USB, zéro OP-1) →
-  aucune entrée audio, rien à ouvrir. Câble / port / mode de l'appareil à vérifier.
+- **Mesuré, USB branché** (11 h 52) : composite `VID_2367&PID_0004` avec **une seule** interface
+  `MI_00` (MEDIA), un seul endpoint PnP « Haut-parleurs (OP-1) », et `enumerateDevices` → 0 entrée.
+  Le registre garde un `Synthétiseur (OP-1)` en capture (`{0d48ce87-…}`, `DeviceState
+  0x10000001`) **sans appareil derrière** : trace, pas endpoint. Les descripteurs USB étant fixes
+  par compilation, ce firmware n'a pas de sortie audio USB vers l'ordinateur en l'état. Porte
+  restante : l'écran `USB AUDIO` de l'appareil, puis rebrancher (réénumération).
 - `pickInput` choisit d'office une entrée nommée d'après la machine **avant** l'entrée ligne :
   dès que l'USB audio fonctionnera, ce sera le son numérique, sans bourdonnement.
 - **Entrée ligne — le son de la machine** (onglet *Écran*, panneau « Le son de la machine, par le
