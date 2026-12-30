@@ -54,7 +54,9 @@ cp -r plugins/rythmes "$SDK/plugins/"
 python3 tools/kennel/pack.py "$SDK/plugins/rythmes" -o rythmes.knl --toolchain <bfin-elf>
 ```
 
-Le `.knl` se copie ensuite dans `/yaffs2/plugins` de l'appareil (mode disque), comme tout plugin
+Le `.knl` s'installe ensuite par l'update SysEx (`plugins/<fichier>.knl`, page **Your plugins** de
+l'atelier Hundekraft) : `/yaffs2/plugins` est un chemin YAFFS interne à l'updater, pas un dossier à
+créer en mode disque. Comme tout plugin
 du firmware Hundekraft. Rien ici ne flashe ni n'écrit dans la mémoire de l'OP-1.
 
 ## Licence

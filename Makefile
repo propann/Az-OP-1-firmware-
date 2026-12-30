@@ -9,7 +9,7 @@ help:
 test: test-web test-tools test-resources test-plugin test-drums
 
 test-web:
-	./node_modules/.bin/vitest run
+	npm test
 
 test-tools:
 	python3 -m unittest tools/test_op1lab.py -v

@@ -55,7 +55,12 @@ Deux surfaces, une seule base de code :
    directement et convertir avec `split(path.sep).join('/')` (voir `tools/op1emu/boot.mjs`).
 6. **Ne pas toucher** aux services de la machine (worker node-002, Ollama, pool llama.cpp, tâches
    planifiées, pare-feu), ni à `main`, aux tags, aux branches `recovery/*`.
-7. Les binaires lourds (module wasm 45 Mo, NAND 528 Mo) restent **hors dépôt**, dans
+7. **Installation d'un plugin = update SysEx, pas le mode disque.** Le loader lit
+   `/yaffs2/plugins` et `/yaffs2/content`, des chemins YAFFS **internes gérés par l'updater** ; le
+   volume du mode disque (`F:`) ne les expose pas. Créer `F:\plugins` ne sert à rien. Le chemin
+   réel est `devupd` (`plugins/<fichier>.knl`, page *Your plugins* de l'atelier Hundekraft) ; notre
+   atelier ne l'envoie pas encore.
+8. Les binaires lourds (module wasm 45 Mo, NAND 528 Mo) restent **hors dépôt**, dans
    `PROJETS/OP1/emu/` ; le dépôt ne contient que le script et la recette.
 
 ## 4. Où lire quoi

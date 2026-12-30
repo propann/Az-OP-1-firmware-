@@ -20,10 +20,15 @@ class Resources(unittest.TestCase):
         return r.inspect(path)
     def test_sqlite_metadata_no_rows_defaults_or_views(self):
         path=self.root/"a.db"
-        with sqlite3.connect(path) as c:
+        # fermer la connexion pour de vrai : `with` ne la ferme pas et Windows garde le fichier
+        c = sqlite3.connect(path)
+        try:
             c.execute('CREATE TABLE "a""b" (id INTEGER PRIMARY KEY, message TEXT DEFAULT "secret-default")')
             c.execute('INSERT INTO "a""b" VALUES (1,"secret-row")')
             c.execute('CREATE VIEW secret AS SELECT message FROM "a""b"')
+            c.commit()
+        finally:
+            c.close()
         before=hashlib.sha256(path.read_bytes()).hexdigest()
         result=r.inspect(path)
         self.assertEqual(result["status"],"pass")
@@ -73,7 +78,10 @@ class Resources(unittest.TestCase):
         self.assertEqual(self.svg('<?xml version="1.0" encoding="ISO-8859-1"?>'+svg)["status"],"failed")
         path=self.root/"clean.db"
         c=sqlite3.connect(path);c.execute("CREATE TABLE a(x)");c.commit();c.close()
-        Path(str(path)+"-wal").symlink_to(self.root/"missing")
+        try:
+            Path(str(path)+"-wal").symlink_to(self.root/"missing")
+        except (OSError, NotImplementedError):
+            self.skipTest("symlink indisponible ici (Windows sans privilege) : cas non couvert")
         self.assertEqual(r.inspect(path)["status"],"failed")
 
     def test_virtual_and_shadow_not_introspected(self):

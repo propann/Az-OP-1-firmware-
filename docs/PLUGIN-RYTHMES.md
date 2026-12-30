@@ -255,14 +255,18 @@ les sources. Le fichier construit pour GAMMA vit **hors dépôt** :
 
 ## Ce qui reste, dans l'ordre
 
-1. **Charger sur la machine** : le firmware lit les plugins dans `/yaffs2/plugins` (et
-   `/yaffs2/content`), que le mode disque montre à la racine du disque (`F:\plugins`, à côté de
-   `album`, `drum`, `synth`, `tape` — ce dossier n'existait pas lors du relevé). L'autre chemin
-   prévu par le firmware est le SysEx `devupd`, qui prend `plugins/<fichier>.knl` sans démonter le
-   disque. Ensuite vérifier sur l'appareil : le nom apparaît dans les séquenceurs, chaque touche
-   change de barre, le swing s'entend, l'écran montre `A/24`, les deux batteurs et la grille.
-   **Aucune de ces quatre choses n'est prouvée aujourd'hui**, et la copie sur la machine est une
-   action de l'opérateur, pas de l'agent.
+1. **Charger sur la machine** : le loader lit `/yaffs2/plugins` et `/yaffs2/content` — des chemins
+   **YAFFS internes gérés par l'updater**, pas des dossiers à créer sur le volume du mode disque
+   (`F:`, qui porte `album`, `drum`, `synth`, `tape`). Le guide du SDK le dit explicitement :
+   « internal YAFFS paths managed by the updater, not folders to create on the ordinary disk-mode
+   volume ». Le chemin d'installation est donc l'update SysEx (`devupd`), qui prend
+   `plugins/<fichier>.knl` : la page **Your plugins** de l'atelier Hundekraft
+   (`hundekraft.github.io/op1-workshop`) envoie le fichier, l'appareil redémarre et le charge.
+   L'atelier de ce dépôt **n'envoie pas encore** ce SysEx : c'est du travail, pas une case cochée.
+   Ensuite seulement la vérification sur l'appareil : le nom apparaît dans les séquenceurs, chaque
+   touche change de barre, le swing s'entend, l'écran montre `A/24`, le potentiomètre, les deux
+   batteurs et la grille. **Aucune de ces choses n'est prouvée aujourd'hui**, et l'installation est
+   une action de l'opérateur, pas de l'agent.
 2. **Juger à l'oreille, style par style** : les barres suivent les règles mesurables du genre
    (kick sur le temps 1, contretemps accentués, densité, swing), mais une grille n'est pas un
    disque. Si un style sonne faux, c'est **une cellule** à corriger dans
