@@ -5,10 +5,11 @@ import {
 } from '../studio/screenModel';
 import { svgSubsetErrors, humanBytes, validateKnl, type KnlReport } from '../studio/knlFormat';
 import { buildCommand, scaffoldFiles, symbolFor, validatePluginId, type PluginKind } from '../studio/pluginSpec';
-import { feedFromCatalogue, feedStats, fetchFeed, type FeedEntry } from '../studio/pluginFeed';
+import { DISPLAY_CATEGORIES, entryCategory, filterStudioFeed, feedFromCatalogue, feedStats, fetchFeed, type DisplayCategory, type FeedEntry } from '../studio/pluginFeed';
 import { buildPreparationPlan, planHeadline } from '../studio/preparationPlan';
+import type { FirmwareSource, FirmwareProfile } from '../editor/workspaceFlow';
 
-type StudioTab = 'library' | 'create' | 'screen' | 'verify' | 'prepare';
+export type StudioTab = 'library' | 'create' | 'screen' | 'verify' | 'prepare';
 type Tool = 'pixel' | 'erase' | 'line' | 'rect' | 'fill';
 
 const TABS: { id: StudioTab; label: string }[] = [
@@ -23,12 +24,21 @@ const card = 'bg-zinc-900 border border-zinc-800 rounded-xl p-4';
 const field = 'bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm font-mono text-zinc-100';
 const btn = 'px-3 py-1.5 rounded border border-zinc-700 bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-100';
 
-export const PluginStudioPanel: React.FC = () => {
-  const [tab, setTab] = useState<StudioTab>('library');
+interface Props { tab: StudioTab; source: FirmwareSource | null; profile: FirmwareProfile; onPrepare: () => void }
+export const PluginStudioPanel: React.FC<Props> = ({ tab, source, profile, onPrepare }) => {
   const feed = useMemo(() => feedFromCatalogue(), []);
   const stats = useMemo(() => feedStats(feed), [feed]);
 
   const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<DisplayCategory|''>('');
+  const [channel, setChannel] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
+  const [page, setPage] = useState(0);
+  const pageSize = 24;
+  useEffect(() => {
+    setChannel(profile === 'hk-stable' ? 'stable' : profile === 'hk-beta' ? 'beta' : '');
+    setPage(0);
+  }, [profile]);
   const [selected, setSelected] = useState<Record<string, FeedEntry>>({});
 
   // --- création -------------------------------------------------------------
@@ -70,7 +80,7 @@ export const PluginStudioPanel: React.FC = () => {
       image.data[i * 4 + 3] = 255;
     }
     context.putImageData(image, 0, 0);
-  }, [screen]);
+  }, [screen, tab]);
 
   const commit = useCallback((next: ScreenCanvas) => {
     setHistory(h => [...h.slice(-19), screen]);
@@ -120,8 +130,9 @@ export const PluginStudioPanel: React.FC = () => {
   };
 
   const onUp = () => {
-    if (dragRef.current) setHistory(h => [...h.slice(-19), dragRef.current!.base]);
+    const completed = dragRef.current;
     dragRef.current = null;
+    if (completed) setHistory(h => [...h.slice(-19), completed.base]);
   };
 
   const svg = useMemo(() => canvasToSvg(screen), [screen]);
@@ -142,18 +153,18 @@ export const PluginStudioPanel: React.FC = () => {
 
   // --- préparation ---------------------------------------------------------
   const chosen = Object.values(selected);
-  const plan = useMemo(() => buildPreparationPlan({ entries: chosen }), [chosen]);
+  const plan = useMemo(() => buildPreparationPlan({ entries: chosen, archiveSha256:source?.sha256, archiveBytes:source?.bytes }), [chosen,source]);
+  const channelMismatch = chosen.some(entry => (profile === 'hk-stable' && entry.channel !== 'stable') || (profile === 'hk-beta' && entry.channel !== 'beta'));
 
   // --- flux distant --------------------------------------------------------
   const [feedUrl, setFeedUrl] = useState('');
   const [feedMessage, setFeedMessage] = useState<string | null>(null);
 
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return feed.entries
-      .filter(e => !q || e.id.includes(q) || e.name.toLowerCase().includes(q) || e.source.toLowerCase().includes(q))
-      .slice(0, 60);
-  }, [feed.entries, query]);
+  const filtered = useMemo(() => filterStudioFeed(feed.entries, {query, category, channel, source:sourceFilter}), [feed.entries,query,category,channel,sourceFilter]);
+  const lastPage = Math.max(0, Math.ceil(filtered.length / pageSize)-1);
+  const visible = filtered.slice(page*pageSize,(page+1)*pageSize);
+  const sourceOptions = [...new Set(feed.entries.map(entry=>entry.source))].sort();
+  const catLabel = (entry:FeedEntry) => DISPLAY_CATEGORIES.find(([id])=>id===entryCategory(entry))?.[1] ?? 'Non classé';
 
   return (
     <div className="space-y-4">
@@ -162,21 +173,21 @@ export const PluginStudioPanel: React.FC = () => {
         <p className="text-xs text-zinc-400 mt-1 font-mono">
           {stats.count} entrées de catalogue · {stats.withSha} avec empreinte · {stats.unknownArena} sans arène déclarée
         </p>
-        <nav className="flex flex-wrap gap-2 mt-3">
-          {TABS.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} className={`${btn} ${tab === t.id ? 'border-cyan-500 text-cyan-300' : ''}`}>
-              {t.label}
-            </button>
-          ))}
-        </nav>
+        <p className="mt-1 text-xs text-zinc-500">Sélection documentaire : aucune installation ni exécution depuis ce studio.</p>
       </header>
 
       {tab === 'library' && (
         <section className={card}>
-          <div className="flex flex-wrap items-center gap-2">
-            <input className={`${field} flex-1 min-w-40`} placeholder="filtrer par nom, id ou source" value={query} onChange={e => setQuery(e.target.value)} />
-            <span className="text-xs text-zinc-400 font-mono">{chosen.length} sélectionné(s)</span>
+          <div className="flex flex-wrap gap-2">
+            {([['','Tous'],...DISPLAY_CATEGORIES] as const).map(([id,title]) => <button key={id||'all'} type="button" aria-pressed={category===id} className={`${btn} ${category===id?'border-cyan-500 text-cyan-300':''}`} onClick={()=>{setCategory(id);setPage(0);}}>{title}</button>)}
           </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-3">
+            <label className="text-xs text-zinc-400">Recherche<input aria-label="Rechercher dans les modifications" className={`${field} mt-1 block w-full min-w-0`} placeholder="nom ou identifiant" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
+            <label className="text-xs text-zinc-400">Canal<select aria-label="Canal des modifications" className={`${field} mt-1 block w-full min-w-0`} value={channel} onChange={e=>{setChannel(e.target.value);setPage(0);}}><option value="">Tous</option><option value="stable">Stable</option><option value="beta">Bêta</option><option value="inconnu">Autres / non renseigné</option></select></label>
+            <label className="text-xs text-zinc-400">Provenance<select aria-label="Provenance des modifications" className={`${field} mt-1 block w-full min-w-0`} value={sourceFilter} onChange={e=>{setSourceFilter(e.target.value);setPage(0);}}><option value="">Toutes</option>{sourceOptions.map(value=><option key={value}>{value}</option>)}</select></label>
+          </div>
+          <p aria-live="polite" className="mt-3 text-xs text-zinc-300">{filtered.length} résultat(s) sur {feed.entries.length} · {chosen.length} sélectionné(s)</p>
+          <p className="text-xs text-zinc-500">{feed.rejected.length ? `${feed.rejected.length} entrée(s) exclue(s) du plan (identifiant non conforme) : consulter le catalogue détaillé dans Avancé.` : ''}</p>
           <div className="mt-3 max-h-72 overflow-auto divide-y divide-zinc-800">
             {visible.map(entry => {
               const key = `${entry.source}/${entry.channel}/${entry.id}`;
@@ -189,15 +200,23 @@ export const PluginStudioPanel: React.FC = () => {
                       if (e.target.checked) next[key] = entry; else delete next[key];
                       return next;
                     })} />
-                  <span className="text-zinc-200 w-32 shrink-0">{entry.id}</span>
-                  <span className="text-zinc-400 w-24 shrink-0">{entry.kind}</span>
-                  <span className="text-zinc-500 flex-1 truncate">{entry.name} — {entry.source}</span>
-                  <span className="text-zinc-500 w-20 text-right">{entry.arenaBytes ? humanBytes(entry.arenaBytes) : 'arène ?'}</span>
+                  <span className="text-zinc-200 min-w-0 break-all sm:w-32 sm:shrink-0">{entry.id}</span>
+                  <span className="text-zinc-400 w-20 shrink-0">{catLabel(entry)}</span>
+                  <span className="text-zinc-400 min-w-0 flex-1 break-words">{entry.name} — {entry.source} / {entry.channel}</span>
+                  <span className="hidden sm:block text-zinc-500 w-20 text-right">{entry.arenaBytes ? humanBytes(entry.arenaBytes) : 'arène ?'}</span>
                 </label>
               );
             })}
             {visible.length === 0 && <p className="text-xs text-zinc-500 py-2">aucune entrée ne correspond</p>}
           </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button className={btn} disabled={page===0} onClick={()=>setPage(value=>Math.max(0,value-1))}>Page précédente</button>
+            <span className="text-xs text-zinc-400">Page {page+1} / {lastPage+1}</span>
+            <button className={btn} disabled={page>=lastPage} onClick={()=>setPage(value=>Math.min(lastPage,value+1))}>Page suivante</button>
+            <button className={btn} disabled={!chosen.length} onClick={()=>setSelected({})}>Vider la sélection</button>
+            <button className={`${btn} border-cyan-600 text-cyan-200`} onClick={onPrepare}>Voir le plan choisi</button>
+          </div>
+          <details className="mt-3 rounded-lg border border-zinc-800 p-2"><summary className="text-xs cursor-pointer text-zinc-400">Diagnostic avancé d’un flux externe (ne l’importe pas)</summary>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <input className={`${field} flex-1 min-w-56`} placeholder="https://… flux JSON (hôtes github.com, api.github.com, raw.githubusercontent.com, oplug1.dev)"
               value={feedUrl} onChange={e => setFeedUrl(e.target.value)} />
@@ -205,13 +224,14 @@ export const PluginStudioPanel: React.FC = () => {
               try {
                 setFeedMessage('lecture…');
                 const remote = await fetchFeed(feedUrl);
-                setFeedMessage(`${remote.entries.length} entrées lues, ${remote.rejected.length} rejetées`);
+                setFeedMessage(`${remote.entries.length} entrées lues, ${remote.rejected.length} rejetées ; non importées`);
               } catch (error) {
                 setFeedMessage((error as Error).message);
               }
-            }}>lire un flux</button>
+            }}>diagnostiquer le flux</button>
           </div>
           {feedMessage && <p className="mt-2 text-xs font-mono text-zinc-400">{feedMessage}</p>}
+          </details>
           <p className="mt-2 text-[11px] text-zinc-500">
             Le catalogue local ne contient que des liens. Aucun paquet n’est téléchargé ni exécuté ici.
           </p>
@@ -375,7 +395,17 @@ export const PluginStudioPanel: React.FC = () => {
 
       {tab === 'prepare' && (
         <section className={card}>
-          <p className="text-sm font-mono text-zinc-200">{planHeadline(plan)}</p>
+          <p className="text-sm font-mono text-zinc-200">Plan documentaire : {planHeadline(plan)}</p>
+          <p className="mt-1 text-xs text-amber-300">Aucune preuve de compatibilité physique. Le profil de source est déclaré par l’utilisateur, non détecté. Les formats et claims détaillés sont consultables dans Avancé.</p>
+          {source && <p className="mt-1 text-xs text-zinc-400 break-all">Source : {source.name} · SHA-256 {source.sha256}</p>}
+          {channelMismatch && <p className="mt-1 text-xs text-amber-300">Des modules sélectionnés ne correspondent pas au canal déclaré de la source.</p>}
+          <ul className="mt-2 text-xs text-zinc-300 space-y-1">
+            {chosen.map(entry=><li key={entry.source+'/'+entry.channel+'/'+entry.id}>{entry.name} — {entry.source} / {entry.channel} <button className="text-cyan-300 underline" onClick={()=>setSelected(prev=>{const next={...prev};delete next[entry.source+'/'+entry.channel+'/'+entry.id];return next;})}>Retirer</button></li>)}
+          </ul>
+          <button className={`${btn} mt-3`} disabled={!chosen.length} onClick={()=>{
+            const url=URL.createObjectURL(new Blob([JSON.stringify({schema:1,kind:'op1-plugin-study-plan',qualification:'documentary-analysis-only',source,profile,entries:chosen,plan},null,2)+'\n'],{type:'application/json'}));
+            const anchor=document.createElement('a');anchor.href=url;anchor.download='op1-plugin-study-plan.json';anchor.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+          }}>Exporter le plan JSON</button>
           <p className="text-xs text-zinc-400 font-mono mt-1">
             {plan.sums.modules} module(s) · arène déclarée {humanBytes(plan.sums.declaredArenaBytes)} / {humanBytes(plan.sums.arenaLimit)} · paquets {humanBytes(plan.sums.declaredPackageBytes)}
           </p>

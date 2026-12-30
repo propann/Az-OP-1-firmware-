@@ -20,6 +20,7 @@ export interface FeedEntry {
   channel: 'stable' | 'beta' | 'inconnu';
   version: string | null;
   kind: 'synth' | 'fx' | 'feature' | 'inconnu';
+  displayCategory?: string;
   format: string;
   bytes: number | null;
   arenaBytes: number | null;
@@ -95,6 +96,7 @@ export function normalizeEntry(raw: unknown): { entry?: FeedEntry; reason?: stri
       id, name, source, channel,
       version: text(r.version, 32),
       kind,
+      displayCategory: kind,
       format: text(r.format, 32) ?? 'inconnu',
       bytes: positiveInt(r.bytes, 64 * 1024 * 1024),
       arenaBytes: positiveInt(r.arenaBytes, 64 * 1024 * 1024),
@@ -138,8 +140,8 @@ export function feedFromCatalogue(rows: readonly CatalogueRow[] = catalogueRows)
   const entries: FeedEntry[] = [];
   const rejected: { index: number; reason: string }[] = [];
   rows.forEach((row, index) => {
-    const kind = row.category === 'fx' ? 'fx' : row.category === 'synth' ? 'synth' : 'inconnu';
-    const id = row.id.slice(0, 15);
+    const kind = row.category === 'fx' ? 'fx' : row.category === 'synth' ? 'synth' : row.category === 'feature' ? 'feature' : 'inconnu';
+    const id = row.id;
     if (!/^[a-z0-9_-]{1,15}$/.test(id)) { rejected.push({ index, reason: `id catalogue non conforme : ${row.id}` }); return; }
     entries.push({
       id,
@@ -148,6 +150,7 @@ export function feedFromCatalogue(rows: readonly CatalogueRow[] = catalogueRows)
       channel: row.channel === 'stable' || row.channel === 'beta' ? row.channel : 'inconnu',
       version: row.version,
       kind,
+      displayCategory: row.category,
       format: row.format,
       bytes: row.packageBytes,
       arenaBytes: row.memoryBytes,
@@ -161,6 +164,23 @@ export function feedFromCatalogue(rows: readonly CatalogueRow[] = catalogueRows)
   return { schema: FEED_SCHEMA, kind: FEED_KIND, generatedAt: null, entries, rejected };
 }
 
+export const DISPLAY_CATEGORIES = [
+  ['synth', 'Synthés'], ['fx', 'Effets'], ['seq', 'Séquenceurs'],
+  ['drum', 'Batteries'], ['sampler', 'Samplers'], ['feature', 'Fonctions'],
+  ['other', 'Autres / non classés'],
+] as const;
+export type DisplayCategory = typeof DISPLAY_CATEGORIES[number][0];
+export function entryCategory(entry: FeedEntry): DisplayCategory {
+  const cat = entry.displayCategory ?? entry.kind;
+  return DISPLAY_CATEGORIES.some(([key]) => key === cat) ? cat as DisplayCategory : 'other';
+}
+export function filterStudioFeed(entries: readonly FeedEntry[], filter: {query:string; category:DisplayCategory|''; channel:string; source:string}) {
+  const q = filter.query.trim().toLowerCase();
+  return entries.filter(e => (!q || [e.id,e.name,e.source].some(value => value.toLowerCase().includes(q)))
+    && (!filter.category || entryCategory(e) === filter.category)
+    && (!filter.channel || e.channel === filter.channel)
+    && (!filter.source || e.source === filter.source));
+}
 export interface FetchFeedOptions {
   fetchImpl?: typeof fetch;
   timeoutMs?: number;

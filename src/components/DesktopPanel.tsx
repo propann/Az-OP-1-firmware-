@@ -12,14 +12,15 @@ import {
   type ManifestComparison,
 } from '../studio/hundekraft';
 
-type Tab = 'appareil' | 'ecran' | 'firmware' | 'plugins';
+import { devicePlanKey, studyDirectoryName, type DesktopSection, type FirmwareSource } from '../editor/workspaceFlow';
+import { parseArchiveReport } from '../editor/archiveReport';
+import { classifyResource } from '../editor/resourceReport';
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'appareil', label: 'Appareil' },
-  { id: 'ecran', label: 'Écran' },
-  { id: 'firmware', label: 'Firmware' },
-  { id: 'plugins', label: 'Plugins' },
-];
+interface DesktopPanelProps {
+  section: DesktopSection;
+  onNavigate: (section: 'appareil' | 'ecran' | 'plugins' | 'source' | 'study' | 'control') => void;
+  onSourceChange: (source: FirmwareSource | null) => void;
+}
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -64,12 +65,12 @@ const Stat: React.FC<{ title: string; detail: string; mono?: string }> = ({ titl
   </div>
 );
 
-export const DesktopPanel: React.FC = () => {
+export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate, onSourceChange }) => {
   const api = desktopApi();
-  const [tab, setTab] = useState<Tab>(() => {
-    const fromHash = typeof window === 'undefined' ? '' : window.location.hash.replace('#', '');
-    return TABS.some(item => item.id === fromHash) ? (fromHash as Tab) : 'appareil';
-  });
+  const [sourcePath, setSourcePath] = useState('');
+  const [studyFilter, setStudyFilter] = useState('');
+  const [studyQuery, setStudyQuery] = useState('');
+  const [inspection, setInspection] = useState<string | null>(null);
   const [info, setInfo] = useState<DesktopInfo | null>(null);
   const [listing, setListing] = useState<WorkspaceListing | null>(null);
   const [scan, setScan] = useState<DeviceScan | null>(null);
@@ -83,7 +84,7 @@ export const DesktopPanel: React.FC = () => {
   const [tree, setTree] = useState<StudyTree | null>(null);
   const [output, setOutput] = useState('essai.op1');
   const [selectedPlugins, setSelectedPlugins] = useState<string[]>([]);
-  const [plan, setPlan] = useState<SendPlanResult | null>(null);
+  const [planned, setPlanned] = useState<{result: SendPlanResult; key: string} | null>(null);
   const [allowReplace, setAllowReplace] = useState(false);
   const [pushTarget, setPushTarget] = useState('');
   const [pushed, setPushed] = useState<PushFirmwareResult | null>(null);
@@ -130,15 +131,6 @@ export const DesktopPanel: React.FC = () => {
     return result;
   }, [api, say]);
 
-  useEffect(() => {
-    const onHash = () => {
-      const next = window.location.hash.replace('#', '').toLowerCase();
-      if (TABS.some(item => item.id === next)) setTab(next as Tab);
-    };
-    window.addEventListener('hashchange', onHash);
-    return () => window.removeEventListener('hashchange', onHash);
-  }, []);
-
   useEffect(() => { void refresh(); }, [refresh]);
 
   useEffect(() => {
@@ -175,7 +167,9 @@ export const DesktopPanel: React.FC = () => {
       .catch(() => undefined);
     return () => { alive = false; };
   }, [api, listing]);
-  useEffect(() => { if (api && !scan) void findDevice().catch(() => undefined); }, [api, scan, findDevice]);
+  useEffect(() => {
+    if (api && !scan && (section === 'appareil' || section === 'plugins')) void findDevice().catch(() => undefined);
+  }, [api, scan, findDevice, section]);
 
   useEffect(() => {
     if (!api || !volume) { setState(null); return; }
@@ -195,6 +189,30 @@ export const DesktopPanel: React.FC = () => {
     return () => { alive = false; };
   }, [api, study, say]);
 
+  const choices = (corpus?.items ?? []).filter(item => /\.op1$/i.test(item.name));
+  const sourceItem = choices.find(item => item.path === sourcePath);
+  useEffect(() => {
+    setCore(null); setInspection(null);
+  }, [sourceItem?.path,sourceItem?.sha256]);
+  useEffect(() => {
+    onSourceChange(sourceItem ? {
+      name: sourceItem.name, bytes: sourceItem.bytes, sha256: sourceItem.sha256,
+      crc32Valid: sourceItem.crc32_valid ?? null, origin: 'desktop',
+    } : null);
+  }, [sourceItem, onSourceChange]);
+  const planContext = devicePlanKey(state?.root ?? null, selectedPlugins, allowReplace, listing?.plugins ?? [])
+    + JSON.stringify([volumeId, state?.scannedAt ?? null, state?.plugins ?? []]);
+  useEffect(() => { setPlanned(null); }, [planContext]);
+  const plan = planned?.key === planContext ? planned.result : null;
+  const currentDevice = !!state && state.root === volume?.root;
+  const canSend = busy === null && currentDevice && !!state?.canSendPlugins && !!plan
+    && plan.plan.refused.length === 0 && plan.plan.add.length + plan.plan.replace.length > 0;
+  const visibleStudyEntries = (tree?.study === study ? tree.entries : []).filter(entry => {
+    const kind = /\.(?:knl|opmod|op1p)$/i.test(entry.path) ? 'plugin' : classifyResource({name:entry.path,size:entry.bytes,type:'file',mode:'0o600'});
+    return (!studyFilter || kind === studyFilter) && entry.path.toLowerCase().includes(studyQuery.trim().toLowerCase());
+  });
+
+  if (section === 'idle') return null;
   if (!api) {
     return (
       <section className={card}>
@@ -218,27 +236,8 @@ export const DesktopPanel: React.FC = () => {
 
   return (
     <div className="space-y-5">
-      {/* Une seule barre : les onglets à gauche, l'état de la machine à droite. Quatre barres
-          empilées faisaient un fouillis ; l'état n'a pas besoin de sa propre ligne. */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/60 px-2 py-2">
-        <nav aria-label="Sections de l’atelier" className="flex flex-wrap gap-1">
-        {TABS.map(item => (
-          <button
-            key={item.id}
-            onClick={() => {
-              setTab(item.id);
-              if (typeof window !== 'undefined') window.location.hash = item.id;
-            }}
-            className={cx(
-              'rounded-lg px-3.5 py-2 text-xs font-medium transition',
-              tab === item.id ? 'bg-zinc-800 text-cyan-300 shadow-sm' : 'text-zinc-500 hover:text-zinc-200',
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-        </nav>
-
+      {(section === 'appareil' || section === 'plugins' || section === 'ecran') && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2">
+        <p className="text-sm text-zinc-200">Connexion / appareil · outils avancés</p>
         <div className="flex flex-wrap items-center gap-2 px-2">
           {state ? <Pill tone="ok">● {state.label}</Pill> : <Pill tone="muted">○ aucun appareil</Pill>}
           {state?.layout === 'user' && <Pill tone="info">disk mode</Pill>}
@@ -246,14 +245,14 @@ export const DesktopPanel: React.FC = () => {
           {state?.canSendPlugins && <Pill tone="ok">plugins joignables</Pill>}
           {state?.space && <Pill tone="muted">{humanBytes(state.space.free)} libres</Pill>}
           <Pill tone={info?.python ? 'muted' : 'warn'}>{info?.python ? 'Python prêt' : 'Python absent'}</Pill>
-          <button className={btnGhost} onClick={() => void run('actualisation', async () => {
+          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('actualisation', async () => {
             await refresh();
             await findDevice();
           })}>{busy === 'actualisation' ? '…' : 'actualiser'}</button>
         </div>
-      </div>
+      </div>}
 
-      {tab === 'appareil' && (
+      {section === 'appareil' && (
         <div className="space-y-4">
           {!scan && <Section title="Recherche de l’appareil" hint="Branchez l’OP-1 en disk mode." />}
           {scan && scan.volumes.length === 0 && (
@@ -265,7 +264,7 @@ export const DesktopPanel: React.FC = () => {
           {scan && scan.volumes.length > 1 && (
             <div className="flex items-center gap-2">
               <span className={label}>volume</span>
-              <select className={cx(input, 'max-w-sm')} value={volume?.id ?? ''} onChange={event => { setVolumeId(event.target.value); setPlan(null); }}>
+              <select className={cx(input, 'max-w-sm')} value={volume?.id ?? ''} onChange={event => { setVolumeId(event.target.value); setState(null); setPlanned(null); }}>
                 {scan.volumes.map(item => <option key={item.id} value={item.id}>{item.label} — {item.root}</option>)}
               </select>
             </div>
@@ -336,7 +335,7 @@ export const DesktopPanel: React.FC = () => {
                     ))}
                   </select>
                   <button className={btnPrimary} disabled={busy !== null || !pushTarget || !volume} onClick={() => void run('dépôt', async () => {
-                    if (!volume) return;
+                    if (!volume || !window.confirm('Copier ce firmware sur le volume sélectionné ? Ne pas installer sans qualification.')) return;
                     const result = await api.pushFirmware(volume.id, pushTarget);
                     setPushed(result);
                     say(`déposé : ${result.name} · ${humanBytes(result.bytes)} · ${result.sha256.slice(0, 16)}…`);
@@ -369,10 +368,69 @@ export const DesktopPanel: React.FC = () => {
         </div>
       )}
 
-      {tab === 'ecran' && <MachineScreenPanel />}
+      {section === 'ecran' && <MachineScreenPanel />}
 
-      {tab === 'firmware' && (
+      {section === 'source' && (
         <div className="space-y-4">
+          <Section title="Firmware du dossier de travail" hint="Choisissez la copie .op1 déjà présente dans le corpus local. CRC et empreinte proviennent de l’inspection réelle de l’atelier.">
+            <label className="block">
+              <span className={label}>Firmware source</span>
+              <select aria-label="Firmware source du bureau" className={cx(input,'mt-1')} value={sourcePath} disabled={busy !== null} onChange={event => {
+                setSourcePath(event.target.value); setInspection(null); setCore(null); setHfFirmware(event.target.value); setHfResult(null);
+              }}>
+                <option value="">— choisir une copie —</option>
+                {choices.map(item => <option key={item.path} value={item.path}>{item.name} · {humanBytes(item.bytes)}</option>)}
+              </select>
+            </label>
+            <p className="mt-2 text-xs text-zinc-400 break-all">Ajoutez vos fichiers personnels dans {listing ? listing.root + '/firmware' : 'le dossier firmware de l’atelier local'}, puis actualisez. Le fichier navigateur n’alimente pas ce corpus.</p>
+            <button className={cx(btn,'mt-2')} disabled={busy !== null} onClick={() => void run('corpus', async () => { await refresh(); const next = await api.firmwareCorpus(); setCorpus(next); say(`corpus : ${next.total} firmware(s)`); })}>Actualiser le corpus</button>
+            {sourceItem && <div className="mt-3 space-y-3 rounded-lg border border-zinc-800 p-3">
+              <p className="text-sm text-zinc-200 break-all">{sourceItem.name} · {humanBytes(sourceItem.bytes)}</p>
+              <p className="text-xs font-mono break-all">SHA-256 : {sourceItem.sha256}</p>
+              <p className={cx('text-xs',sourceItem.crc32_valid === true ? 'text-emerald-300' : 'text-amber-300')}>CRC32 : {sourceItem.crc32_valid === true ? 'déclaré conforme par le corpus' : sourceItem.crc32_valid === false ? 'invalide' : 'non renseigné'} · {sourceItem.member_count ?? '—'} membres</p>
+              <div className="flex flex-wrap gap-2">
+                <button className={btn} disabled={busy !== null} onClick={() => void run('inspection', async () => {
+                  const result = await api.inspectArchive(sourceItem.path);
+                  try {
+                    const report = parseArchiveReport(result.stdout);
+                    const match = report.sha256.toLowerCase() === sourceItem.sha256.toLowerCase() && report.size === sourceItem.bytes;
+                    const message = !match ? 'Le fichier a changé : actualisez le corpus.' : report.valid && result.code === 0
+                      ? `Structure déclarée conforme · SHA-256 concordant · ${report.member_count} membres`
+                      : 'Rapport non valide : ' + report.errors.join(' · ');
+                    setInspection(message); say(message);
+                  } catch { setInspection(summarizeRun(result)); say(summarizeRun(result)); }
+                })}>Inspecter la copie</button>
+                <button className={btn} disabled={busy !== null} onClick={() => void run('identité', async () => {
+                  const identity = await api.firmwareCore(sourceItem.path); setCore(identity); say(`core : ${identity.known ?? identity.sha256.slice(0,16)}`);
+                })}>Identifier le core</button>
+              </div>
+              {inspection && <p role="status" className="text-xs text-zinc-300">{inspection}</p>}
+              <label className="block"><span className={label}>Nom du nouveau dossier d’étude</span>
+                <input aria-label="Nom de l’étude" className={cx(input,'mt-1')} value={studyName} disabled={busy !== null} onChange={event => setStudyName(event.target.value)} />
+              </label>
+              <button className={btnPrimary} disabled={busy !== null || !studyName.trim() || sourceItem.crc32_valid === false} onClick={() => void run('extraction', async () => {
+                const target = studyDirectoryName(studyName, sourceItem.name);
+                const result = await api.unpackArchive(sourceItem.path, target);
+                say(`extraction : ${summarizeRun(result)}`);
+                if (result.code !== 0) return;
+                await refresh();
+                setStudy(target); setTree(null); onNavigate('study');
+              })}>Extraire une copie d’étude</button>
+              <p className="text-xs text-zinc-500">Le backend vérifie avant extraction. Pas de modification de la source, pas de flash.</p>
+            </div>}
+            {core && (
+              <div className="mt-3 rounded-xl border border-cyan-900/60 bg-cyan-950/20 p-3 text-[11px] font-mono">
+                <p className="text-cyan-200">{core.file} · {core.core} · {humanBytes(core.bytes)}</p>
+                <p className="mt-0.5 break-all text-zinc-400">SHA-256 {core.sha256}</p>
+                <p className={core.known ? 'mt-0.5 text-emerald-300' : 'mt-0.5 text-amber-300'}>
+                  {core.known ?? 'core non répertorié'}
+                </p>
+              </div>
+            )}
+          </Section>
+          <details className="rounded-xl border border-zinc-800 p-3">
+            <summary className="cursor-pointer text-sm text-zinc-300">Récupération manuelle de firmware</summary>
+            <div className="mt-3">
           <Section title="Récupérer un firmware" hint="La page officielle est analysée ; aucun téléchargement sans clic.">
             <div className="flex flex-wrap gap-2">
               <input className={cx(input, 'flex-1 min-w-[18rem]')} value={page} onChange={event => setPage(event.target.value)} />
@@ -401,6 +459,205 @@ export const DesktopPanel: React.FC = () => {
             {fetched && <p className="mt-2 break-all text-[11px] font-mono text-emerald-400">{fetched.name} — {humanBytes(fetched.bytes)} — SHA-256 {fetched.sha256}</p>}
           </Section>
 
+            </div>
+          </details>
+        </div>
+      )}
+
+      {section === 'plugins' && (
+        <div className="space-y-4">
+          <Section title="Plugins prêts" hint="Importés depuis votre disque, ils restent dans l’espace de travail jusqu’à l’envoi.">
+            <div className="flex flex-wrap gap-2">
+              <button className={btn} disabled={busy !== null} onClick={() => void run('import', async () => {
+                const result = await api.importPlugins();
+                say(result.imported.length ? `${result.imported.length} plugin(s) importés` : 'aucun fichier choisi');
+                await refresh();
+              })}>importer des .knl</button>
+              {state && <Pill tone={state.canSendPlugins ? 'ok' : 'warn'}>{state.canSendPlugins ? 'envoi possible' : 'envoi indisponible'}</Pill>}
+            </div>
+            <ul className="mt-3 divide-y divide-zinc-800/70">
+              {(listing?.plugins ?? []).map(file => (
+                <li key={file.name} className="flex items-center gap-2 py-2 text-xs font-mono">
+                  <input type="checkbox" className="accent-cyan-500" checked={selectedPlugins.includes(file.name)}
+                    disabled={busy !== null} onChange={event => setSelectedPlugins(previous => event.target.checked
+                      ? [...previous, file.name]
+                      : previous.filter(name => name !== file.name))} />
+                  <span className="flex-1 truncate text-zinc-300">{file.name}</span>
+                  {file.kind && (
+                    <span className={cx('rounded border px-1.5 py-0.5 text-[10px]',
+                      file.kind === 'kennel' ? 'border-cyan-800/60 text-cyan-300'
+                        : file.kind === 'opmod' ? 'border-amber-800/60 text-amber-300'
+                          : file.kind === 'inconnu' ? 'border-red-900/60 text-red-300'
+                            : 'border-zinc-700 text-zinc-400')}>
+                      {file.kind}
+                    </span>
+                  )}
+                  <span className="text-zinc-500">{humanBytes(file.bytes)}</span>
+                </li>
+              ))}
+              {(listing?.plugins ?? []).length === 0 && <li className="py-2 text-xs text-zinc-500">aucun plugin importé</li>}
+            </ul>
+          </Section>
+
+          {state?.canSendPlugins ? (
+            <Section title="Envoyer sur l’appareil" hint="Plan relu, écriture atomique, SHA-256 vérifié, remplacement sous confirmation.">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-xs font-mono text-zinc-400">
+                  <input type="checkbox" className="accent-red-500" checked={allowReplace} disabled={busy !== null} onChange={event => setAllowReplace(event.target.checked)} />
+                  autoriser le remplacement
+                </label>
+                <button className={btn} disabled={busy !== null || selectedPlugins.length === 0 || !currentDevice} onClick={() => void run('plan', async () => {
+                  const result = await api.planSend(state.root, selectedPlugins, { allowReplace });
+                  setPlanned({result, key: planContext});
+                  say(`plan : ${result.summary}`);
+                })}>préparer l’envoi</button>
+                <button className={btnPrimary} disabled={!canSend} onClick={() => void run('envoi', async () => {
+                  if (!canSend || !plan || !window.confirm("Envoyer les plugins listés dans ce plan sur l’appareil ?")) return;
+                  const result = await api.sendPlugins(state.root, selectedPlugins, { allowReplace });
+                  say(`envoi : ${result.summary}`);
+                  setSelectedPlugins([]);
+                  setPlanned(null);
+                  setState(await api.deviceState(state.root));
+                })}>envoyer</button>
+              </div>
+              {plan && (
+                <div className="mt-3 space-y-0.5 text-[11px] font-mono">
+                  {plan.plan.add.map(item => <p key={`a-${item.name}`} className="text-emerald-400">+ {item.name}</p>)}
+                  {plan.plan.replace.map(item => <p key={`r-${item.name}`} className="text-amber-300">~ {item.name}</p>)}
+                  {plan.plan.skip.map(item => <p key={`s-${item.name}`} className="text-zinc-500">= {item.name} — {item.reason}</p>)}
+                  {plan.plan.refused.map(item => <p key={`x-${item.name}`} className="text-red-400">✗ {item.name || 'envoi'} — {item.reason}</p>)}
+                </div>
+              )}
+            </Section>
+          ) : (
+            <Section title="Envoi impossible en disk mode" hint="Ce n’est pas un réglage à trouver : le montage n’expose pas le dossier des plugins.">
+              <p className="text-xs leading-relaxed text-zinc-400">
+                L’OP-1 en disk mode ne montre que <span className="font-mono text-zinc-200">album/ drum/ synth/ tape/</span>.
+                Les plugins vivent dans <span className="font-mono text-zinc-200">/yaffs2/plugins</span>, hors de cette vue.
+                Deux chemins existent : le protocole USB MIDI (SysEx) du workshop Hundekraft, ou un firmware dont
+                l’arbre <span className="font-mono text-zinc-200">content/</span> est exposé. Tant que l’un des deux n’est
+                pas en place, l’atelier refuse d’écrire un fichier qui ne serait jamais lu.
+              </p>
+            </Section>
+          )}
+        </div>
+      )}
+
+      {section === 'study' && (
+        <div className="space-y-4">
+          <Section title="Modifier une étude" hint="Un dossier extrait : remplacer un son, une image d’écran, un .knl dans content/, ou supprimer ce qui ne doit pas partir.">
+            <div className="flex flex-wrap items-center gap-2">
+              <select aria-label="Étude locale" disabled={busy !== null} className={cx(input, 'max-w-xs')} value={study} onChange={event => { setStudy(event.target.value); setTree(null); }}>
+                <option value="">— choisir une étude —</option>
+                {(listing?.study ?? []).map(name => <option key={name} value={name}>{name}</option>)}
+              </select>
+              <button className={btnGhost} disabled={busy !== null || !study} onClick={() => void run('arbre', async () => {
+                const result = await api.studyTree(study);
+                setTree(result);
+                say(`étude ${result.study} : ${result.entries.length} fichier(s)`);
+              })}>lister</button>
+            </div>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <label className="text-xs text-zinc-400">Type de ressource
+                <select aria-label="Type de ressource de l’étude" className={input} value={studyFilter} onChange={event => setStudyFilter(event.target.value)}>
+                  <option value="">Toutes</option><option value="plugin">Plugins</option><option value="svg">Graphismes SVG</option><option value="audio">Audio / presets</option><option value="sqlite">Bases SQLite</option><option value="ldr">Code LDR</option><option value="other">Autres</option>
+                </select>
+              </label>
+              <label className="text-xs text-zinc-400">Filtrer les chemins
+                <input aria-label="Filtrer les fichiers de l’étude" value={studyQuery} className={input} onChange={event => setStudyQuery(event.target.value)} />
+              </label>
+            </div>
+            {tree?.study === study && <p className="mt-2 text-xs text-zinc-400">{visibleStudyEntries.length} / {tree.entries.length} fichiers{tree.truncated ? ' (inventaire tronqué)' : ''}</p>}
+            {tree?.study === study && (
+              <ul className="mt-3 max-h-80 divide-y divide-zinc-800/70 overflow-auto">
+                {visibleStudyEntries.map(entry => (
+                  <li key={entry.path} className="flex items-center gap-2 py-1.5 text-[11px] font-mono">
+                    <span className="flex-1 truncate text-zinc-400" title={entry.path}>{entry.path}</span>
+                    <span className="text-zinc-600">{humanBytes(entry.bytes)}</span>
+                    <button className={btnGhost} disabled={busy !== null} onClick={() => void run('remplacement', async () => {
+                      const result = await api.replaceStudyFile(study, entry.path);
+                      say(result.replaced ? `remplacé ${result.replaced}` : 'aucun fichier choisi');
+                      if (result.replaced) setTree(await api.studyTree(study));
+                    })}>remplacer</button>
+                    <button className={btnDanger} disabled={busy !== null} onClick={() => void run('suppression', async () => {
+                      if (!window.confirm('Supprimer ce fichier de la copie d’étude ?')) return;
+                      const result = await api.deleteStudyFile(study, entry.path);
+                      say(`supprimé ${result.removed}`);
+                      setTree(await api.studyTree(study));
+                    })}>suppr.</button>
+                  </li>
+                ))}
+                {visibleStudyEntries.length === 0 && <li className="py-2 text-xs text-zinc-500">Aucun fichier correspondant</li>}
+              </ul>
+            )}
+          </Section>
+
+        </div>
+      )}
+
+      {section === 'control' && (
+        <div className="space-y-4">
+          <Section title="Reconstruire l’archive" hint="Les fichiers de l’étude sont recompressés en LZMA, le CRC32 recalculé et le résultat réinspectorisé.">
+            <p className="mb-2 text-xs text-amber-300">Archive d’étude : structure recontrôlée, compatibilité matérielle non prouvée. Ne jamais écraser l’original ni installer sans qualification.</p>
+            <label className="mb-3 block text-xs text-zinc-400">Étude à reconstruire
+              <select aria-label="Étude à reconstruire" disabled={busy !== null} className={cx(input,'mt-1')} value={study} onChange={event => {setStudy(event.target.value);setTree(null);}}>
+                <option value="">— choisir une étude —</option>{(listing?.study ?? []).map(name => <option key={name}>{name}</option>)}
+              </select>
+            </label>
+            <div className="flex flex-wrap items-end gap-2">
+              <label className="flex-1 min-w-[14rem]">
+                <span className={label}>nom de sortie</span>
+                <input className={cx(input, 'mt-1')} value={output} onChange={event => setOutput(event.target.value)} />
+              </label>
+              <button className={btnPrimary} disabled={busy !== null || !study} onClick={() => void run('repack', async () => {
+                say(`reconstruction ${output} : ${summarizeRun(await api.repackArchive(study, output))}`);
+                await refresh();
+              })}>reconstruire</button>
+            </div>
+          </Section>
+          <Section title="Comparer deux firmwares" hint="Différence réelle des fichiers de deux copies locales.">
+            <div className="mt-4 flex flex-wrap items-end gap-2">
+              <label className="min-w-[11rem] flex-1">
+                <span className={label}>version A</span>
+                <select className={cx(input, 'mt-1')} value={diffA} onChange={event => setDiffA(event.target.value)}>
+                  <option value="">—</option>
+                  {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
+                </select>
+              </label>
+              <label className="min-w-[11rem] flex-1">
+                <span className={label}>version B</span>
+                <select className={cx(input, 'mt-1')} value={diffB} onChange={event => setDiffB(event.target.value)}>
+                  <option value="">—</option>
+                  {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
+                </select>
+              </label>
+              <button className={btnPrimary} disabled={busy !== null || !diffA || !diffB || diffA === diffB} onClick={() => void run('comparaison', async () => {
+                const result = await api.firmwareDiff(diffA, diffB);
+                setDiff(result);
+                say(`comparaison ${result.left} → ${result.right} : ${result.counts.changed} modifié(s), ${result.counts.added} ajouté(s), ${result.counts.removed} retiré(s)`);
+              })}>comparer</button>
+            </div>
+
+            {diff && (
+              <div className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-[11px] font-mono">
+                <p className="text-zinc-200">
+                  {diff.left} → {diff.right} · {diff.counts.added} ajouté(s) · {diff.counts.removed} retiré(s) ·{' '}
+                  {diff.counts.changed} modifié(s) · {diff.counts.unchanged} identique(s)
+                </p>
+                <div className="mt-2 max-h-48 space-y-0.5 overflow-auto">
+                  {diff.sample.added.map(path => <p key={`a-${path}`} className="text-emerald-400">+ {path}</p>)}
+                  {diff.sample.removed.map(path => <p key={`r-${path}`} className="text-red-400">− {path}</p>)}
+                  {diff.sample.changed.map(path => <p key={`c-${path}`} className="text-amber-300">~ {path}</p>)}
+                  {diff.counts.added + diff.counts.removed + diff.counts.changed === 0 && (
+                    <p className="text-zinc-500">contenu identique fichier par fichier</p>
+                  )}
+                </div>
+                <p className="mt-2 text-zinc-600">extractions conservées dans {diff.folder}</p>
+              </div>
+            )}
+
+          </Section>
+          <details className="rounded-xl border border-zinc-800 p-3"><summary className="text-sm cursor-pointer text-zinc-300">Vérification approfondie Hundekraft</summary><div className="mt-3">
           <Section
             title="Compatibilité Hundekraft"
             hint="Leur atelier se lit par catalog.json (schéma 1) et base/manifest.json : fichiers patchés, fichiers ajoutés, chacun avec son SHA-256. On vérifie un firmware contre ce manifest, sans rien écrire."
@@ -520,124 +777,14 @@ export const DesktopPanel: React.FC = () => {
             })()}
           </Section>
 
-          <Section
-            title="Corpus local"
-            hint="Chaque .op1 est inspecté : conteneur, nombre de membres, CRC. Comparer deux versions liste les fichiers ajoutés, retirés et modifiés."
-            action={(
-              <button className={btnGhost} disabled={busy !== null} onClick={() => void run('corpus', async () => {
-                const result = await api.firmwareCorpus();
-                setCorpus(result);
-                say(`corpus : ${result.total} firmware(s) inspecté(s)`);
-              })}>réinspecter</button>
-            )}
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-[11px] font-mono">
-                <thead>
-                  <tr className="text-zinc-500">
-                    <th className="py-1 pr-3 font-normal">fichier</th>
-                    <th className="py-1 pr-3 font-normal">taille</th>
-                    <th className="py-1 pr-3 font-normal">membres</th>
-                    <th className="py-1 pr-3 font-normal">CRC32</th>
-                    <th className="py-1 font-normal">actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(corpus?.items ?? []).map(item => (
-                    <tr key={item.path} className="border-t border-zinc-800/70">
-                      <td className="py-1.5 pr-3 text-zinc-200">{item.name}</td>
-                      <td className="py-1.5 pr-3 text-zinc-500">{humanBytes(item.bytes)}</td>
-                      <td className="py-1.5 pr-3 text-zinc-400">
-                        {item.member_count ?? (item.code === 0 ? '—' : <span className="text-red-400" title={item.error ?? ''}>erreur</span>)}
-                      </td>
-                      <td className="py-1.5 pr-3">
-                        {item.crc32_valid === true && <span className="text-emerald-400">valide</span>}
-                        {item.crc32_valid === false && <span className="text-red-400">invalide</span>}
-                        {item.crc32_valid !== true && item.crc32_valid !== false && <span className="text-zinc-600">—</span>}
-                      </td>
-                      <td className="py-1.5">
-                        <div className="flex flex-wrap gap-1">
-                          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('inspection', async () => {
-                            say(`inspection ${item.name} : ${summarizeRun(await api.inspectArchive(item.path))}`);
-                          })}>inspecter</button>
-                          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('identité', async () => {
-                            const identity = await api.firmwareCore(item.path);
-                            setCore(identity);
-                            say(`core de ${identity.file} : ${identity.known ?? identity.sha256.slice(0, 16)}`);
-                          })}>identité</button>
-                          <button className={btnGhost} disabled={busy !== null} onClick={() => void run('extraction', async () => {
-                            say(`extraction ${studyName}/${item.name} : ${summarizeRun(await api.unpackArchive(item.path, `${studyName}-${item.name.replace(/\.op1$/i, '')}`))}`);
-                            await refresh();
-                          })}>extraire</button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                  {(corpus?.items ?? []).length === 0 && (
-                    <tr><td colSpan={5} className="py-2 text-zinc-500">aucun firmware local</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <div className="mt-4 flex flex-wrap items-end gap-2">
-              <label className="min-w-[11rem] flex-1">
-                <span className={label}>version A</span>
-                <select className={cx(input, 'mt-1')} value={diffA} onChange={event => setDiffA(event.target.value)}>
-                  <option value="">—</option>
-                  {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
-                </select>
-              </label>
-              <label className="min-w-[11rem] flex-1">
-                <span className={label}>version B</span>
-                <select className={cx(input, 'mt-1')} value={diffB} onChange={event => setDiffB(event.target.value)}>
-                  <option value="">—</option>
-                  {(corpus?.items ?? []).map(item => <option key={item.path} value={item.path}>{item.name}</option>)}
-                </select>
-              </label>
-              <button className={btnPrimary} disabled={busy !== null || !diffA || !diffB || diffA === diffB} onClick={() => void run('comparaison', async () => {
-                const result = await api.firmwareDiff(diffA, diffB);
-                setDiff(result);
-                say(`comparaison ${result.left} → ${result.right} : ${result.counts.changed} modifié(s), ${result.counts.added} ajouté(s), ${result.counts.removed} retiré(s)`);
-              })}>comparer</button>
-            </div>
-
-            {diff && (
-              <div className="mt-3 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-[11px] font-mono">
-                <p className="text-zinc-200">
-                  {diff.left} → {diff.right} · {diff.counts.added} ajouté(s) · {diff.counts.removed} retiré(s) ·{' '}
-                  {diff.counts.changed} modifié(s) · {diff.counts.unchanged} identique(s)
-                </p>
-                <div className="mt-2 max-h-48 space-y-0.5 overflow-auto">
-                  {diff.sample.added.map(path => <p key={`a-${path}`} className="text-emerald-400">+ {path}</p>)}
-                  {diff.sample.removed.map(path => <p key={`r-${path}`} className="text-red-400">− {path}</p>)}
-                  {diff.sample.changed.map(path => <p key={`c-${path}`} className="text-amber-300">~ {path}</p>)}
-                  {diff.counts.added + diff.counts.removed + diff.counts.changed === 0 && (
-                    <p className="text-zinc-500">contenu identique fichier par fichier</p>
-                  )}
-                </div>
-                <p className="mt-2 text-zinc-600">extractions conservées dans {diff.folder}</p>
-              </div>
-            )}
-
-            {core && (
-              <div className="mt-3 rounded-xl border border-cyan-900/60 bg-cyan-950/20 p-3 text-[11px] font-mono">
-                <p className="text-cyan-200">{core.file} · {core.core} · {humanBytes(core.bytes)}</p>
-                <p className="mt-0.5 break-all text-zinc-400">SHA-256 {core.sha256}</p>
-                <p className={core.known ? 'mt-0.5 text-emerald-300' : 'mt-0.5 text-amber-300'}>
-                  {core.known ?? 'core non répertorié'}
-                </p>
-              </div>
-            )}
-          </Section>
-
-          <Section title="Firmwares reconstruits" hint="Sorties de l’onglet Étude, prêtes à être déposées.">
+          </div></details>
+          <Section title="Archives d’étude reconstruites" hint="Sorties locales, pas de validation matérielle.">
             <ul className="divide-y divide-zinc-800/70">
               {(listing?.built ?? []).map(file => (
                 <li key={file.path} className="flex items-center gap-2 py-2 text-xs font-mono">
                   <span className="flex-1 truncate text-zinc-300">{file.name}</span>
                   <span className="text-zinc-500">{humanBytes(file.bytes)}</span>
-                  <button className={btnGhost} disabled={busy !== null} onClick={() => { setPushTarget(file.path); setTab('appareil'); }}>déposer…</button>
+                  <button className={btnGhost} disabled={busy !== null} onClick={() => { setPushTarget(file.path); onNavigate('appareil'); }}>Voir l’appareil…</button>
                 </li>
               ))}
               {(listing?.built ?? []).length === 0 && <li className="py-2 text-xs text-zinc-500">aucune archive reconstruite</li>}
@@ -646,135 +793,7 @@ export const DesktopPanel: React.FC = () => {
         </div>
       )}
 
-      {tab === 'plugins' && (
-        <div className="space-y-4">
-          <Section title="Plugins prêts" hint="Importés depuis votre disque, ils restent dans l’espace de travail jusqu’à l’envoi.">
-            <div className="flex flex-wrap gap-2">
-              <button className={btn} disabled={busy !== null} onClick={() => void run('import', async () => {
-                const result = await api.importPlugins();
-                say(result.imported.length ? `${result.imported.length} plugin(s) importés` : 'aucun fichier choisi');
-                await refresh();
-              })}>importer des .knl</button>
-              {state && <Pill tone={state.canSendPlugins ? 'ok' : 'warn'}>{state.canSendPlugins ? 'envoi possible' : 'envoi indisponible'}</Pill>}
-            </div>
-            <ul className="mt-3 divide-y divide-zinc-800/70">
-              {(listing?.plugins ?? []).map(file => (
-                <li key={file.name} className="flex items-center gap-2 py-2 text-xs font-mono">
-                  <input type="checkbox" className="accent-cyan-500" checked={selectedPlugins.includes(file.name)}
-                    onChange={event => setSelectedPlugins(previous => event.target.checked
-                      ? [...previous, file.name]
-                      : previous.filter(name => name !== file.name))} />
-                  <span className="flex-1 truncate text-zinc-300">{file.name}</span>
-                  {file.kind && (
-                    <span className={cx('rounded border px-1.5 py-0.5 text-[10px]',
-                      file.kind === 'kennel' ? 'border-cyan-800/60 text-cyan-300'
-                        : file.kind === 'opmod' ? 'border-amber-800/60 text-amber-300'
-                          : file.kind === 'inconnu' ? 'border-red-900/60 text-red-300'
-                            : 'border-zinc-700 text-zinc-400')}>
-                      {file.kind}
-                    </span>
-                  )}
-                  <span className="text-zinc-500">{humanBytes(file.bytes)}</span>
-                </li>
-              ))}
-              {(listing?.plugins ?? []).length === 0 && <li className="py-2 text-xs text-zinc-500">aucun plugin importé</li>}
-            </ul>
-          </Section>
-
-          {state?.canSendPlugins ? (
-            <Section title="Envoyer sur l’appareil" hint="Plan relu, écriture atomique, SHA-256 vérifié, remplacement sous confirmation.">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-                  <input type="checkbox" className="accent-red-500" checked={allowReplace} onChange={event => setAllowReplace(event.target.checked)} />
-                  autoriser le remplacement
-                </label>
-                <button className={btn} disabled={busy !== null || selectedPlugins.length === 0 || !state} onClick={() => void run('plan', async () => {
-                  const result = await api.planSend(state.root, selectedPlugins, { allowReplace });
-                  setPlan(result);
-                  say(`plan : ${result.summary}`);
-                })}>préparer l’envoi</button>
-                <button className={btnPrimary} disabled={busy === null && (!plan || plan.plan.refused.length > 0 || plan.plan.add.length + plan.plan.replace.length === 0)} onClick={() => void run('envoi', async () => {
-                  const result = await api.sendPlugins(state.root, selectedPlugins, { allowReplace });
-                  say(`envoi : ${result.summary}`);
-                  setSelectedPlugins([]);
-                  setPlan(null);
-                  setState(await api.deviceState(state.root));
-                })}>envoyer</button>
-              </div>
-              {plan && (
-                <div className="mt-3 space-y-0.5 text-[11px] font-mono">
-                  {plan.plan.add.map(item => <p key={`a-${item.name}`} className="text-emerald-400">+ {item.name}</p>)}
-                  {plan.plan.replace.map(item => <p key={`r-${item.name}`} className="text-amber-300">~ {item.name}</p>)}
-                  {plan.plan.skip.map(item => <p key={`s-${item.name}`} className="text-zinc-500">= {item.name} — {item.reason}</p>)}
-                  {plan.plan.refused.map(item => <p key={`x-${item.name}`} className="text-red-400">✗ {item.name || 'envoi'} — {item.reason}</p>)}
-                </div>
-              )}
-            </Section>
-          ) : (
-            <Section title="Envoi impossible en disk mode" hint="Ce n’est pas un réglage à trouver : le montage n’expose pas le dossier des plugins.">
-              <p className="text-xs leading-relaxed text-zinc-400">
-                L’OP-1 en disk mode ne montre que <span className="font-mono text-zinc-200">album/ drum/ synth/ tape/</span>.
-                Les plugins vivent dans <span className="font-mono text-zinc-200">/yaffs2/plugins</span>, hors de cette vue.
-                Deux chemins existent : le protocole USB MIDI (SysEx) du workshop Hundekraft, ou un firmware dont
-                l’arbre <span className="font-mono text-zinc-200">content/</span> est exposé. Tant que l’un des deux n’est
-                pas en place, l’atelier refuse d’écrire un fichier qui ne serait jamais lu.
-              </p>
-            </Section>
-          )}
-        </div>
-      )}
-
-      {tab === 'firmware' && (
-        <div className="space-y-4">
-          <Section title="Modifier une étude" hint="Un dossier extrait : remplacer un son, une image d’écran, un .knl dans content/, ou supprimer ce qui ne doit pas partir.">
-            <div className="flex flex-wrap items-center gap-2">
-              <select className={cx(input, 'max-w-xs')} value={study} onChange={event => setStudy(event.target.value)}>
-                <option value="">— choisir une étude —</option>
-                {(listing?.study ?? []).map(name => <option key={name} value={name}>{name}</option>)}
-              </select>
-              <button className={btnGhost} disabled={busy !== null || !study} onClick={() => void run('arbre', async () => {
-                const result = await api.studyTree(study);
-                setTree(result);
-                say(`étude ${result.study} : ${result.entries.length} fichier(s)`);
-              })}>lister</button>
-            </div>
-            {tree && (
-              <ul className="mt-3 max-h-80 divide-y divide-zinc-800/70 overflow-auto">
-                {tree.entries.map(entry => (
-                  <li key={entry.path} className="flex items-center gap-2 py-1.5 text-[11px] font-mono">
-                    <span className="flex-1 truncate text-zinc-400" title={entry.path}>{entry.path}</span>
-                    <span className="text-zinc-600">{humanBytes(entry.bytes)}</span>
-                    <button className={btnGhost} disabled={busy !== null} onClick={() => void run('remplacement', async () => {
-                      const result = await api.replaceStudyFile(study, entry.path);
-                      say(result.replaced ? `remplacé ${result.replaced}` : 'aucun fichier choisi');
-                    })}>remplacer</button>
-                    <button className={btnDanger} disabled={busy !== null} onClick={() => void run('suppression', async () => {
-                      const result = await api.deleteStudyFile(study, entry.path);
-                      say(`supprimé ${result.removed}`);
-                      setTree(await api.studyTree(study));
-                    })}>suppr.</button>
-                  </li>
-                ))}
-                {tree.entries.length === 0 && <li className="py-2 text-xs text-zinc-500">dossier vide</li>}
-              </ul>
-            )}
-          </Section>
-
-          <Section title="Reconstruire l’archive" hint="Les fichiers de l’étude sont recompressés en LZMA, le CRC32 recalculé et le résultat réinspectorisé.">
-            <div className="flex flex-wrap items-end gap-2">
-              <label className="flex-1 min-w-[14rem]">
-                <span className={label}>nom de sortie</span>
-                <input className={cx(input, 'mt-1')} value={output} onChange={event => setOutput(event.target.value)} />
-              </label>
-              <button className={btnPrimary} disabled={busy !== null || !study} onClick={() => void run('repack', async () => {
-                say(`reconstruction ${output} : ${summarizeRun(await api.repackArchive(study, output))}`);
-                await refresh();
-              })}>reconstruire</button>
-            </div>
-          </Section>
-        </div>
-      )}
-
+      {log.length > 0 && <p role="status" className="rounded-lg border border-zinc-800 p-3 text-xs text-zinc-300 break-all">{busy ? 'En cours : ' + busy : log[0]}</p>}
       <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40">
         <button
           onClick={() => setShowLog(open => !open)}

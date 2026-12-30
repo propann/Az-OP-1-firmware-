@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { feedFromCatalogue, feedStats, normalizeEntry, parseFeed, safeFeedUrl, FEED_KIND } from './pluginFeed';
+import { entryCategory, filterStudioFeed, feedFromCatalogue, feedStats, normalizeEntry, parseFeed, safeFeedUrl, FEED_KIND } from './pluginFeed';
 import { buildPreparationPlan, planHeadline } from './preparationPlan';
 import type { FeedEntry } from './pluginFeed';
 
@@ -61,6 +61,20 @@ describe('feedFromCatalogue', () => {
     expect(feed.entries.length).toBeGreaterThan(100);
     expect(feedStats(feed).sources.length).toBeGreaterThan(1);
     expect(feed.entries.every(e => /^[a-z0-9_-]{1,15}$/.test(e.id))).toBe(true);
+  });
+});
+
+describe('catégories affichées', () => {
+  it('conserve les catégories réelles sans deviner le genre du plugin', () => {
+    const feed = feedFromCatalogue();
+    expect(feed.entries.some(e => entryCategory(e)==='seq')).toBe(true);
+    expect(feed.entries.some(e => entryCategory(e)==='drum')).toBe(true);
+    expect(feed.entries.some(e => entryCategory(e)==='feature')).toBe(true);
+    expect(entryCategory(entry({kind:'inconnu',name:'Beat machine'}))).toBe('other');
+    const filtered=filterStudioFeed(feed.entries,{query:'',category:'synth',channel:'stable',source:'Hundekraft'});
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every(e=>entryCategory(e)==='synth'&&e.channel==='stable'&&e.source==='Hundekraft')).toBe(true);
+    expect(filterStudioFeed(feed.entries,{query:'zzzzz-inexistant',category:'',channel:'',source:''})).toHaveLength(0);
   });
 });
 
