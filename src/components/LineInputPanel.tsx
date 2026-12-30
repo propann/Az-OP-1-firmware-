@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { desktopApi, type RecordingSaved } from '../desktop/api';
 import {
-  LineInput, describeLevel, listInputs, pickInput, verdictFor,
+  LineInput, describeLevel, listInputs, pickInput, playTestTone, verdictFor,
   type AudioInput, type NoiseReadout,
 } from '../audio/lineInput';
 
@@ -26,6 +26,7 @@ export const LineInputPanel: React.FC = () => {
   const meterRef = useRef<number | null>(null);
   const tickRef = useRef<number | null>(null);
   const startedAt = useRef(0);
+  const openedAt = useRef(0);
 
   const [inputs, setInputs] = useState<AudioInput[]>([]);
   const [deviceId, setDeviceId] = useState('');
@@ -36,6 +37,7 @@ export const LineInputPanel: React.FC = () => {
   const [seconds, setSeconds] = useState(0);
   const [noise, setNoise] = useState<NoiseReadout | null>(null);
   const [humFilter, setHumFilter] = useState(false);
+  const [deadInput, setDeadInput] = useState(false);
   const [saved, setSaved] = useState<RecordingSaved | null>(null);
   const [note, setNote] = useState('');
 
@@ -80,6 +82,7 @@ export const LineInputPanel: React.FC = () => {
     setLevel(0);
     setSeconds(0);
     setNoise(null);
+    setDeadInput(false);
   }, []);
 
   useEffect(() => () => close(), [close]);
@@ -97,10 +100,16 @@ export const LineInputPanel: React.FC = () => {
       // fenêtre est masquée ou recouverte, là où requestAnimationFrame est suspendu.
       // Le niveau toutes les 50 ms ; le nom du bruit toutes les 400 ms, c'est assez pour lire.
       let tick = 0;
+      openedAt.current = Date.now();
       const loop = () => {
         const line = lineRef.current;
         if (!line) return;
-        setLevel(line.level().peak);
+        const peak = line.level().peak;
+        setLevel(peak);
+        // Une entrée ouverte qui reste plate une seconde et demie n'a rien à faire écouter :
+        // le dire vaut mieux que laisser croire à un réglage de volume. Le seuil est en temps
+        // réel, pas en nombre de mesures : une fenêtre masquée étrangle ses minuteurs.
+        setDeadInput(Date.now() - openedAt.current > 1500 && peak < 0.004);
         tick += 1;
         if (tick % 8 === 0) setNoise(line.readNoise());
       };
@@ -197,6 +206,15 @@ export const LineInputPanel: React.FC = () => {
             ))}
           </select>
         </label>
+        <button
+          className={btn}
+          data-shot="line-input-tone"
+          onClick={() => {
+            void playTestTone().then(result => {
+              setNote(result.ok ? 'bip de sortie joué sur le haut-parleur par défaut du PC' : `bip impossible : ${result.reason}`);
+            });
+          }}
+        >test de sortie</button>
         {!open ? (
           <button className={btn} onClick={() => void openLine()} data-shot="line-input-open">ouvrir l’entrée</button>
         ) : (
@@ -234,6 +252,12 @@ export const LineInputPanel: React.FC = () => {
             <span className="text-zinc-400">{describeLevel(level)} · crête</span>
             <span className={level > 0.001 ? 'text-emerald-300' : 'text-amber-300'} data-shot="line-input-verdict">{verdict}</span>
           </div>
+          {deadInput && (
+            <p className="mt-1 text-[11px] font-mono text-red-300" data-shot="line-input-dead">
+              cette entrée ne reçoit rien d’exploitable (−48 dBFS ou moins depuis une seconde et demie) :
+              la machine n’envoie pas de son ici. Ce n’est pas un réglage de volume de l’application.
+            </p>
+          )}
           {noise && noise.rms > 1e-5 && (
             <p className="mt-1 text-[11px] font-mono text-zinc-500" data-shot="line-input-noise">
               bruit dominant {noise.dominantHz} Hz ({noise.dominantDbfs} dBFS) · secteur {Math.round(noise.mainsShare * 100)} % · {noise.verdict}

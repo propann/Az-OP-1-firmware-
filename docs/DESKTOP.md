@@ -320,6 +320,16 @@ retiré — sans ça, le 50 Hz tombait dans le même bin que l'offset et la mesu
 | `bruit concentré autour de N Hz` | pas de secteur, mais une raie : écran, alimentation à découpage, ventilateur |
 | `bruit continu, sans raie dominante` | souffle large bande (gain d'entrée trop haut, préampli micro) |
 
+Deux garde-fous de plus, nés d'un « je n'entends toujours rien » :
+
+- **test de sortie** : 440 Hz puis 880 Hz, 300 ms chacun, en fondu, sur le haut-parleur par défaut.
+  S'il s'entend, la chaîne de sortie du PC est bonne et ce qui manque est le signal de l'appareil ;
+  s'il ne s'entend pas, c'est le périphérique de sortie Windows, pas l'atelier.
+- **entrée muette** : une entrée ouverte qui reste sous −48 dBFS pendant une seconde et demie
+  affiche « cette entrée ne reçoit rien d'exploitable — la machine n'envoie pas de son ici », au
+  lieu de laisser croire à un réglage de volume. Le seuil est en temps réel, pas en nombre de
+  mesures : une fenêtre masquée étrangle ses minuteurs (mesuré).
+
 Une case **couper le ronflement du secteur** insère trois coupe-bandes (50 / 100 / 150 Hz, Q = 12)
 sur le signal écouté et enregistré. Elle est décochée par défaut : le signal brut est la vérité,
 le filtre est un dépannage, pas un maquillage. Un coupe-bande étroit retire le ronflement sans

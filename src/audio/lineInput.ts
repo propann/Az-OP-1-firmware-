@@ -541,6 +541,45 @@ export async function scanInputs(options: { ms?: number } = {}): Promise<{
 }
 
 /**
+ * Bip de sortie : 440 Hz puis 880 Hz, 300 ms chacun, en fondu. Il passe par la **même** chaîne
+ * que le son de la machine (contexte audio puis haut-parleur par défaut). S'il s'entend, le chemin
+ * de sortie du PC est bon et ce qui manque est le signal de l'appareil, pas la route.
+ * Il ne dure qu'une seconde et ne laisse rien derrière lui.
+ */
+export async function playTestTone(): Promise<{ ok: boolean; reason?: string }> {
+  if (typeof window === 'undefined') return { ok: false, reason: 'aucun moteur audio ici' };
+  const AudioContextClass = window.AudioContext
+    || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  if (!AudioContextClass) return { ok: false, reason: 'AudioContext absent' };
+  const ctx = new AudioContextClass();
+  try {
+    if (ctx.state === 'suspended') await ctx.resume();
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    gain.connect(ctx.destination);
+    const start = ctx.currentTime + 0.02;
+    [440, 880].forEach((freq, index) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const at = start + index * 0.3;
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(0.18, at + 0.02);
+      gain.gain.linearRampToValueAtTime(0, at + 0.26);
+      osc.connect(gain);
+      osc.start(at);
+      osc.stop(at + 0.28);
+    });
+    await new Promise(resolve => setTimeout(resolve, 800));
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, reason: String((error as Error)?.message ?? error) };
+  } finally {
+    void ctx.close().catch(() => undefined);
+  }
+}
+
+/**
  * Expose la capture au processus principal pour les vérifications sans fenêtre.
  * Rien n'est ouvert tant que personne n'appelle `capture`.
  */
@@ -548,6 +587,6 @@ export function installLineInputBridge(): void {
   if (typeof window === 'undefined') return;
   (window as unknown as { __op1LineInput?: unknown }).__op1LineInput = {
     listInputs, pickInput, capture: captureLineInput, scan: scanInputs,
-    encodeWav, readWavPcm16, verdictFor, analyseNoise,
+    encodeWav, readWavPcm16, verdictFor, analyseNoise, playTestTone,
   };
 }
