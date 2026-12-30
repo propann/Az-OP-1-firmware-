@@ -181,6 +181,7 @@ function onMessage(message) {
       const hold = Number(message.holdMs ?? 150);
       op1._op1_key(Number(message.bank), Number(message.pin), 1, nowMs);
       op1._op1_key(Number(message.bank), Number(message.pin), 0, nowMs + hold);
+      say(`tap bank=${message.bank} pin=${message.pin} a ${(nowMs / 1000).toFixed(2)} s invitees (relache a +${hold} ms)`);
     } else if (message.type === 'frames') {
       send('status', { state: running ? 'en marche' : 'arrêté', frames, guestSeconds: op1 ? op1._op1_guest_ns() / 1e9 : 0 });
     }
