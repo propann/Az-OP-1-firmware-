@@ -68,3 +68,9 @@ Le dépôt ne fournit ni firmware Teenage Engineering, ni dump, ni OTP, ni clé.
 Les outils travaillent sur les fichiers que l'utilisateur possède. Aucune
 commande n'écrit sur l'OP-1. Les recherches de modifications restent séparées
 du chantier émulation jusqu'à nouvel ordre.
+
+## Inspection des presets et ressources
+
+`make test` exécute aussi les tests des inspecteurs locaux et du build plugin.
+Sources, limites et recettes : [AIFF/AIFC](PRESETS-AIFF-OP1-2026-12-29.md),
+[plateforme](PLATEFORME-FIRMWARE.md).

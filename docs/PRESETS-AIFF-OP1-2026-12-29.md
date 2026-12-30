@@ -19,7 +19,7 @@ Trois limitations du prototype Python 2018 sont visibles directement dans [son p
 
 Ce sont des constats statiques de code, pas des tests matériels. Le Rust [chunks.rs](https://github.com/AlexCharlton/op-patch-util/blob/e3417c3ff38ee4bfc4215f1dffe825871392384b/src/chunks.rs) et [op1.rs](https://github.com/AlexCharlton/op-patch-util/blob/e3417c3ff38ee4bfc4215f1dffe825871392384b/src/op1.rs) montrent une approche structurée du conteneur et une distinction des métadonnées OP-1. Ne pas importer leur code sans licence établie.
 
-## Futur inspecteur dans notre plateforme
+## Contrat initial de l’inspecteur dans notre plateforme
 
 Première version lecture seule ; ne pas extraire ni décoder de contenu sonore tiers. Analyse de fichiers locaux fournis par leur propriétaire, ou fixtures synthétiques.
 
@@ -32,4 +32,62 @@ Première version lecture seule ; ne pas extraire ni décoder de contenu sonore 
 
 Fixture 100 % artificielle (silence / sinus déterministe ou octets non audio), APPL normal, motif APPL trompeur à l'intérieur de SSND, JSON invalide ou dupliqué, bloc tronqué, déclaration de taille incohérente, taille impaire et padding, APPL sans signature OP-1, compression AIFC inconnue, canaux et taux non plausibles, réécriture future sans altérer la partie audio. Tests basés sur bornes, pas reprise de presets de tiers.
 
-Le dossier complète l'explorateur SQLite/SVG ; il ne signifie pas que l'inspecteur AIF est déjà implémenté.
+## Livraison du 30 décembre 2026 — lecture seule
+
+Le contrat de lecture structurelle est implémenté dans `tools/op1aiff.py`
+et accessible depuis le CLI existant. Aucun fichier propriétaire importé.
+
+```sh
+python3 tools/op1resources.py inspect "copie-personnelle.aif" > resource-report.json
+make test
+make build
+```
+
+Dans Atelier & Mods → Inspecter les ressources, importer le rapport JSON.
+Il affiche le type AIFF/AIFC, canaux, fréquence, profondeur, frames,
+compression, offsets/tailles/SHA-256 du contenu de chaque chunk, signatures
+APPL, et uniquement les **noms** des champs JSON OP-1 et leur nombre.
+Le hash SSND couvre tout le contenu du bloc (y compris ses 8 octets
+d'offset et blockSize), pas l'en-tête ni le padding.
+Les valeurs de patch et le son ne sont jamais exportés. Aucun accès
+matériel, ni rendu sonore ni écriture. Le hash déclaré du rapport importé
+n'est pas revérifié contre le fichier d'origine dans le navigateur.
+
+- Limites : fichier 64 Mio, 1024 chunks, JSON 256 Kio/32 niveaux/8192
+  nœuds, clés de 256 caractères, rapport 4 Mio UTF-8. FORM exact, padding
+  pair obligatoire (padding non nul signalé), COMM unique et taux
+  80 bits normalisé dans [1,768000], 1 à 64 canaux et 1 à 32 bits.
+- AIFC : FVER version 1 avant COMM, nom de compression Pascal borné.
+  Les formats PCM NONE/sowt sont contrôlés par longueur minimale;
+  octets surnuméraires signalés, compression inconnue = structure seule.
+  SSND absent accepté uniquement si zéro frame; doublons ou offsets
+  invalides refusés. Pas de décodage ni vérification exhaustive AIFF.
+- APPL : signature exacte `op-1` et objet JSON strict UTF-8, doublons,
+  nombres non finis, profondeur et caractères invalides refusés.
+  APPL d'autres signatures inventoriés sans lire leurs données.
+  Aucun APPL reconnu = pas de preset identifié. Un objet JSON avec
+  signature ne garantit pas un preset utilisable par un moteur donné.
+- Classification détaillée synthé/drum/sampler : différée jusqu'à
+  confirmation sur des fichiers personnels de référence.
+- Tests : fixtures synthétiques avec silence, motif APPL trompeur dans
+  SSND, FORM tronqué, padding manquant, APPL dupliqué, JSON invalide,
+  compression inconnue, offsets et limites. Octets source inchangés.
+  La validation du rapport TS refuse notamment offsets incohérents,
+  digest invalide, faux nombre de frames et métadonnées étrangères.
+  `make test` inclut désormais les suites ressources et plugins :
+  32 TypeScript + 32 Python = 64 tests verts; build TypeScript/Vite vert.
+
+Prochaine étape : édition explicite d'un champ de métadonnées sur copie,
+contrôle de tous les blocs non modifiés et du SSND, puis export neuf.
+La compatibilité de presets personnels et la recette physique restent
+à qualifier; ne jamais écraser l'original.
+
+### Recette navigateur
+
+Chromium headless, servi par Vite preview : vrai rapport CLI issu du
+fichier synthétique AIFF (44100 Hz, 1 canal, 16 bits, 4 frames), SHA
+et champs affichés, valeur privée fictive absente. Fermer/réouvrir le
+panneau conserve le rapport. Rapport CLI d'un APPL OP-1 dupliqué :
+état failed et diagnostic visibles; JSON hors schéma refusé. Zéro
+pageerror. Seule requête externe observée : CSS Google Fonts déjà
+présente dans l'application, aucune requête d'envoi du fichier ou rapport.

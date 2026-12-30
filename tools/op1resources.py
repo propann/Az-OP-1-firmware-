@@ -10,6 +10,11 @@ import stat
 import tempfile
 import xml.etree.ElementTree as ET
 
+if __package__:
+    from .op1aiff import MAX_AIFF, inspect_aiff
+else:
+    from op1aiff import MAX_AIFF, inspect_aiff
+
 MAX_SQLITE = 64 * 1024 * 1024
 MAX_SVG = 1024 * 1024
 MAX_NODES = 4096
@@ -185,15 +190,15 @@ def inspect_svg(raw):
 
 
 def inspect(path):
-    kind = {"svg":"svg","db":"sqlite","sqlite":"sqlite","sqlite3":"sqlite"}.get(path.suffix.lower().lstrip("."),"unknown")
+    kind = {"svg":"svg","db":"sqlite","sqlite":"sqlite","sqlite3":"sqlite","aif":"aiff","aiff":"aiff","aifc":"aiff"}.get(path.suffix.lower().lstrip("."),"unknown")
     result = {"schema":1,"kind":"op1-resource-report","resource_type":kind,"status":"failed",
               "source_sha256":None,"size":None,"metadata":None,"errors":[],"warnings":[]}
     try:
         if kind=="unknown": raise ValueError("unsupported resource extension")
-        raw=read_snapshot(path,MAX_SVG if kind=="svg" else MAX_SQLITE,kind=="sqlite")
+        raw=read_snapshot(path,{"svg":MAX_SVG,"sqlite":MAX_SQLITE,"aiff":MAX_AIFF}[kind],kind=="sqlite")
         result["size"]=len(raw)
         result["source_sha256"]=hashlib.sha256(raw).hexdigest()
-        result["metadata"],result["warnings"] = inspect_svg(raw) if kind=="svg" else inspect_sqlite(raw)
+        result["metadata"],result["warnings"] = {"svg":inspect_svg,"sqlite":inspect_sqlite,"aiff":inspect_aiff}[kind](raw)
         # Measure the exact UTF-8 output (including indentation/newline).
         result["status"]="pass"
         if len((json.dumps(result,indent=2,ensure_ascii=False)+"\n").encode("utf-8")) > MAX_REPORT_BYTES:

@@ -168,11 +168,12 @@ Atelier & Mods → Cockpit firmware → Inspecter les ressources. Dans le
 rapport d'archive TAR-LZMA, les chemins et tailles proviennent du rapport
 importé ; le filtre SVG/SQLite/audio/LDR/autres est uniquement une
 classification d'extension, pas une identification du contenu. Dossiers,
-fichiers autres et audio ne sont pas analysés par le nouveau CLI.
+fichiers autres et audio non AIFF/AIFC restent hors de ce CLI.
 
 ```sh
 python3 tools/op1resources.py inspect dossier-etude/image.svg > resource-report.json
 python3 tools/op1resources.py inspect dossier-etude/base.db > resource-report.json
+python3 tools/op1resources.py inspect dossier-etude/preset.aif > resource-report.json
 make test-resources
 ```
 
@@ -214,6 +215,10 @@ Zéro pageerror et aucune requête source externe.
 Le cap de 4 Mio est mesuré sur le JSON UTF-8 exact indenté + newline,
 test à la limite exacte et un octet sous.
 
-## Presets et audio : prochaine inspection
+## Presets et audio : inspection AIFF/AIFC
 
-[L'étude AIFF/AIFC OP-1](PRESETS-AIFF-OP1-2026-12-29.md) précise le découpage des blocs, les défauts du prototype historique et les futures fixtures d'inspection. Le module actuel identifie les ressources audio à partir de leur chemin/extension, mais ne lit pas encore les chunks de preset. Préserver la partie audio lors des futures modifications de métadonnées sur copie.
+Le CLI lit maintenant les chunks FORM/COMM/SSND/APPL et les rapporte au
+cockpit. Voir [étude et recette AIFF/AIFC OP-1](PRESETS-AIFF-OP1-2026-12-29.md).
+Aucune lecture sonore, modification de preset, identification certaine du
+moteur ou compatibilité matérielle déclarée. Le SHA-256 du contenu SSND
+permettra de vérifier sa conservation dans un futur éditeur sur copie.

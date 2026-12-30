@@ -72,8 +72,8 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
       </article>
       <article className={card}>
         <h3 className="font-bold">03 · Ressources</h3>
-        <span className={future}>SQLite / SVG · CLI local</span>
-        <p className="text-xs text-zinc-400">Inspecter le schéma SQLite et les IDs SVG sans rendu ni lecture de lignes ; inventaire par extension. L’atelier existant contient des démonstrations.</p>
+        <span className={future}>SQLite / SVG / AIFF · CLI local</span>
+        <p className="text-xs text-zinc-400">Inspecter le schéma SQLite, les IDs SVG et les blocs AIFF/AIFC sans rendu, décodage audio ni lecture de lignes ; inventaire par extension. L’atelier existant contient des démonstrations.</p>
         <button className={button} aria-controls="resource-inspect" aria-expanded={showResource} onClick={()=>setShowResource(v=>!v)}>{showResource ? 'Fermer ressources' : 'Inspecter les ressources'}</button>
         <button className={button} onClick={onOpenWorkshop}>Atelier existant (démo)</button>
       </article>

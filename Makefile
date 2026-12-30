@@ -6,7 +6,7 @@ help:
 	@echo "make check-tools Vérifie les outils locaux disponibles"
 	@echo "make qemu-build  Construit le backend QEMU Blackfin épinglé"
 
-test: test-web test-tools
+test: test-web test-tools test-resources test-plugin
 
 test-web:
 	./node_modules/.bin/vitest run
@@ -30,4 +30,4 @@ test-plugin:
 
 .PHONY: test-resources
 test-resources:
-	python3 -m unittest tools/test_op1resources.py -v
+	python3 -m unittest tools/test_op1resources.py tools/test_op1aiff.py -v
