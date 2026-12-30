@@ -354,6 +354,44 @@ Relevé du 2026-12-30, rien de branché sur l'OP-1 :
 Les micros à −20/−25 dBFS captent la pièce : ce sont des entrées à fort gain, à éviter pour une
 ligne. L'entrée ligne est la plus silencieuse en valeur absolue.
 
+### Le bourdonnement mesuré sur l'entrée ligne (2026-12-30, 10 h 41)
+
+Jack branché côté machine, **USB non branché** (aucun `VID_2367` dans le gestionnaire de
+périphériques), capture de 4,83 s sur `Entrée ligne` :
+
+| Mesure | Valeur |
+|---|---|
+| crête / RMS | −21,2 / −34,2 dBFS |
+| profil sur 20 tranches | −29 à −40 dBFS, sans trou : continu |
+| énergie 0–100 Hz | 0,4 % |
+| énergie 100–300 Hz | 0,1 % |
+| énergie 300–1 000 Hz | **70,5 %** |
+| énergie 1–4 kHz | 26,6 % |
+| énergie 10–22 kHz | 0,2 % |
+| secteur (50/100/150 Hz) | **0 %** |
+| platitude spectrale | 0,011 (loin d'un bruit blanc) |
+| raies | ≈ 493, 555, 740, 1 477, 1 660, 2 215 Hz — série harmonique de **f ≈ 61,7 Hz**, fondamentale absente |
+
+Trois choses que ça dit, et une que ça ne dit pas :
+
+- ce **n'est pas** un ronflement du secteur : 0 % à 50 Hz, et la case « couper le ronflement » n'y
+  changera rien. Elle est faite pour une boucle de masse, pas pour ça ;
+- ce **n'est pas** de la musique : le niveau est plat sur 4,8 s et les raies sont fixes ;
+- c'est un bourdonnement harmonique de milieu de bande, du type bruit d'écran / d'alimentation de
+  la machine qui arrive par le câble ;
+- **ce qui n'est pas établi** : son origine exacte. Trois expériences le diront, chacune suivie de
+  `OP1_INPUT_TEST=5000` :
+
+1. débrancher le jack côté machine → si le niveau retombe vers −62 dBFS, il vient de la machine ou
+   du câble ; s'il reste, il vient du PC ;
+2. monter puis baisser le volume de la machine → s'il suit le volume, il traverse l'étage de sortie ;
+   sinon c'est du couplage de masse dans le câble ;
+3. refaire la mesure avec un autre câble, puis machine sur batterie (USB débranché) → isole le câble
+   et l'alimentation.
+
+La case « couper le ronflement » (coupe-bandes 50/100/150 Hz) n'a d'effet que sur un vrai ronflement
+secteur : sa logique est testée, son effet audio n'est pas mesuré ici (il n'y avait rien à couper).
+
 Relevé du 2026-12-30, **jack non branché** : `peak 0.00076`, `-62.4 dBFS`, verdict « signal très
 faible — vérifier le câble et le volume de la machine ». Autrement dit : le plancher de bruit de
 l'entrée. C'est exactement ce qu'on doit lire quand le câble manque ; ce n'est pas une panne de
