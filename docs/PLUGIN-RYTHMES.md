@@ -45,6 +45,11 @@ démarrage, et **la relecture doit redonner le texte d'origine** : c'est un test
 
 ### Où tombent les frappes : les pads ne sont pas au même endroit d'un kit à l'autre
 
+C'est mesuré, pas supposé : **163 kits lus, 3 459 tranches, le son le plus grave au pad 1 dans 35 kits
+sur 161 seulement** — voir [`docs/ETUDE-SONS-OP1.md`](ETUDE-SONS-OP1.md) et l'outil
+`tools/op1drumstudy.py`.
+
+
 Un kit de batterie de l'OP-1 remplit **24 pads** (notes `0x35` + le pad, plus l'octave de batterie
 courante : la convention du SDK, `pad + 0x35 + 12 × DRUM_OCT()`, reprise ici). Ce que contient
 chaque pad dépend du **fichier du kit** : le kit d'usine place kick 1, snare 3, clap 6,

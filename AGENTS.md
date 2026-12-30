@@ -66,6 +66,7 @@ Deux surfaces, une seule base de code :
 | `docs/DESKTOP.md` | **l'application de bureau** : workspace, appareil, panneau, MIDI, crochets de capture |
 | `docs/AUDIO-OP1.md` | **le son de l'appareil** : USB vs jack, doc officielle, endpoints Windows, spectre du bourdonnement, guetteur |
 | `docs/EMULATION-OP1EMU.md` | ce que l'émulateur fait vraiment, mesures et limites |
+| `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
 | `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur de rythmes 8 styles × 4 variations, gestes, preuves, ce qui reste |
 | `docs/RYTHMES-GRILLES.md` | les 32 barres du plugin, sortie du binaire de test (pas une illustration) |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
@@ -117,6 +118,14 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   `prov245.png`). Correctif complet : `patches/op1emu-050-tolerant-nand-et-windows.patch`
   (`0x50` NAND toléré, trace 64 événements, split-module Windows, provision YAFFS2 multi-blocs).
   Détail et recette : `docs/EMULATION-OP1EMU.md`.
+- **Banc de firmwares à cases à cocher** (2026-12-30 soir) : l'onglet *Écran* liste les firmwares
+  de `emu/profiles.json` (Hundekraft NOTRE_FIRMWARE_1, usine 2.45, te-boot) — on coche, on
+  démarre, l'émulateur boote ce profil (`OP1_EMU_PROFILE` pour le crochet sans fenêtre).
+- **Le 2.46 et Hundekraft démarrent** (2026-12-30 soir) : leurs blocs L1 `CALLBACK|INDIRECT`
+  sont **chiffrés XTEA** (46 blocs, 8 octets par tranche de 24, alignés par bloc) — cause du
+  double fault. Déchiffrés avec `tools/ldr_decrypt.py` (clé = ligne `!0xd0` de l'OTP Tolsi,
+  ordre u32 affiché ; validée 31/40 fenêtres exactes contre le 2.45 clair). Splash dessiné,
+  plus de double fault ; NAND Hundekraft provisionné depuis son `content/` (0,5 s).
 - **Le firmware 2.45 tourne dans l'application** (2026-12-30) : l'onglet *Écran* boote le firmware
   avec `OP1_EMU_DIR=…/emu/test-050 OP1_EMU_LDR=boot245.ldr` — mesuré sans fenêtre, **132 images**,
   écran final 5 540 px structurés (`app-fw245.png`). L'émulateur tourne désormais dans un
@@ -140,6 +149,11 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement). **Rien n'a tourné sur l'appareil** :
   la chaîne `bfin-elf-gcc` n'est pas sur GAMMA, donc aucun `.knl` n'existe encore.
   Détail : `docs/PLUGIN-RYTHMES.md`, barres : `docs/RYTHMES-GRILLES.md`.
+- **Étude des placements de pads** (`tools/op1drumstudy.py`, 7 tests) : 163 kits de batterie lus,
+  **3 459 tranches distinctes**, médiane 24 sons par kit, 122 kits remplissent les 24 pads. Aucune
+  place n'est universelle (le son le plus grave est au pad 1 dans 35 kits sur 161, au pad 2 dans 15 ;
+  le plus aigu au pad 9 dans 18). Le rapport `docs/ETUDE-SONS-OP1.md` est engendré par l'outil.
+  Le JSON complet des mesures reste hors dépôt : `PROJETS/OP1/etude-kits.json`.
 - Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
   (`-62 dBFS`), les micros casque/caméra sont à `-20/-25 dBFS` (ils captent la pièce — à éviter
   pour une ligne).
@@ -230,7 +244,8 @@ entrée), `OP1_INPUT_SCAN` (mesure toutes les entrées), `OP1_SHOT_WAIT` (délai
 défaut 3), `OP1_EMU_WAIT_MS` (attente max, défaut 45 000), `OP1_EMU_SHOT` (PNG de la dernière
 image), `OP1_EMU_KEEP` (laisse l'émulateur tourner), `OP1_EMU_DIR` (dossier des binaires),
 `OP1_EMU_LDR` (loader à booter, défaut `boot.ldr` — `boot245.ldr` pour le firmware),
-`OP1_EMU_NODE` (binaire node du processus fils), `OP1_EMU_DIAG` (journal tas du fils).
+`OP1_EMU_NODE` (binaire node du processus fils), `OP1_EMU_DIAG` (journal tas du fils),
+`OP1_EMU_PROFILE` (profil du banc `profiles.json` à démarrer dans le crochet).
 
 Commits : message utile + pied obligatoire
 
@@ -255,7 +270,7 @@ Co-Authored-By: Mistral Vibe <vibe@mistral.ai>
    touche→écran de l'app suivra (le crochet `OP1_EMU_TAP` est prêt).
 4. **Identifier les écrans** du firmware (splash, mode par défaut) en complétant
    le décodeur de police — les PNG de preuve sont dans `emu/test-050/`.
-5. **Choisir le NAND et le LDR depuis l'interface** au lieu de `OP1_EMU_DIR`/`OP1_EMU_LDR`, et
-   proposer la copie des binaires dans `%APPDATA%`.
+5. **Copier les binaires dans `%APPDATA%`** pour l'app packagée (les profils du banc exigent
+   aujourd'hui `OP1_EMU_DIR` ; le choix du firmware est déjà dans l'interface).
 6. Reste du carnet : `.opmod` (`OPMD` v1), import des 443 presets, lecture des bases SQLite,
    écran éditable, SysEx `devupd`.

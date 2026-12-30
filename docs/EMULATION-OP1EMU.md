@@ -13,6 +13,59 @@ Les captures précédentes « R. 00241 » ne montraient **pas** le firmware : c'
 firmware n'avait jamais tourné avant cette session. Les preuves ci-dessous passent par le LDR
 du firmware en clair, booté directement — sans te-boot.
 
+## Le firmware 2.46 / Hundekraft : blocs chiffrés, déchiffrés (2026-12-30 soir)
+
+Le 2.45 boote, le 2.46 double-faute (`CEC: double fault at 0x01000a74`) — **Hundekraft aussi**,
+puisque sa base est R246. La cause : les blocs L1 du 2.46 portent les drapeaux
+`BFLAG_CALLBACK|BFLAG_INDIRECT` (0x2400) que le 2.45 n'a pas — **46 blocs chiffrés XTEA**.
+La Boot ROM les déchiffre via le callback `0xFFA1007E` de te-boot stage-1 ; le chargeur de
+l'émulateur écrit le texte chiffré tel quel, le CPU exécute du chiffré → double fault.
+
+La carte empirique (diff 2.46 vs 2.45, bloc à bloc) montre le chiffre exact : **les 8 premiers
+octets de chaque tranche de 24**, alignés **par bloc** (p0 = 0 — le modèle de
+`sualk/op1-decryptor` était le bon ; le « flux continu » de `docs/BOOT.md` §4, lu dans la
+décompilation, ne se produit pas). Hors fenêtre, les octets du 2.46 sont identiques au 2.45 en
+clair — c'est l'oracle qui a servi à valider la clé.
+
+La clé vient de l'OTP (ligne `!0xd0` du dump Tolsi) : `c78a072a70a862345921a081159ce97b`,
+quatre u32 pris **dans l'ordre affiché** (groupes d'octets permutés — le Blackfin lit les mots
+OTP inversés). Validée à **31/40 fenêtres exactes** contre le 2.45 en clair.
+
+`tools/ldr_decrypt.py` (dans le hub OP-1) déchiffre et retire les drapeaux, en recollant la
+somme d'en-tête :
+
+```bash
+cd PROJETS/OP1
+python -I tools/ldr_decrypt.py c78a072a70a862345921a081159ce97b \
+  firmware/NOTRE_FIRMWARE_1/SOURCE_MODIFIEE/OP1_vdk.ldr emu/test-hk/boot-hk.ldr
+```
+
+Résultat mesuré : le 2.46 **et** Hundekraft démarrent (plus de double fault), le splash se
+dessine. Le NAND de Hundekraft se provisionne depuis son `content/` avec le même outil que le
+2.45 (`tools/provision_nand.py --content-dir …`, bloc 132 — 0,5 s).
+
+## Le banc de firmwares (cases à cocher, à la op1-workshop)
+
+L'onglet *Écran* propose la liste de ce qu'on peut booter : cochez, démarrez, regardez. Les
+entrées vivent dans `emu/profiles.json` (hors dépôt, propre à la machine) :
+
+```json
+[
+  { "id": "hk", "label": "Hundekraft — NOTRE_FIRMWARE_1", "note": "…",
+    "dir": "test-hk", "ldr": "boot-hk.ldr" },
+  { "id": "stock245", "label": "Firmware usine 2.45", "note": "…",
+    "dir": "test-050", "ldr": "boot245.ldr" },
+  { "id": "teboot", "label": "te-boot (menu de diagnostic)", "note": "…",
+    "dir": ".", "ldr": "boot.ldr" }
+]
+```
+
+Chaque profil hérite du dossier d'émulation (`OP1_EMU_DIR`, sinon l'espace de l'app) : `dir`
+relatif, `ldr` nom du loader, disponibilité vérifiée (fichiers, taille exacte du NAND). Le
+bouton « démarrer l'émulateur » boote le profil coché ; en vérification sans fenêtre,
+`OP1_EMU_PROFILE=hk` démarre ce profil via le crochet `OP1_EMU_TEST`. Une case cochée en
+exclut une autre : on ne boote qu'un firmware à la fois.
+
 ## La chaîne de boot qui fonctionne
 
 | Élément | Fichier | Rôle |
