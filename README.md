@@ -97,4 +97,11 @@ Voir [docs/ROADMAP.md](docs/ROADMAP.md) pour le plan précis et
 L’application ne flashe rien. Une validation CRC ou LDR réussie ne rend pas un
 firmware sûr pour le matériel. Aucun firmware propriétaire n’est inclus.
 
+## Crédits
+
+Le dessin du panneau de la machine (`public/op1/panel.svg` et `layout.json`) vient du projet
+**op1emu** (licence MIT, `public/op1/LICENSE-op1emu.txt`) : il donne les positions réelles des
+contrôles de l'OP-1, ce qui permet d'allumer la bonne touche et le bon encodeur sans rien
+réinventer. Le reste du dessin et de l'interface est propre à ce dépôt.
+
 Projet indépendant, non affilié à Teenage Engineering.

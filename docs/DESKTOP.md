@@ -244,6 +244,47 @@ tronqué retourne `null` au lieu de casser l'écoute. `useOp1Midi` choisit le po
 `/op-?1/i`, garde les gestionnaires dans une `ref` (donc toujours à jour), et n'ouvre le port
 qu'après un clic sur **« écouter l'OP-1 »** — pas de demande d'accès MIDI au démarrage.
 
+### La machine dessinée suit l'appareil
+
+L'onglet **Écran** ne dessine plus la machine à main levée : il affiche le **panneau réel de
+l'OP-1**, repris du projet [op1emu](https://github.com/op1emu/op1emu) (MIT, copie et licence dans
+`public/op1/`). Ce panneau fait 1204 × 434 et son `layout.json` donne la position de chaque
+contrôle, ce qui a trois conséquences concrètes :
+
+- la découpe de l'écran est **celle du dessin** (231 × 115,5 pour du 320 × 160, ratio 2:1) ;
+- les 24 touches sont nommées comme sur l'appareil, **f3 → e5** — ce qui fixe l'ancre du clavier :
+  F3 = note 53, C4 sur la huitième touche, seconde octave à partir de F4 ;
+- l'allumage se fait sur la bonne touche, pas sur une case d'une grille approchante.
+
+| Geste sur l'OP-1 | Ce qui s'allume dans l'atelier |
+|---|---|
+| appuyer sur une touche | cette touche, tenue jusqu'au relâchement |
+| tourner un encodeur (CC 1..4) | un arc de course autour de l'encodeur bleu / vert / blanc / orange |
+| lancer la lecture | le tempo, déduit des impulsions d'horloge |
+
+Le clavier dessiné est aussi **jouable à la souris** : un clic joue le moteur de synthèse de
+l'atelier et, si l'appareil est branché, envoie la note à l'OP-1.
+
+### Le tempo : mesuré, pas deviné
+
+Mesurer l'écart entre deux impulsions ne tient pas : le port USB livre les messages par rafales,
+et l'affichage dérivait de 120 à 137 BPM sans que l'appareil change de tempo. La mesure compte
+donc **une noire complète**, soit 24 intervalles (25 impulsions) — `src/midi/tempo.ts`. Résultat
+sur l'appareil branché, au repos : **120 BPM**, stable. Les fenêtres implausibles (moins de 150 ms
+ou plus de 4 s pour une noire) sont jetées au lieu d'être affichées.
+
+### Envoyer aussi
+
+Trois boutons écrivent sur le port de sortie, tous documentés par ce qu'ils valent réellement :
+
+| Bouton | Ce qui part | Ce qui est prouvé |
+|---|---|---|
+| note test C4 | `90 3C 64` puis `80 3C 00` | l'écriture sur le port est acceptée (« envoyé : note off 60 · canal 1 ») |
+| pousser les encodeurs | `B0 01 64` à `B0 04 64` | idem, les quatre CC partent |
+| demander l'identité | SysEx universel `F0 7E 7F 06 01 F7` | l'appareil peut ne pas répondre |
+
+Aucune confirmation ne remonte : les libellés disent « envoyé », jamais « joué ».
+
 ### Ce que ce n'est pas
 
 Les messages pilotent le **moteur de synthèse et l'interface de l'atelier**, pas le core Blackfin

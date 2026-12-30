@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { ccToEncoder, ENCODER_CC } from './midi/midiMessages';
 import { useOp1Midi } from './midi/useOp1Midi';
+import { MidiProvider } from './midi/MidiContext';
 import { 
   SynthEngineType, 
   ScreenMode, 
@@ -152,7 +153,15 @@ export const App: React.FC = () => {
     targetChecksum: '8B39DF12'
   });
 
+  // Le clavier dessiné de l'onglet Écran joue le même moteur que l'appareil branché.
+  const playNote = useCallback((note: number) => {
+    audioEngine.init();
+    audioEngine.noteOn(note, 100, currentEngine, synthParams, envelopeParams, fxParams, lfoParams);
+    window.setTimeout(() => audioEngine.noteOff(note), 600);
+  }, [currentEngine, synthParams, envelopeParams, fxParams, lfoParams]);
+
   return (
+    <MidiProvider value={{ ...midi, playNote }}>
     <div className="min-h-screen bg-[#0a0d14] text-neutral-100 flex flex-col items-center p-2 sm:p-4 md:p-6 select-none font-sans">
       
       {/* Top Application Bar */}
@@ -228,6 +237,11 @@ export const App: React.FC = () => {
           <span className="text-neutral-500">
             canal {midi.status.channels.join(', ') || '—'} · {midi.status.count} message(s)
           </span>
+          {midi.status.tempo > 0 && (
+            <span className="text-emerald-300" title="déduit des 24 impulsions d’horloge par noire">
+              ≈ {Math.round(midi.status.tempo)} BPM
+            </span>
+          )}
           {midi.status.lastEvent && <span className="text-cyan-300">{midi.status.lastEvent.label}</span>}
           {midi.status.error && <span className="text-red-400">{midi.status.error}</span>}
         </div>
@@ -337,5 +351,6 @@ export const App: React.FC = () => {
       />
 
     </div>
+    </MidiProvider>
   );
 };

@@ -128,13 +128,21 @@ async function downloadToWorkspace(url) {
 }
 
 function createWindow() {
+  // En mode vérification (OP1_SMOKE), la fenêtre naît cachée : aucune fenêtre ne doit
+  // surgir par-dessus le travail en cours. paintWhenInitiallyHidden garde le rendu actif,
+  // sinon capturePage() renverrait une image vide.
+  const headless = process.env.OP1_SMOKE === '1';
   const window = new BrowserWindow({
     width: 1280, height: 860, backgroundColor: '#09090b', title: 'Atelier OP-1',
+    show: !headless,
+    paintWhenInitiallyHidden: true,
+    skipTaskbar: headless,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      backgroundThrottling: false,
     },
   });
   if (isDev) window.loadURL(process.env.VITE_DEV_SERVER_URL);
@@ -963,18 +971,22 @@ app.whenReady().then(async () => {
       }
       if (process.env.OP1_SHOT) {
         try {
-          if (process.env.OP1_SHOT_HEIGHT) window.setSize(1280, Number(process.env.OP1_SHOT_HEIGHT));
+          if (process.env.OP1_SHOT_HEIGHT) {
+            const wanted = Number(process.env.OP1_SHOT_HEIGHT);
+            window.setSize(1280, wanted);
+            // La fenêtre peut refuser la taille une première fois : on insiste jusqu'à l'obtenir,
+            // sinon la capture sort à la taille par défaut et ne montre pas la machine entière.
+            for (let attempt = 0; attempt < 12; attempt += 1) {
+              const [, height] = window.getContentSize();
+              if (height >= wanted - 60) break;
+              window.setSize(1280, wanted);
+              await new Promise(resolve => setTimeout(resolve, 150));
+            }
+          }
           if (process.env.OP1_SHOT_TAB) {
             const target = JSON.stringify(String(process.env.OP1_SHOT_TAB).toLowerCase());
             await window.webContents.executeJavaScript(`window.location.hash = ${target}; true`).catch(() => false);
             await new Promise(resolve => setTimeout(resolve, 1500));
-          }
-          if (process.env.OP1_SHOT_CLICK) {
-            const selector = JSON.stringify(process.env.OP1_SHOT_CLICK);
-            await window.webContents.executeJavaScript(
-              `(() => { const node = document.querySelector(${selector}); if (node) { node.click(); return true; } return false; })()`,
-            ).catch(() => false);
-            await new Promise(resolve => setTimeout(resolve, 600));
           }
           await new Promise(resolve => setTimeout(resolve, 3500));
           report.url = window.webContents.getURL();
@@ -992,6 +1004,15 @@ app.whenReady().then(async () => {
             } catch (error) {
               report.screens = { error: String(error && error.message ? error.message : error) };
             }
+          }
+          // Le clic est joué juste avant la photo : un état qui s'éteint après 900 ms sinon
+          // (touche jouée, message envoyé) aurait disparu depuis longtemps.
+          if (process.env.OP1_SHOT_CLICK) {
+            const selector = JSON.stringify(process.env.OP1_SHOT_CLICK);
+            report.shotClick = await window.webContents.executeJavaScript(
+              `(() => { const node = document.querySelector(${selector}); if (node) { node.click(); return true; } return false; })()`,
+            ).catch(() => false);
+            await new Promise(resolve => setTimeout(resolve, 400));
           }
           const image = await window.webContents.capturePage();
           await fs.writeFile(path.resolve(process.env.OP1_SHOT), image.toPNG());
