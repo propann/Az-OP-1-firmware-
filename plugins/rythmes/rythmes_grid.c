@@ -1,4 +1,4 @@
-/* rythmes — les 480 barres : 20 styles × 24 variations, un masque par pas.
+/* rythmes — les 1008 barres : 42 styles × 24 variations, un masque par pas.
  *
  * La musique est décrite en clair dans `tools/op1rhythms.py` (une cellule par piste et par
  * squelette), et `rythmes_bars.h` en est la forme compilée : deux bits par pas, dans l'ordre
@@ -17,6 +17,11 @@ const char *const rg_style_names[RG_STYLES] = {
     "AMAPIANO", "AFROBEAT", "DRILL", "TRAP", "PHONK",
     "JERSEY", "BAILE", "DEMBOW", "DANCEHAL", "DNB",
     "JUNGLE", "UKGAR", "BREAK", "BOOMBAP", "DISCO",
+    "CHIHOUSE", "DEEP", "TECHH", "MINIMAL", "ACID",
+    "DETROIT", "PHILLY", "BALTIMOR", "GHETTO", "FOOTWORK",
+    "UKFUNK", "MOOMBAH", "GUARACHA", "AFRODRILL", "NYDRILL",
+    "HYPERPOP", "LOFI", "TRIPHOP", "BIGBEAT", "ELECTRO",
+    "AMEN", "FUNKYDR",
 };
 
 /* Dispositions des kits, positions comptées depuis 0 sur les 24 pads de la machine.

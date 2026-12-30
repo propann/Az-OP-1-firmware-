@@ -1,4 +1,4 @@
-/* rythmes — séquenceur de rythmes : 20 styles, 24 variations chacun, swing et fills.
+/* rythmes — séquenceur de rythmes : 42 styles, 24 variations chacun, swing et fills.
  *
  * L'écran du séquenceur (slot 0x2D) montre le style, la variation, les quatre réglages et
  * la grille des 16 pas ; deux batteurs y battent la mesure (kick à gauche, caisse claire à

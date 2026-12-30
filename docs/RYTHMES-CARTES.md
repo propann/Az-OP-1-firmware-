@@ -1,4 +1,4 @@
-# rythmes — le catalogue : 20 styles, 480 rythmes prêts à jouer
+# rythmes — le catalogue : 42 styles, 1 008 rythmes prêts à jouer
 
 Page engendrée par `tools/op1rhythms.py --cards` depuis la description des styles : c'est la
 musique du plugin, pas une illustration. Chaque style tient en **quatre squelettes** (la
@@ -280,3 +280,289 @@ disco : quatre temps, charleston ouvert sur les contretemps, clap 2 et 4, tom
 | 4 | S-X | `x...x...x...x..x` | `................` | `..............x.` |
 
 Charleston léger `x.x.x.x.x.x.x.x.` · dense `xxxxxxxxxxxxxxxx` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 21. CHIHOUSE — 122 BPM — chicago house
+
+quatre temps, shaker en doubles-croches, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `................` | `................` |
+| 2 | G-L | `x...x...x..xx...` | `....o.......o...` | `................` |
+| 3 | M-R | `x..xx...x...x...` | `........o.......` | `................` |
+| 4 | S-X | `x...x...x...x..x` | `....o..o....o...` | `................` |
+
+Charleston léger `x.oxx.oxx.oxx.ox` · dense `xoxoxoxoxoxoxoxo` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 22. DEEP — 118 BPM — deep house
+
+quatre temps feutrés, charleston en croches, shaker fantôme, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `................` | `..o...o...o...o.` |
+| 2 | G-L | `x...x...x.....x.` | `....o.......o...` | `..o...o...o...o.` |
+| 3 | M-R | `x..x....x...x...` | `........o.......` | `..o...o...o...o.` |
+| 4 | S-X | `x...x...x..xx...` | `....o.......o..o` | `..o...o...o...o.` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 23. TECHH — 126 BPM — tech house
+
+quatre temps punchy, charleston ouvert sur les contretemps, tom en réponse
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `................` | `......x.......x.` |
+| 2 | G-L | `x...x...x..x.x..` | `....o.......o...` | `......x.......x.` |
+| 3 | M-R | `x..xx...x...x...` | `................` | `......x.......x.` |
+| 4 | S-X | `x...x...x...x..x` | `....o..o....o...` | `......x.......x.` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 24. MINIMAL — 128 BPM — minimal
+
+presque rien : quatre temps, un charleston sur les contretemps, un rim
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `................` | `..............x.` |
+| 2 | G-L | `x.......x...x...` | `........o.......` | `..............x.` |
+| 3 | M-R | `x...x.......x...` | `....o...........` | `..............x.` |
+| 4 | S-X | `x...x...x.....x.` | `................` | `..............x.` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `........x.......`
+
+## 25. ACID — 130 BPM — acid house
+
+quatre temps, charleston en doubles-croches, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `................` | `................` |
+| 2 | G-L | `x...x...x..xx...` | `....o.......o...` | `................` |
+| 3 | M-R | `x..xx...x...x...` | `................` | `................` |
+| 4 | S-X | `x...x..xx...x...` | `....o.......o...` | `................` |
+
+Charleston léger `xoxoxoxoxoxoxoxo` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 26. DETROIT — 130 BPM — detroit techno
+
+quatre temps, shaker, conga en réponse, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `................` | `..x...x...x...x.` |
+| 2 | G-L | `x...x...x...x..x` | `....o.......o...` | `..x...x...x...x.` |
+| 3 | M-R | `x..x....x...x...` | `........o.......` | `..x...x...x...x.` |
+| 4 | S-X | `x...x..x..x...x.` | `....o.......o...` | `..x...x...x...x.` |
+
+Charleston léger `x.oxx.oxx.oxx.ox` · dense `x.x.x.x.x.x.x.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 27. PHILLY — 130 BPM — philly club
+
+kick 1 et 3&, tambourin en doubles-croches, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x.x.....` | `................` | `................` |
+| 2 | G-L | `x...x...x.x...x.` | `....o.......o...` | `................` |
+| 3 | M-R | `x..x..x.x.x.....` | `................` | `................` |
+| 4 | S-X | `x...x..xx.x...x.` | `....o.......o...` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `xxxxxxxxxxxxxxxx` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 28. BALTIMOR — 130 BPM — baltimore club
+
+kick 1, 2& et 3&, tambourin serré, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x..x.x..x...` | `................` | `................` |
+| 2 | G-L | `x...x..x.x..x..x` | `....o...........` | `................` |
+| 3 | M-R | `x..x....x.x.....` | `................` | `................` |
+| 4 | S-X | `x...x.x.x..x....` | `........o.......` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `xxxxxxxxxxxxxxxx` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 29. GHETTO — 145 BPM — ghetto tech
+
+kick syncopé rapide, caisse claire en retour, charleston en doubles
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `....x.......x...` | `................` |
+| 2 | G-L | `x..x..x..x..x...` | `....x.......x...` | `................` |
+| 3 | M-R | `x...x..x..x..x..` | `....x.......x...` | `................` |
+| 4 | S-X | `x.x...x.x...x.x.` | `....x.......x...` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `xxxxxxxxxxxxxxxx` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 30. FOOTWORK — 160 BPM — footwork
+
+kick rare, caisse claire sur le 3, charleston en rafale, tom fantôme
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.........x.....` | `........x.......` | `..o...o...o...o.` |
+| 2 | G-L | `x.......x.x.....` | `........x.......` | `..o...o...o...o.` |
+| 3 | M-R | `x.........x..x..` | `........x.......` | `..o...o...o...o.` |
+| 4 | S-X | `x..x......x.....` | `........x.....x.` | `..o...o...o...o.` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `xxxxxxxxxxxxxxxx` · ouvert `..............x.` · clap `........x.......`
+
+## 31. UKFUNK — 130 BPM — uk funky
+
+kick syncopé, caisse claire 2 et 4, conga, charleston en croches
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `....x.......x...` | `..x..x....x..x..` |
+| 2 | G-L | `x...x..x..x.....` | `....x.......x...` | `..x..x....x..x..` |
+| 3 | M-R | `x..x....x...x...` | `....x..o....x...` | `..x..x....x..x..` |
+| 4 | S-X | `x...x...x..x....` | `....x.......x...` | `..x..x....x..x..` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 32. MOOMBAH — 108 BPM — moombahton
+
+dembow lent : kick 1 et 3, caisse claire 3-6-11-14, charleston en croches
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.......x.......` | `...x..x....x..x.` | `................` |
+| 2 | G-L | `x.....x.x.......` | `...x..x....x..x.` | `................` |
+| 3 | M-R | `x.......x....x..` | `...xx.x....xx.x.` | `................` |
+| 4 | S-X | `x...x...x.......` | `...x..x..x.x..x.` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 33. GUARACHA — 130 BPM — guaracha
+
+quatre temps, caisse claire dembow, guacharaca (charleston) syncopée
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `...x..x....x..x.` | `................` |
+| 2 | G-L | `x...x..xx...x...` | `...x..x....x..x.` | `................` |
+| 3 | M-R | `x..xx...x...x...` | `...x.x.....x..x.` | `................` |
+| 4 | S-X | `x...x...x...x..x` | `...x..x..x.x..x.` | `................` |
+
+Charleston léger `x.xx.x.xx.xx.x.x` · dense `xx.xxx.xxx.xxx.x` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 34. AFRODRILL — 110 BPM — afro drill
+
+caisse claire drill sur le 3, conga afro, kick syncopé, shaker
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.......x.x.....` | `........x.......` | `..x..x....x..x..` |
+| 2 | G-L | `x.....x...x.....` | `........x.......` | `..x..x....x..x..` |
+| 3 | M-R | `x..x....x..x....` | `........x....o..` | `..x..x....x..x..` |
+| 4 | S-X | `x.......x...x...` | `........x.......` | `..x..x....x..x..` |
+
+Charleston léger `x.oxx.oxx.oxx.ox` · dense `x.x.x.x.x.x.x.x.` · ouvert `......x...x.....` · clap `....x.......x...`
+
+## 35. NYDRILL — 145 BPM — ny drill
+
+808 (tom) en glissade, caisse claire sur le 3, charleston clairsemé
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.......x.x.....` | `........x.......` | `x..x......x..x..` |
+| 2 | G-L | `x.....x...x.....` | `........x.......` | `x..x......x..x..` |
+| 3 | M-R | `x..x....x..x....` | `........x....o..` | `x..x......x..x..` |
+| 4 | S-X | `x.......x...x...` | `........x.......` | `x..x......x..x..` |
+
+Charleston léger `..x...x...x...x.` · dense `x.x.x.x.x.x.x.x.` · ouvert `..............x.` · clap `........x.......`
+
+## 36. HYPERPOP — 160 BPM — hyperpop
+
+kick quatre temps, charleston en doubles serré, clap 2 et 4
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `....x.......x...` | `................` |
+| 2 | G-L | `x..x..x...x..x..` | `....x.......x...` | `................` |
+| 3 | M-R | `x...x..x..x...x.` | `....x...o...x...` | `................` |
+| 4 | S-X | `x.x..x..x..x.x..` | `....x.......x..o` | `................` |
+
+Charleston léger `xxxxxxxxxxxxxxxx` · dense `x.xxx.xxx.xxx.xx` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 37. LOFI — 85 BPM — lo-fi hip hop
+
+boom bap feutré : kick derrière le temps, caisse claire 2 et 4, charleston shuffle
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x......x..x.....` | `....x.......x...` | `..............x.` |
+| 2 | G-L | `x.....x...x.....` | `....x.......x...` | `..............x.` |
+| 3 | M-R | `x..x......x..x..` | `....x..o....x...` | `..............x.` |
+| 4 | S-X | `x......x.....x..` | `....x.......x.o.` | `..............x.` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 38. TRIPHOP — 90 BPM — trip hop
+
+half-time : caisse claire sur le 3, charleston en croches, tom fantôme
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.........x.....` | `........x.......` | `..o.......o.....` |
+| 2 | G-L | `x.....x...x.....` | `........x.......` | `..o.......o.....` |
+| 3 | M-R | `x.........x..x..` | `........x....o..` | `..o.......o.....` |
+| 4 | S-X | `x..x......x.....` | `........x...o...` | `..o.......o.....` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `...........x....` · clap `........x.......`
+
+## 39. BIGBEAT — 128 BPM — big beat
+
+breakbeat lourd : kick appuyé, caisse claire 2 et 4, tom en levée
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x..x..x...x..x..` | `....x.......x...` | `..o...o...o...o.` |
+| 2 | G-L | `x.....x..x...x..` | `....x..o....x...` | `..o...o...o...o.` |
+| 3 | M-R | `x..x......x.x...` | `....x.....x.....` | `..o...o...o...o.` |
+| 4 | S-X | `x.......x..x....` | `....x.o.....x...` | `..o...o...o...o.` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.xxx.xxx.xx` · ouvert `.....x......x...` · clap `....x.......x...`
+
+## 40. ELECTRO — 128 BPM — electro
+
+kick 808 syncopé, clap 2 et 4, charleston en doubles
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x...x...x...x...` | `....x.......x...` | `................` |
+| 2 | G-L | `x..x..x...x..x..` | `....x.......x...` | `................` |
+| 3 | M-R | `x.....x...x.....` | `....x.......x..o` | `................` |
+| 4 | S-X | `x...x..x..x...x.` | `....x...o...x...` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `xxxxxxxxxxxxxxxx` · ouvert `..x...x...x...x.` · clap `....x.......x...`
+
+## 41. AMEN — 170 BPM — breakbeat classique
+
+grille publiée du Amen break : kick 1, 3, 3& et 4, caisse claire 2 et 4, fantômes
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.x.......xx....` | `....X..o.o.....o` | `................` |
+| 2 | G-L | `x.x.......x.x...` | `....X..o.o.....o` | `................` |
+| 3 | M-R | `x.x.....x.xx....` | `....X..o.o.....o` | `................` |
+| 4 | S-X | `x.x.......xx..x.` | `....X..o.o.....o` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `..............x.` · clap `....o.......o...`
+
+## 42. FUNKYDR — 105 BPM — breakbeat classique
+
+grille publiée de Funky Drummer : kick 1, 3 et 3&, caisse claire 2 et 4, fantômes, hat ouvert
+
+| Squelette | Touches | Grosse caisse | Caisse claire | Percussion |
+|---|---|---|---|---|
+| 1 | A-F | `x.x.......x.....` | `....X..o.o.....o` | `................` |
+| 2 | G-L | `x.x.....x.x.....` | `....X..o.o.....o` | `................` |
+| 3 | M-R | `x.x.......x...x.` | `....X..o.o.....o` | `................` |
+| 4 | S-X | `x.x..x....x.....` | `....X..o.o.....o` | `................` |
+
+Charleston léger `x.x.x.x.x.x.x.x.` · dense `x.xxx.x.x.xxx.x.` · ouvert `.....x......x...` · clap `....o.......o...`

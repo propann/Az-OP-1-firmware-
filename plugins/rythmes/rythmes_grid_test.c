@@ -1,6 +1,6 @@
 /* rythmes — tests de la grille, compilés et exécutés sur l'hôte (gcc), hors firmware.
  *
- * Ce qui est prouvé ici : les 20 styles × 24 variations (480 barres) sont bien formées,
+ * Ce qui est prouvé ici : les 42 styles × 24 variations (1 008 barres) sont bien formées,
  * chaque style a 24 barres réellement différentes, une touche du clavier vaut une barre,
  * la relecture d'un masque redonne une ligne valide, le swing tombe sur les bons pas, les
  * fills sont déterministes et les pads visent la bonne position du kit.
@@ -24,7 +24,7 @@ static void check(int ok, const char *what, const char *detail)
     }
 }
 
-/* Mode « grille » : imprime les 480 barres telles qu'elles sonnent, pour la documentation
+/* Mode « grille » : imprime les 1 008 barres telles qu'elles sonnent, pour la documentation
  * et pour l'œil. Aucun contrôle n'est sauté : c'est un mode de lecture, pas un test. */
 static void print_grids(void)
 {
@@ -54,7 +54,7 @@ int main(int argc, char **argv)
         return 0;
     }
 
-    /* 1. Les vingt styles existent et sont complets : 24 variations non vides et distinctes. */
+    /* 1. Les 42 styles existent et sont complets : 24 variations non vides et distinctes. */
     for (int style = 0; style < RG_STYLES; style += 1) {
         char detail[64];
         snprintf(detail, sizeof detail, "%s", rg_style_names[style]);
@@ -86,14 +86,14 @@ int main(int argc, char **argv)
         check(rg_variation_of_key(-1) == -1, "touche -1 : laissee au clavier", NULL);
         check(rg_variation_of_key(RG_VARS) == -1, "touche au-dela du clavier : laissee", NULL);
         check(RG_VARS == 24, "24 variations par style, comme de touches", NULL);
-        check(RG_STYLES == 20, "20 styles", NULL);
+        check(RG_STYLES == 42, "42 styles", NULL);
         int names = 1;
         for (int a = 0; a < RG_STYLES; a += 1) {
             if (!rg_style_names[a] || !rg_style_names[a][0]) names = 0;
             for (int b = 0; b < a; b += 1)
                 if (strcmp(rg_style_names[a], rg_style_names[b]) == 0) names = 0;
         }
-        check(names, "20 noms de styles, non vides et distincts", NULL);
+        check(names, "42 noms de styles, non vides et distincts", NULL);
     }
 
     /* 4. Chaque barre a un kick sur le temps 1 : le repère d'un rythme dansable. */
@@ -123,7 +123,7 @@ int main(int argc, char **argv)
                 const int clap12 = rg_velocity(bar.mask[RG_CLAP], 12);
                 if (snare4 == 100 || clap12 == 100) backbeat = 0;
             }
-        check(kick_accent, "le temps 1 est accentue dans les 480 barres", NULL);
+        check(kick_accent, "le temps 1 est accentue dans les 1 008 barres", NULL);
         check(backbeat, "les contretemps de caisse claire et de clap sont accentues", NULL);
         check(ghosts > 0, "les notes fantomes existent dans la bibliotheque", NULL);
 

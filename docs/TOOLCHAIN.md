@@ -60,7 +60,7 @@ Makefiles de binutils écrasent la variable et la compilation meurt sur
 Mesure du 2026-12-30 sur DELTA (Debian 13) : la chaîne construite vit dans `/opt/bfin-elf`,
 `bfin-elf-gcc (GCC) 13.3.0`, `bfin-elf-ld` 2.42, `libgcc.a` sous
 `/opt/bfin-elf/lib/gcc/bfin-elf/13.3.0/`. Elle a servi telle quelle à empaqueter un vrai plugin
-(`plugins/rythmes` → **21 756 octets**, image 17 336 octets, 223 relocations), vérifié identique
+(`plugins/rythmes` → **34 980 octets**, image 30 296 octets, 245 relocations), vérifié identique
 octet pour octet à un lien `bfin-elf-ld` aux deux bases de `tools/kennel/test_plugin_format.py`.
 Le `.knl` obtenu est relu par l'atelier (`knlFormat.validateKnl` → `ok`). Détail :
 `docs/PLUGIN-RYTHMES.md`, section « Le `.knl` ».

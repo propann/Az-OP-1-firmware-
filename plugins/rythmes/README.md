@@ -1,13 +1,13 @@
 # rythmes — séquenceur de rythmes pour l'OP-1 (plugin kennel)
 
-Un séquenceur de batterie qui arrive avec **480 barres déjà remplies** : 20 styles × 24 variations,
+Un séquenceur de batterie qui arrive avec **1 008 barres déjà remplies** : 42 styles × 24 variations,
 une par touche du clavier.
 On choisit le style à l'encodeur vert ; en mode batterie, chaque touche du clavier lance une
 barre, tout est calé sur le tempo de la machine.
 
 | Réglage | Geste |
 |---|---|
-| style | encodeur **vert** — 20 styles (HOUSE, TECHNO, HARDTECH, MELODIC, AFROHOUS, AMAPIANO, AFROBEAT, DRILL, TRAP, PHONK, JERSEY, BAILE, DEMBOW, DANCEHAL, DNB, JUNGLE, UKGAR, BREAK, BOOMBAP, DISCO) |
+| style | encodeur **vert** — 42 styles (la liste et ce qui fait chaque genre : `docs/PLUGIN-RYTHMES.md`) |
 | variation | en mode batterie, les 24 touches du clavier (A à X) — une touche, une barre |
 | tenir la lecture | appui sur l'encodeur **bleu** (bascule) |
 | **pad de la ligne** | encodeur **bleu** — la ligne en cours passe d'un pad à l'autre (1 à 24) |
@@ -19,7 +19,7 @@ barre, tout est calé sur le tempo de la machine.
 
 L'écran écrit `STYLE A/24` (la barre et le nombre de touches) et le rang du style (`6/20`).
 Le catalogue complet — une carte par style, ses 4 squelettes, ses 6 couleurs — est dans
-[`docs/RYTHMES-CARTES.md`](../../docs/RYTHMES-CARTES.md) ; les 480 barres telles qu'elles sonnent
+[`docs/RYTHMES-CARTES.md`](../../docs/RYTHMES-CARTES.md) ; les 1 008 barres telles qu'elles sonnent
 sont dans [`docs/RYTHMES-GRILLES.md`](../../docs/RYTHMES-GRILLES.md).
 
 En mode batterie, chaque ligne vise **le pad qu'on lui donne** : un kit ne place pas ses sons au
@@ -32,9 +32,9 @@ séquenceur continue sa barre : le plugin ne prend les touches qu'en mode batter
 ## Ce qui est prouvé, et comment
 
 ```bash
-./build.sh test     # 9 676 contrôles de la grille, gcc natif, 0 échec
+./build.sh test     # 20 258 contrôles de la grille, gcc natif, 0 échec
 ./build.sh check    # syntaxe du plugin contre les en-têtes du SDK (gcc -m32)
-./rythmes_grid_test.exe --grid   # les 480 barres, lisibles
+./rythmes_grid_test.exe --grid   # les 1 008 barres, lisibles
 ```
 
 Le détail des barres est dans [`docs/RYTHMES-GRILLES.md`](../../docs/RYTHMES-GRILLES.md),

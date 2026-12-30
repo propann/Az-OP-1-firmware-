@@ -1,10 +1,10 @@
-# Plugin `rythmes` — 480 rythmes prêts à jouer pour l'OP-1
+# Plugin `rythmes` — 1 008 rythmes prêts à jouer pour l'OP-1
 
 Un **plugin de type *feature*** pour le firmware Hundekraft (canal 3.3.3) : il ajoute un
 séquenceur de batterie dans la liste des séquenceurs de la machine. Il ne flashe rien, n'écrit
 rien : c'est un fichier `.knl` que l'appareil charge comme ses autres plugins.
 
-**Ce qu'il y a dedans : 20 styles × 24 variations = 480 barres écrites, une par touche du
+**Ce qu'il y a dedans : 42 styles × 24 variations = 1 008 barres écrites, une par touche du
 clavier.** Pas deux boucles : une bibliothèque. Le style se choisit au vert, la touche choisit la
 barre, le tempo est celui de la machine.
 
@@ -14,6 +14,7 @@ barre, le tempo est celui de la machine.
 | [`docs/RYTHMES-CARTES.md`](RYTHMES-CARTES.md) | **le catalogue** : une carte par style, ses 4 squelettes et ses 6 couleurs |
 | [`docs/RYTHMES-GRILLES.md`](RYTHMES-GRILLES.md) | les 480 barres telles qu'elles sonnent (sortie du binaire de test) |
 | [`docs/CONVENTION-SONS-OP1.md`](CONVENTION-SONS-OP1.md) | les six pads à donner à chaque ligne, kit par kit |
+| [`docs/PARTITIONS-SOURCES.md`](PARTITIONS-SOURCES.md) | **d'où viennent les partitions** : ce que la machine contenait (rien de récupérable, mesuré), les sources retenues, la liste de ce qui reste à créer |
 
 ## Démarrage : trois gestes
 
@@ -23,7 +24,7 @@ barre, le tempo est celui de la machine.
 
 Le reste (swing, tenue, fills, pads) se règle après, et se garde.
 
-## La bibliothèque : 20 styles, 480 barres
+## La bibliothèque : 42 styles, 1 008 barres
 
 | # | Style | BPM | Famille | Ce qui fait le genre |
 |---|---|---|---|---|
@@ -47,6 +48,28 @@ Le reste (swing, tenue, fills, pads) se règle après, et se garde.
 | 18 | **BREAK** | 136 | breakbeat | breakbeat funk : kick déplacé, caisse claire et fantômes |
 | 19 | **BOOMBAP** | 90 | boom bap | kick derrière le temps, caisse claire 2 et 4, shuffle |
 | 20 | **DISCO** | 120 | disco | quatre temps, charleston ouvert sur les contretemps, tom |
+| 21 | **CHIHOUSE** | 122 | chicago house | quatre temps, shaker en doubles-croches, clap 2 et 4 |
+| 22 | **DEEP** | 118 | deep house | quatre temps feutrés, charleston en croches, shaker fantôme |
+| 23 | **TECHH** | 126 | tech house | quatre temps punchy, ouvert sur les contretemps, tom en réponse |
+| 24 | **MINIMAL** | 128 | minimal | presque rien : quatre temps, un charleston, un rim |
+| 25 | **ACID** | 130 | acid house | quatre temps, charleston en doubles-croches, clap 2 et 4 |
+| 26 | **DETROIT** | 130 | detroit techno | quatre temps, shaker, conga en réponse |
+| 27 | **PHILLY** | 130 | philly club | kick 1 et 3&, tambourin en doubles-croches |
+| 28 | **BALTIMOR** | 130 | baltimore club | kick 1, 2& et 3&, tambourin serré |
+| 29 | **GHETTO** | 145 | ghetto tech | kick syncopé rapide, caisse claire en retour |
+| 30 | **FOOTWORK** | 160 | footwork | kick rare, caisse claire sur le 3, charleston en rafale |
+| 31 | **UKFUNK** | 130 | uk funky | kick syncopé, caisse claire 2 et 4, conga |
+| 32 | **MOOMBAH** | 108 | moombahton | dembow lent : kick 1 et 3, caisse claire 3-6-11-14 |
+| 33 | **GUARACHA** | 130 | guaracha | quatre temps, caisse claire dembow, guacharaca syncopée |
+| 34 | **AFRODRILL** | 110 | afro drill | caisse claire drill sur le 3, conga afro, shaker |
+| 35 | **NYDRILL** | 145 | ny drill | 808 en glissade, caisse claire sur le 3 |
+| 36 | **HYPERPOP** | 160 | hyperpop | kick quatre temps, charleston en doubles serré, clap |
+| 37 | **LOFI** | 85 | lo-fi hip hop | boom bap feutré : kick derrière le temps |
+| 38 | **TRIPHOP** | 90 | trip hop | half-time : caisse claire sur le 3, tom fantôme |
+| 39 | **BIGBEAT** | 128 | big beat | breakbeat lourd : kick appuyé, tom en levée |
+| 40 | **ELECTRO** | 128 | electro | kick 808 syncopé, clap 2 et 4, charleston en doubles |
+| 41 | **AMEN** | 170 | breakbeat classique | grille publiée du Amen break (source unique, à confirmer) |
+| 42 | **FUNKYDR** | 105 | breakbeat classique | grille publiée de Funky Drummer (source unique, à confirmer) |
 
 Les BPM sont des **repères de genre** : le plugin suit le tempo de la machine, il ne l'impose pas.
 Un HOUSE à 100 BPM reste un HOUSE, plus lent.
@@ -110,7 +133,7 @@ fantôme juste avant le 4, tom en levée.
 
 | Ce qu'on veut | Ce qu'on touche |
 |---|---|
-| choisir le style | encodeur **vert** (20 styles, l'écran écrit le rang) |
+| choisir le style | encodeur **vert** (42 styles, l'écran écrit le rang) |
 | choisir la barre | en mode batterie, **une des 24 touches** (A à X) |
 | entendre sans tenir la touche | appui sur l'encodeur **bleu** (bascule tenir) |
 | régler le pad d'une ligne | encodeur **bleu**, ligne choisie par **Shift + bleu** (1 à 6) |
@@ -169,9 +192,9 @@ relues. Un style ou une barre hors bornes est refusé au chargement, pas rabattu
 
 | Preuve | Commande | Résultat |
 |---|---|---|
-| grille, bornes, accents, pads | `./build.sh test` | **9 676 contrôles, 0 échec** |
-| 20 styles × 24 barres non vides et distinctes | inclus | oui, 480 |
-| kick sur le temps 1 dans les 480 barres | inclus | oui |
+| grille, bornes, accents, pads | `./build.sh test` | **20 258 contrôles, 0 échec** |
+| 42 styles × 24 barres non vides et distinctes | inclus | oui, 1 008 |
+| kick sur le temps 1 dans les 1 008 barres | inclus | oui |
 | masque → ligne → masque | inclus | identique |
 | swing : pas pairs intacts, 50 % = 6 ticks, 100 % = 12 | inclus | oui |
 | fills déterministes, dernier pas tenu | inclus | oui |
@@ -182,7 +205,7 @@ relues. Un style ou une barre hors bornes est refusé au chargement, pas rabattu
 | `.knl` contre un lien `bfin-elf-ld` | `tools/verify_knl.py` (DELTA) | identique octet pour octet, 2 bases |
 | `.knl` relu par l'atelier | `validateKnl` | `ok`, 0 erreur |
 
-Compteurs du binaire de test : **480 barres, 8 483 frappes** (dont 850 notes fantômes).
+Compteurs du binaire de test : **1 008 barres, 17 701 notes** (frappes et fantômes).
 
 ## Le `.knl` : construit et vérifié le 2026-12-30
 
@@ -195,15 +218,15 @@ Chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) con
 
 | Mesure | Valeur |
 |---|---|
-| fichier | **21 756 octets** |
-| SHA-256 | `e9aa226fe29bf1bd3a72219c0e65cbdde15c89f8eac09cd777426b1ff774ec41` |
-| sections | `.text 5 112`, `.rodata 12 152` (les 480 barres), `.data 72`, `.bss 624` |
-| image chargée | **17 336 octets**, 223 relocations, 10 imports |
+| fichier | **34 980 octets** |
+| SHA-256 | `13c40f4b283f0d32eea3f6533442c5daf829d2b23baf6e1718e8192b7c589bdf` |
+| sections | `.text 5 112`, `.rodata 25 112` (les 1 008 barres), `.data 72`, `.bss 624` |
+| image chargée | **30 296 octets**, 245 relocations, 10 imports |
 | en-tête | `KNPL` v1, api 1, sorte `feature`, `type rythmes`, **à l'offset 1 400** |
-| CRC32 | `0x06A024DF` |
+| CRC32 | `0xBB06E645` |
 | entrée / écran | `0x142C` / `0x14AC` dans l'image |
-| lien `ld` à `0x0299F000` | 17 336 octets identiques, entrée `0x029A042C` |
-| lien `ld` à `0x02A40000` | 17 336 octets identiques, entrée `0x02A4142C` |
+| lien `ld` à `0x0299F000` | 30 296 octets identiques, entrée `0x029A042C` |
+| lien `ld` à `0x02A40000` | 30 296 octets identiques, entrée `0x02A4142C` |
 
 Deux pièges à retenir, tous deux mesurés sur ce fichier :
 
