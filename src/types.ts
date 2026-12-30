@@ -157,7 +157,8 @@ export type DashboardTab =
   | 'mod-workshop' 
   | 'creation-studio' 
   | 'production-pipeline'
-  | 'plugin-studio';
+  | 'plugin-studio'
+  | 'atelier-local';
 
 export interface OfficialFirmwareInfo {
   id: string;

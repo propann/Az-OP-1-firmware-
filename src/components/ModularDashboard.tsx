@@ -30,6 +30,7 @@ import { ModificationWorkshopPanel } from './ModificationWorkshopPanel';
 import { CreationStudioPanel } from './CreationStudioPanel';
 import { ProductionPipelinePanel } from './ProductionPipelinePanel';
 import { PluginStudioPanel } from './PluginStudioPanel';
+import { DesktopPanel } from './DesktopPanel';
 import { audioEngine } from '../audio/engine';
 
 interface ModularDashboardProps {
@@ -246,6 +247,30 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             Catalogue, création, écran 320×160, vérification .knl
           </p>
         </button>
+
+        {/* Tab 7: Atelier local (application de bureau) */}
+        <button
+          id="nav-tab-atelier-local"
+          onClick={() => handleTabChange('atelier-local')}
+          className={`p-4 rounded-xl border text-left font-mono transition-all cursor-pointer ${
+            activeTab === 'atelier-local'
+              ? 'bg-cyan-950/40 border-cyan-500 shadow-lg shadow-cyan-950/30 ring-1 ring-cyan-500/50'
+              : 'bg-zinc-900 border-zinc-800 hover:bg-zinc-800/80 hover:border-zinc-700'
+          }`}
+        >
+          <div className="flex items-center gap-2.5 mb-1.5">
+            <div className={`p-2 rounded-lg ${activeTab === 'atelier-local' ? 'bg-cyan-500 text-black' : 'bg-zinc-800 text-zinc-300'}`}>
+              <HardDrive className="w-4 h-4" />
+            </div>
+            <span className="text-[10px] uppercase font-bold text-emerald-400">Bureau</span>
+          </div>
+          <h2 className={`text-sm font-bold ${activeTab === 'atelier-local' ? 'text-cyan-300' : 'text-zinc-200'}`}>
+            Atelier local
+          </h2>
+          <p className="text-[11px] text-zinc-400 mt-1 line-clamp-1">
+            Firmware, extraction, plugins, repack — Windows et Linux
+          </p>
+        </button>
       </nav>
 
       {/* Main Panel Content Area */}
@@ -291,6 +316,10 @@ export const ModularDashboard: React.FC<ModularDashboardProps> = ({
             setLfo={setLfo}
             tapeState={tapeState}
           />
+        )}
+
+        {activeTab === 'atelier-local' && (
+          <DesktopPanel />
         )}
 
         {activeTab === 'plugin-studio' && (

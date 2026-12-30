@@ -9,3 +9,6 @@ __pycache__/
 firmware/
 corpus/
 *.op1lab.json
+
+# paquets de bureau (electron-builder)
+/release/

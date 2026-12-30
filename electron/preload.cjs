@@ -1,0 +1,20 @@
+// Pont etroit entre l'interface et le processus principal. Aucun acces Node
+// n'est expose au rendu : uniquement ces fonctions, deja bornees cote main.
+// Les chemins echanges sont relatifs a l'espace de travail.
+'use strict';
+
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('op1Desktop', {
+  version: 1,
+  info: () => ipcRenderer.invoke('app:info'),
+  listWorkspace: () => ipcRenderer.invoke('workspace:list'),
+  discoverFirmware: (pageUrl) => ipcRenderer.invoke('firmware:discover', pageUrl),
+  fetchFirmware: (url) => ipcRenderer.invoke('firmware:fetch', url),
+  inspectArchive: (relative) => ipcRenderer.invoke('archive:inspect', relative),
+  unpackArchive: (relative, targetName) => ipcRenderer.invoke('archive:unpack', relative, targetName),
+  repackArchive: (studyName, outputName) => ipcRenderer.invoke('archive:repack', studyName, outputName),
+  compareArchives: (a, b) => ipcRenderer.invoke('archive:compare', a, b),
+  importPlugins: () => ipcRenderer.invoke('plugins:import'),
+  installPlugins: (studyName, names) => ipcRenderer.invoke('plugins:install', studyName, names),
+});
