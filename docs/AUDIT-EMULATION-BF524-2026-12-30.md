@@ -296,3 +296,143 @@ n'a été exécuté pour ce complément. La prochaine cible est d'abord
 le chargeur/initialisation validés en natif, ensuite la première
 exception ou MMIO distincte. Un faux succès de lecture MMIO à zéro
 ne constitue pas un progrès.
+
+
+## Branche Vibe op1emu : le clavier devient la prochaine priorité
+
+**Deux branches, deux résultats distincts.** Le diagnostic précédent est
+sur main `e1fb935` (backend QEMU, boot non atteint). La branche Vibe
+`feat/plugin-studio` à `d310867c82fe178c6dd0c169f23dc0e47033cff7`
+rapporte dans son compte rendu d'émulation un affichage de l'interface
+firmware 2.45 via op1emu (132 frames), mais pas d'interaction clavier
+effective ni d'audio démontré. Ce sont des observations rapportées
+par Vibe, pas des résultats indépendamment reproduits ici. La navigation
+dans le menu de boot est rapportée fonctionnelle. Le document contient
+aussi des informations sensibles qui ne doivent être ni recopiées ni
+réutilisées dans une livraison publique ; aucun accès à ces données ou
+fichiers binaires n'est nécessaire pour l'audit du clavier.
+
+La trace I2C rapportée au paragraphe clavier mentionne que les
+expanders 0x21–0x26 sont armés au démarrage puis jamais relus,
+contrairement à 0x20 et 0x27. Un press/release sur T1 est annoncé
+délivré au cœur, sans changement de frame ni lecture INTF/INTCAP.
+Il ne s'agit pas encore d'une preuve de panne électrique sur la carte
+réelle.
+
+### Trois divergences MCP23017 indépendantes du câblage
+
+Code libre de référence épinglé `op1emu@264957068266078e5da1d6d298a6e900375aab47` ;
+le patch Vibe `op1emu-050-tolerant-nand-et-windows.patch` ne modifie
+ni `mcp230xx.cpp`, ni `gpio.cpp`, ni `cpu.cpp` d'après sa liste
+de fichiers. Aucune autre modification source de ce composant n'est
+présente dans l'arbre Git Vibe examiné ; le checkout local et
+le module WASM réellement construit restent à identifier par hash.
+La source primaire [Microchip DS20001952D, tableau 3-1 et sections 3.5.6/3.6.4](https://ww1.microchip.com/downloads/aemDocuments/documents/APID/ProductDocuments/DataSheets/MCP23017-Data-Sheet-DS20001952.pdf)
+permet de vérifier les points suivants.
+
+1. **BANK=1 incorrect.** Les
+   [macros REG_ADDR / REG_ADDR2BANK / REG_ADDR2REG](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/peripheral/mcp230xx.cpp#L21-L23)
+   traitent les banques du modèle à 16 GPIO avec un décalage d'un bit
+   même en mode BANK=1. Le vrai mode séparé place A sur 0x00–0x0A
+   et B sur 0x10–0x1A. Résultat : des adresses A et B se recouvrent ;
+   les deux GPINTEN se retrouvent à 0x02 au lieu de 0x02/0x12.
+   GPIOB calculé à 0x0B au lieu de 0x19 ; décodage de 0x19 incorrect.
+   Le même défaut affecte l'IOCON, INTF et INTCAP. Avant de modifier le
+   branchement des interruptions, corriger cette traduction
+   (et tester le pointer I2C lorsque IOCON.BANK est modifié).
+
+2. **ODR inversé.** Dans
+   [GetPinOutput](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/peripheral/mcp230xx.cpp#L212-L239),
+   le mode open-drain retourne High si l'interruption est active
+   et Low au repos. Microchip documente au contraire une sortie
+   à collecteur ouvert active basse ; avec pull-up, repos High
+   et assertion Low. Ce défaut peut maintenir la porte OU active
+   au repos ou empêcher un front descendant lors du press.
+   Corriger le modèle logique sous pull-up ou modéliser high-Z si
+   le câblage l'exige, sans court-circuiter les masques.
+
+3. **Acquittement INTCAP incohérent pour la révision documentée.**
+   [IOCON/INTCAP/GPIO](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/peripheral/mcp230xx.cpp#L72-L128)
+   utilise un pseudo-bit INTCC à 0, par défaut seul GPIO acquitte.
+   Or DS20001952D décrit bit0 IOCON non implémenté et lecture de
+   GPIO **ou** INTCAP levant l'interruption (si la source
+   n'est plus active). Vérifier la révision réelle du composant
+   avant de changer ce contrat, puis tester deux press espacées
+   lues uniquement par INTCAP. Cet écart est distinct de l'absence
+   de première lecture INTCAP.
+
+### Contre-test compilé sans firmware
+
+Les trois macros BANK et le corps de `GetPinOutput` ont été extraits
+textuellement du fichier source au commit épinglé, puis soumis à
+`g++ -std=c++17 -x c++ -fsyntax-only -` sur stdin. Un type minimal
+fournit les mêmes champs, le corps de la méthode est déclaré
+`constexpr` pour vérifier par static_assert (aucun exécutable,
+fichier firmware ou périphérique nécessaire). Le test ne contient
+ni logique I2C ni modèle de timing.
+
+| Assertion dans le harnais | Source actuelle | Contrat matériel |
+|---|---:|---:|
+| GPIOB BANK=1 | 0x0B | 0x19 |
+| GPINTENA et GPINTENB distincts | non (0x02 tous les deux) | oui |
+| Banque décodée pour 0x19 | 0 | 1 |
+| Registre décodé pour 0x19 | 1 | 9 |
+| INTA open-drain, active | High | Low |
+| INTA open-drain, inactive avec pull-up | Low | High |
+
+Les 7 assertions caractérisant le code ancien compilent (rc=0) ;
+les 6 assertions correspondant au contrat matériel échouent
+toutes à la compilation (rc=1). Ce sont des contre-tests isolés de
+deux défauts de code, pas des tests du module WASM Vibe ni du
+démarrage firmware.
+
+**Ces défauts ne sont pas encore la cause prouvée du symptôme Vibe.**
+Le rapport écrit l'adresse 0x09 pour GPIOA du 0x27 et 0x12 pour GPIOB du
+0x20. Microchip associe 0x09 à GPIOA en BANK=1, mais à INTCONB en BANK=0 ;
+0x12 est GPIOA en BANK=0, GPINTENB en BANK=1, jamais GPIOB pour
+ce composant. Vérifier les octets IOCON (BANK, ODR, MIRROR, INTPOL)
+de chacun des huit expanders dans la trace réelle, ainsi que l'étiquetage
+de la trace et son état courant. Pas de preuve de BANK=1 ni ODR=1
+sur 0x23/0x22 pour la touche testée à partir des seules valeurs
+publiées. Ne pas conclure automatiquement à un câblage erroné.
+
+### Séquence de recette clavier recommandée
+
+Le [CPU de référence](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/cpu/cpu.cpp#L232-L249)
+connecte notamment INTA de 0x23 à l'entrée 0 du 0x22, puis INTA
+du 0x22 à une porte OU active basse vers PG0. Son [AttachKeyboard](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/src/cpu/cpu.cpp#L1226-L1246)
+injecte Low sur press et High sur release. Ne pas changer ce graphe
+d'abord : les bugs de registre/polarité peuvent invalider chaque étape.
+
+- Test MCP seul, jeu de registres pour BANK0 puis BANK1 (retour),
+  IODIR/GPINTEN/INTCON, lecture INTF/INTCAP, ODR actif/inactif
+  et MIRROR on/off ; assert/ack/re-arm deux fois, vérifier banque B
+  indépendante de A. Contrôler le comportement des entrées au repos :
+  le modèle ne met à jour le niveau pull-up des entrées non connectées
+  que lors d'une lecture GPIO, ce qui pourrait aussi faire perdre le
+  premier front d'une touche active basse non initialisée.
+- Chaîne de deux expanders **synthétiques** puis GPIOOrGate → PG0 :
+  observer niveaux au repos, transition d'entrée, intFlag/intcap,
+  sortie INTA/INTB, transmission, niveau PG0. Vérifier IODIR/GPPU,
+  INEN, POLAR, EDGE et MASKA/MASKB. Un pin mis en entrée après une
+  transition ne doit pas perdre l'état de la ligne.
+- Vérifier le routage SIC source 40/41 selon masque et IAR,
+  niveau IVG / CEC, entrée dans le handler et acquittement.
+  Reprendre les
+  [tests GPIO existants](https://github.com/op1emu/op1emu/blob/264957068266078e5da1d6d298a6e900375aab47/tests/gpio_edge_test.cpp),
+  qui couvrent déjà porte active basse, PG0/PG3, latch et réarmement.
+  Ajouter un test intégral avec deux MCP plutôt que refaire ces tests.
+- Une fois la chaîne synthétique verte, rejouer les mêmes scénarios
+  documentés par Vibe sur son poste autorisé, avec un run témoin
+  sans touche. Ne rapporter que transitions/compteurs et hashes
+  de frames. Une frame différente sans input effectivement traité
+  n'est pas suffisante (animation spontanée possible).
+- Le bon jalon est : pression et relâchement traversent chaque étage,
+  le firmware lit INTF/INTCAP, acquitte, puis réagit à deux touches
+  successives ; comparer au témoin. Rebuild WASM incrémental
+  depuis la source patchée vérifiée, pas de réinstallation globale.
+  Aucune modification du binaire/firmware, ni données personnelles
+  dans les tests ou le dépôt.
+
+Ce complément a uniquement documenté les tests et le plan de mission
+dans la PR d'audit. Le code de Vibe et main ne sont pas modifiés.
