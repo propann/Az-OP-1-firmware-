@@ -64,6 +64,7 @@ Deux surfaces, une seule base de code :
 |---|---|
 | `README.md` | présentation et usage de la boîte à outils |
 | `docs/DESKTOP.md` | **l'application de bureau** : workspace, appareil, panneau, MIDI, crochets de capture |
+| `docs/AUDIO-OP1.md` | **le son de l'appareil** : USB vs jack, doc officielle, endpoints Windows, spectre du bourdonnement, guetteur |
 | `docs/EMULATION-OP1EMU.md` | ce que l'émulateur fait vraiment, mesures et limites |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
 | `docs/POINT-FIRMWARE.md` | point complet des fonctions du firmware |
@@ -72,7 +73,8 @@ Deux surfaces, une seule base de code :
 | `docs/DEVELOPER_GUIDE.md`, `docs/EMULATION_STATUS.md`, `docs/ROADMAP.md` | développement, critères d'émulation, plan |
 
 Hors dépôt : `C:\Users\azoth\RAPPORT-OP1-*.md` (rapports d'analyse), `%APPDATA%\az-op-1-firmware\`
-(workspace, `smoke.json`).
+(workspace, `smoke.json`), et pour l'audio : `C:\Users\azoth\OP1-usb-audio-capture-avant.reg`
+(sauvegarde de la clé avant la tentative d'activation) et `OP1-usb-audio.log` (sa réponse).
 
 ## 5. Carte du code utile
 
