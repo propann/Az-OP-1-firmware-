@@ -329,12 +329,44 @@ Relevé jack vide, 2026-12-30 : `bruit dominant 50 Hz (-64,5 dBFS) · secteur 78
 
 ### L'USB, jusqu'où il peut aller
 
-Les mises à jour officielles de l'OP-1 (#243) ont ajouté le streaming audio USB ; le manuel parle
-de sélectionner l'USB comme **source d'entrée** de la machine, et d'utiliser l'OP-1 comme interface.
-Ce qui est mesuré ici, avec cet appareil et ce firmware : `enumerateDevices()` ne renvoie que des
-`audiooutput` (deux : « Haut-parleurs (OP-1) » et sa variante Communications), aucune `audioinput`.
-Un appareil qui déclarerait une entrée apparaîtrait dans la liste du panneau et serait sélectionnable
-tel quel — c'est le test à refaire appareil branché, dans chaque mode (firmware, disk, bootloader).
+### Ce que dit la documentation officielle
+
+Notes de version officielles, `teenage.engineering/downloads/op-1/original`, recopiées le 2026-12-30 :
+
+| OS | Date | Ce que ça dit de l'audio |
+|---|---|---|
+| **#246** | 2022.12.13 | « fixed line in/mic/radio recording noise » — dernière version |
+| **#245** | 2022.09.09 | affichages de dernière révision, réduction du clic de boucle |
+| **#243** | 2021.07.14 | « **added usb audio device in & out, allowing direct digital recording to and from your favorite pod application or daw** » |
+
+Le communiqué de presse du 14 juillet 2021 ajoute : « OP-1 is now capable of streaming stereo audio
+over usb… sampling and recording directly from usb audio and **live audio streaming to usb host**…
+a handy usb sound card, for easy recording straight to a computer », PC, Mac, iOS et Android.
+
+Autrement dit : **depuis #243, l'OP-1 peut être la carte son** — son propre son part vers
+l'ordinateur par l'USB, sans câble analogique, donc sans boucle de masse.
+
+### Ce que le firmware de la machine contient vraiment
+
+Le core du firmware installé (`hundekraft-3.3.3.op1`, `OP1_vdk.ldr`, 2,70 Mo, SHA-256 `06fdfae1…`)
+porte l'implémentation et les réglages :
+
+| Chaîne trouvée dans le core | Ce qu'elle implique |
+|---|---|
+| `USB AUDIO`, `usbout`, `usbout.svg` | un écran de réglage de la sortie USB |
+| `TRACKS FROM`, `PRE FADER`, `POST FADER`, `MASTER ONLY`, `MASTER+TRACKS` | le choix de ce qui part en USB |
+| `_usb_tracks_live`, `_usbout_save`, `gain.usb` | envoi temps réel et gain USB |
+| `INSERT OR REPLACE INTO op1rsettings VALUES ('usbtracks',0..2)` | le réglage est persistant (0, 1 ou 2 pistes) |
+
+Le core TE 2.46 (`f79d299f…`, 2,17 Mo) ne contient **aucune** de ces chaînes : l'audio USB n'y est
+pas exposé de la même façon. La machine a donc bien de quoi sortir son son par l'USB.
+
+Reste le point bloquant, mesuré : Windows ne voit **aucun** appareil `VID_2367` (27 périphériques USB
+présents, zéro OP-1), et `enumerateDevices()` ne renvoie aucune entrée. Tant que le lien USB n'est pas
+établi, aucune entrée ne peut être ouverte — c'est le câble, le port ou le mode de l'appareil.
+
+Dès qu'un périphérique d'entrée nommé d'après la machine apparaît, il est **choisi d'office** par le
+panneau (avant l'entrée ligne) : c'est du numérique, sans le bourdonnement du jack.
 
 Le crochet qui scanne **toutes** les entrées, une par une, dit laquelle est la moins bruitée :
 

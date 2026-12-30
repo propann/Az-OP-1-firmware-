@@ -112,8 +112,16 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   défaut. Mesure jack vide : `50 Hz, -64,5 dBFS, secteur 78 %` → « fond de bruit », pas une panne.
 - Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
   (`-62 dBFS`), les micros casque/caméra sont à `-20/-25 dBFS` (ils captent la pièce — à éviter
-  pour une ligne). L'USB de cet appareil ne déclare **aucune** entrée audio ; le #243 officiel a
-  ajouté le streaming audio, donc le test est à refaire appareil branché (voir `docs/DESKTOP.md`).
+  pour une ligne).
+- **Audio USB** : officiel, OS **#243** = « usb audio device in & out », « live audio streaming to
+  usb host » (communiqué TE du 2021-07-14). Le core du firmware de la machine
+  (`hundekraft-3.3.3`, SHA-256 `06fdfae1…`) contient `USB AUDIO`, `usbout`, `TRACKS FROM`,
+  `PRE/POST FADER`, `MASTER ONLY`, `MASTER+TRACKS`, `_usb_tracks_live`, `gain.usb` : la sortie USB
+  existe et se règle sur l'appareil. Le core TE 2.46 n'a aucune de ces chaînes.
+- **Bloquant mesuré** : Windows ne voit aucun `VID_2367` (27 périphériques USB, zéro OP-1) →
+  aucune entrée audio, rien à ouvrir. Câble / port / mode de l'appareil à vérifier.
+- `pickInput` choisit d'office une entrée nommée d'après la machine **avant** l'entrée ligne :
+  dès que l'USB audio fonctionnera, ce sera le son numérique, sans bourdonnement.
 - **Entrée ligne — le son de la machine** (onglet *Écran*, panneau « Le son de la machine, par le
   jack »). Mesuré : l'OP-1 n'expose **aucune entrée** audio USB (une seule interface `MI_00`, classe
   MEDIA ; `enumerateDevices` ne voit que « Haut-parleurs (OP-1) »). Le son ne remonte donc **pas**

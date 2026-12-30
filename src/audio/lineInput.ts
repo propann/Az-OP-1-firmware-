@@ -23,7 +23,9 @@ const MACHINE_HINTS: RegExp[] = [/op[ ._-]?1\b/i];
 
 /**
  * Choisit l'entrée à ouvrir. Un identifiant mémorisé gagne toujours — l'utilisateur a choisi.
- * Sinon on préfère l'entrée ligne, puis une entrée nommée d'après la machine, puis la première.
+ * Ensuite l'entrée qui porte le nom de la machine : depuis l'OS #243 l'OP-1 est une carte son
+ * USB « in & out », donc son entrée est le son numérique de l'appareil — aucun câble analogique,
+ * aucune boucle de masse. L'entrée ligne ne vient qu'après, pour les firmwares antérieurs.
  */
 export function pickInput(inputs: AudioInput[], preferred?: string | null): AudioInput | null {
   if (inputs.length === 0) return null;
@@ -32,7 +34,7 @@ export function pickInput(inputs: AudioInput[], preferred?: string | null): Audi
     if (exact) return exact;
   }
   const byHint = (hints: RegExp[]) => inputs.find(item => hints.some(hint => hint.test(item.label)));
-  return byHint(LINE_HINTS) ?? byHint(MACHINE_HINTS) ?? inputs[0];
+  return byHint(MACHINE_HINTS) ?? byHint(LINE_HINTS) ?? inputs[0];
 }
 
 /** Valeur efficace (0..1) d'un bloc d'échantillons. */

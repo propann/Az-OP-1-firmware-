@@ -24,6 +24,14 @@ describe('choix de l’entrée', () => {
     expect(pickInput(inputs)?.deviceId).toBe('line-1');
   });
 
+  it('préfère le son numérique de la machine quand elle est carte son USB', () => {
+    const withMachine: AudioInput[] = [
+      { deviceId: 'line-1', label: 'Entrée ligne (2- High Definition Audio Device)' },
+      { deviceId: 'op1', label: 'Microphone (OP-1)' },
+    ];
+    expect(pickInput(withMachine)?.deviceId).toBe('op1');
+  });
+
   it('respecte l’entrée mémorisée par l’utilisateur', () => {
     expect(pickInput(inputs, 'mic-1')?.deviceId).toBe('mic-1');
   });
