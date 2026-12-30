@@ -47,7 +47,14 @@ démarrage, et **la relecture doit redonner le texte d'origine** : c'est un test
 
 C'est mesuré, pas supposé : **163 kits lus, 3 459 tranches, le son le plus grave au pad 1 dans 35 kits
 sur 161 seulement** — voir [`docs/ETUDE-SONS-OP1.md`](ETUDE-SONS-OP1.md) et l'outil
-`tools/op1drumstudy.py`.
+`tools/op1drumstudy.py`. Les 19 kits réellement présents sur l'appareil sont mesurés à part :
+[`docs/ETUDE-SONS-MACHINE.md`](ETUDE-SONS-MACHINE.md) — le plus grave y tombe au pad 2 dans 3 kits
+sur 18, au pad 1 dans 2.
+
+Le guide officiel de TE ne promet rien d'autre : en mode batterie, **chaque touche reçoit une tranche
+du sample** (`assigning sounds to keys`, `LIFT`/`DROP` pour recopier une position d'une touche à
+l'autre), et les kits d'usine sont rangés comme leurs auteurs les ont rangés. Il n'existe donc pas
+d'ordre officiel des pads à viser : l'ordre est dans le fichier du kit, et nous le lisons.
 
 
 Un kit de batterie de l'OP-1 remplit **24 pads** (notes `0x35` + le pad, plus l'octave de batterie

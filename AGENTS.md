@@ -66,7 +66,8 @@ Deux surfaces, une seule base de code :
 | `docs/DESKTOP.md` | **l'application de bureau** : workspace, appareil, panneau, MIDI, crochets de capture |
 | `docs/AUDIO-OP1.md` | **le son de l'appareil** : USB vs jack, doc officielle, endpoints Windows, spectre du bourdonnement, guetteur |
 | `docs/EMULATION-OP1EMU.md` | ce que l'émulateur fait vraiment, mesures et limites |
-| `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
+| `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits de la bibliothèque, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
+| `docs/ETUDE-SONS-MACHINE.md` | **les 19 kits réellement sur l'appareil** (mode disque `F:`), pad par pad, mesure du 2026-12-30 |
 | `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur de rythmes 8 styles × 4 variations, gestes, preuves, ce qui reste |
 | `docs/RYTHMES-GRILLES.md` | les 32 barres du plugin, sortie du binaire de test (pas une illustration) |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
@@ -153,7 +154,11 @@ tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
   **3 459 tranches distinctes**, médiane 24 sons par kit, 122 kits remplissent les 24 pads. Aucune
   place n'est universelle (le son le plus grave est au pad 1 dans 35 kits sur 161, au pad 2 dans 15 ;
   le plus aigu au pad 9 dans 18). Le rapport `docs/ETUDE-SONS-OP1.md` est engendré par l'outil.
-  Le JSON complet des mesures reste hors dépôt : `PROJETS/OP1/etude-kits.json`.
+  Le JSON complet des mesures reste hors dépôt : `PROJETS/OP1/etude-kits.json`. **Les kits de
+  l'appareil** (19 fichiers, mode disque `F:`, 369 tranches) sont mesurés dans
+  `docs/ETUDE-SONS-MACHINE.md` : aucune place universelle là non plus (le plus grave au pad 2 dans
+  3 kits sur 18, au pad 1 dans 2). Le guide TE ne définit aucun ordre : en mode batterie chaque
+  touche reçoit une tranche, et l'ordre est celui du fichier du kit.
 - Scan de toutes les entrées (`OP1_INPUT_SCAN`) : l'entrée ligne est la plus silencieuse
   (`-62 dBFS`), les micros casque/caméra sont à `-20/-25 dBFS` (ils captent la pièce — à éviter
   pour une ligne).

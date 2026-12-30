@@ -163,15 +163,36 @@ def pad_features(patch: Patch, slot: Slot) -> dict:
     centroid, low, high = 0.0, 0.0, 0.0
     if len(samples) >= 64:
         centroid, low, high = _spectrum(samples, rate)
+    dominant = _dominant_hz(samples, rate)
     return {
         "peak": round(peak, 5),
         "rms": round(rms, 6),
         "dbfs": round(20 * math.log10(rms) if rms > 0 else -96.0, 2),
         "centroid": round(centroid, 1),
+        "dominant": dominant,
         "low": round(low, 4),
         "high": round(high, 4),
         "ms": round(len(samples) / rate * 1000, 1),
     }
+
+
+def _dominant_hz(samples, rate: int) -> int:
+    """Fréquence du pic spectral, continu retiré : c'est elle qui dit « grave » sans se
+    tromper de bande. Sous 40 Hz on renvoie 0."""
+    if _np is not None and samples:
+        mono = _np.asarray(samples, dtype=_np.float64) / 32768
+        if mono.size < 64:
+            return 0
+        mono = mono - mono.mean()
+        if mono.size > 16384:
+            mono = mono[:16384]
+        power = _np.abs(_np.fft.rfft(mono * _np.hanning(mono.size)))
+        freqs = _np.fft.rfftfreq(mono.size, 1.0 / rate)
+        band = freqs >= 40
+        if not band.any():
+            return 0
+        return int(round(float(freqs[band][int(_np.argmax(power[band]))])))
+    return 0
 
 
 def _spectrum(samples, rate: int) -> tuple[float, float, float]:
@@ -220,6 +241,7 @@ def _spectrum_numpy(samples, rate: int) -> tuple[float, float, float]:
     mono = _np.asarray(samples, dtype=_np.float64) / 32768
     if mono.size < 64:
         return 0.0, 0.0, 0.0
+    mono = mono - mono.mean()          # un décalage continu (mesuré jusqu'à 1 200/32 768) écrase tout
     if mono.size > 16384:
         mono = mono[:16384]
     power = _np.abs(_np.fft.rfft(mono * _np.hanning(mono.size))) ** 2
@@ -250,14 +272,16 @@ def classify(features: dict) -> str:
     quand rien ne tranche, jamais un nom de son précis sans preuve."""
     if features["peak"] < 0.004 or features["dbfs"] < -60:
         return "silence"
-    centroid, low, high, ms = features["centroid"], features["low"], features["high"], features["ms"]
-    if centroid < 250 or (low > 0.55 and centroid < 700):
+    dominant, high, ms = features.get("dominant", 0), features["high"], features["ms"]
+    if dominant and dominant < 150:
         return "grave"
-    if centroid > 5500 and high > 0.25:
-        return "aigu long" if ms > 300 else "aigu court"
-    if centroid < 1600 and low > 0.15 and high < 0.15:
+    if dominant and dominant < 500:
         return "grave-médium"
-    if high > 0.05 and centroid > 900:
+    if dominant and dominant > 6000:
+        return "aigu long" if ms > 400 else "aigu court"
+    if dominant and dominant > 2500:
+        return "aigu long" if ms > 400 else "aigu court"
+    if high > 0.15:
         return "médium bruité"
     return "perc"
 
@@ -385,17 +409,19 @@ def markdown(report: dict, detail: int = 3) -> str:
     if detail:
         lines.append(f"## Le détail de {detail} kits")
         lines.append("")
-        lines.append("Chaque ligne est une tranche distincte du kit, mesurée dans le SSND. Le centre spectral "
-                     "regroupe l'énergie par tiers d'octave : additionner des bins bruts ferait passer un kick "
-                     "pour un charleston.")
+        lines.append("Chaque ligne est une tranche distincte du kit, mesurée dans le SSND, continu retiré. "
+                     "La famille est une lecture de la **fréquence dominante** (< 150 Hz : grave ; 150-500 : "
+                     "grave-médium ; > 2 500 : aigu), pas une identification d'instrument : un kick se cherche "
+                     "dans les lignes graves, une cymbale dans les aiguës.")
         lines.append("")
         for kit in kits[:detail]:
             lines.append(f"### {kit['name']} — {kit['distinct']} sons, dernier pad rempli : {kit['filled_up_to']}")
             lines.append("")
-            lines.append("| pad | centre spectral | grave < 150 Hz | aigu > 6 kHz | durée | niveau |")
-            lines.append("|---|---|---|---|---|---|")
+            lines.append("| pad | famille | dominante | centre spectral | grave < 150 Hz | aigu > 6 kHz | durée | niveau |")
+            lines.append("|---|---|---|---|---|---|---|---|")
             for slot in kit["slots"]:
-                lines.append(f"| {slot['pad']} | {slot['centroid']} Hz | {round(slot['low'] * 100)} % | "
+                lines.append(f"| {slot['pad']} | {slot['family']} | {slot.get('dominant', 0)} Hz | "
+                             f"{slot['centroid']} Hz | {round(slot['low'] * 100)} % | "
                              f"{round(slot['high'] * 100)} % | {slot['ms']} ms | {slot['dbfs']} dBFS |")
             lines.append("")
     return "\n".join(lines) + "\n"
