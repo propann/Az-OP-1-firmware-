@@ -14,9 +14,9 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des six dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des huit dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 934 389 octets de C et 559 697 instructions définies, dont 547 041 dans
+16 935 488 octets de C et 559 697 instructions définies, dont 547 157 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
@@ -33,9 +33,9 @@ nombreux.
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
 sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été
-signalés sans borne automatique. Quatre, `0x1963598`,
-`0x19cbf8e`, `0x19e007c` et `0x19c8d74`, sont maintenant bornés par
-l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
+signalés sans borne automatique. Six, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+`0x1a0db1c` et `0x197159c`, sont maintenant bornés par l’analyse du flot
+et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
 sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
@@ -85,6 +85,18 @@ même champ comme index. Les cinq destinations exécutables donnent un
 Le champ `[FP + 0x28]` est lu dans `R2`, contrôlé `< 4`, puis relu dans `P1`
 avant le calcul de la table. Les quatre indices ont trois destinations
 distinctes; le corps de `0x19c8d38` passe de 1 162 à 1 324 octets.
+
+### Dispatch `0x1a0db1c`
+
+Le champ `[P5 + 0x1c]` est lu dans `R0`, contrôlé `< 4`, puis relu dans `P1`
+comme indice de la table. Les quatre destinations reconstruisent les branches;
+le corps de `0x1a0da44` passe de 338 à 354 octets.
+
+### Dispatch `0x197159c`
+
+La valeur de `[SP + 0x34]` est chargée dans `R5`, contrôlée `< 8`, puis
+rechargée dans `P0` pour indexer la table. Huit indices pointent vers cinq
+blocs distincts; le corps de `0x1970ee8` passe de 2 072 à 2 480 octets.
 
 ### Dispatch `0x1963598`
 
