@@ -13,21 +13,18 @@ L’image LDR déchiffrée employée pour l’analyse a pour empreinte
 Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
-Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des vingt dispatchs manuels documentés ci-dessous, l’export Ghidra
-à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 939 725 octets de C et 559 697 instructions définies, dont 547 188 dans
-les corps. La validation structurelle confirme zéro instruction en section
-de données, zéro chevauchement et zéro instruction hors plage exécutable.
-Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
-saut non récupérée et, pour 3 841, un saut indirect est traité comme appel.
+Un export global antérieur entièrement réussi comptait 4 886 fonctions. Il
+contient 16 939 725 octets de C et 559 697 instructions définies, dont 547 188
+dans les corps. Sa validation structurelle confirme zéro instruction en
+section de données, zéro chevauchement et zéro instruction hors plage
+exécutable. C’est un repère historique, pas la couverture courante.
 
-Depuis cet export validé, deux dispatchs ont été reconstruits dans le projet
-Ghidra canonique et leurs fonctions décompilées seules. Le dernier export
-global, antérieur à ces deux changements, comptait 4 906 fonctions; 4 905 ont
-abouti et une fonction distincte (`0x1a0da44`) a échoué après la mort du
-processus décompilateur. Les chiffres d’export complet ci-dessus restent ceux
-de la dernière passe globalement validée.
+L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
+4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
+mort du processus décompilateur. Depuis cet export, trois dispatchs ont été
+réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
+Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
+n’a pas encore été produit.
 
 L’espace exécutable cartographié mesure 2 158 924 octets, dont 1 651 768
 définis en instructions et 507 156 indéfinis. Il reste 12 528 instructions
@@ -38,17 +35,23 @@ nombreux.
 
 ## Tables vérifiées
 
-Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été
-signalés sans borne automatique. Dix-huit, `0x1963598`, `0x19cbf8e`,
+Le balayage a été relancé après la réparation de `0x19dab18`. Il examine
+maintenant 184 idiomes : pour 118, base et borne sont valides, mais les
+destinations étaient déjà couvertes; 50 restent signalés sans borne
+automatique; 14 ont une base non résolue et deux ont des cibles invalides ou
+conflictuelles. Ce bilan automatique ne compte pas le cas `0x19dab18` comme
+table bornée : l’index est relu depuis le même champ mémoire dans un autre
+registre, ce que l’analyse de flot actuelle ne relie pas. La preuve manuelle
+de ce cas est décrite ci-dessous.
+
+Dix-neuf dispatchs manuels, `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
-`0x19d5c6c` et `0x1a6b9b0` sont justifiés par le flot ou les appels connus et
+`0x19d5c6c`, `0x1a6b9b0` et `0x19dab18` sont justifiés par le flot ou les appels connus et
 documentés ci-dessous. Les autres restent à revue :
-14 ont une base non résolue et un cas a des destinations invalides ou
-conflictuelles. Aucun de ces cas n’est attaché automatiquement
-sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
+aucun n’est attaché automatiquement sur la seule base d’une séquence de
+pointeurs. Les 109 plans historiques
 rejoués dans le projet couvrent les tables bornées qui avaient déjà été validées
 avant les réparations manuelles documentées ici.
 
@@ -88,6 +91,24 @@ Dans `0x19daf18`, une valeur chargée depuis `0x1aad644` est stockée dans
 Les quatre cibles sont aussi dans le corps source. Les deux réparations
 confirment les gardes et les `switch`; elles n’ajoutent pas de références,
 car Ghidra avait déjà couvert les blocs.
+
+### Dispatch `0x19dab18`
+
+Dans `0x19daa70`, le même champ `[puVar8]` est lu dans `uVar5` puis `uVar9`.
+La garde `uVar5 < 4` précède le saut à `0x19dab18`; le chemin hors borne
+signale `MasterController.cpp:241` avec l’invariant `subscreen_ <=
+kCompressor`. Le calcul utilise la base `0x18e345c` et l’index `uVar9`.
+Lecture indépendante des mots ELF : les quatre premières entrées sont
+`0x19dac72`, `0x19dacb0`, `0x19dacce` et `0x19dad0e`. Le mot suivant, à
+`0x18e346c`, ouvre la table distincte déjà documentée de `0x19dac0c`; la
+borne de quatre est donc étayée par la garde et par la limite entre tables.
+
+Avant la réparation, Ghidra avait zéro référence de saut calculé à ce site.
+`OverrideJumpTable.java` ajoute les quatre références et rattache 190 octets
+au corps de `0x19daa70` (998 à 1 188 octets). La décompilation seule expose
+maintenant `switch(uVar9)` avec les cas 0 à 3. Le plan reproductible est
+`tools/ghidra/plans/dispatch-19dab18.tsv`; le rapport local est conservé dans
+l’atelier Ghidra, pas dans Git.
 
 ### Dispatch `0x19d5c6c`
 
@@ -219,6 +240,63 @@ Le plan conserve les 32 indices; ils produisent neuf références de saut
 uniques. Ghidra étend le corps de 1 282 à 1 298 octets et rend les branches
 `0x19` et `0x1a` explicites dans le C. D’autres cas rejoignent des chemins
 communs. Ce dispatch ne modifie pas les octets machine.
+
+## Revue des avertissements de sauts indirects
+
+Le script `tools/classify_ghidra_jump_warnings.py` rapproche les adresses
+d’avertissement du C exporté avec le désassemblage Blackfin. Sur l’export
+global `final12` (4 905 fonctions décompilées, une en échec), il retrouve
+8 115 occurrences à 8 018 adresses distinctes. Son heuristique locale classe
+7 990 sites comme retours probables (chargement de `[FP+4]` dans les 16
+instructions précédentes et `UNLINK` dans les trois dernières), 17 comme
+idiomes d’indexation de table, deux comme proches d’un `UNLINK` sans preuve
+complète, et neuf comme autres sites à revoir. Ces catégories sont des pistes,
+pas des preuves sémantiques; un site de table peut déjà avoir ses références
+ou décrire un appel indirect.
+
+Le site `0x19dab18` est le nouveau cas validé dans cette passe et n’est pas
+reconnu par l’analyse automatique actuelle, qui ne suit pas les deux lectures
+du même champ mémoire. `0x1a71698`
+reste un exemple différent : sa table de six mots à `0x18ffd04` est confirmée
+par les mots ELF et la valeur suivante commence les données, mais l’export
+Ghidra avait déjà six références calculées pour ses six destinations. Son
+avertissement seul ne justifie donc pas une nouvelle réparation. Les autres
+sites marqués par le script restent à examiner individuellement.
+
+Commande utilisée avec les artefacts locaux :
+
+```sh
+python tools/classify_ghidra_jump_warnings.py \
+  --export-dir /chemin/vers/export/functions \
+  --disassembly /chemin/vers/official-flow-bcore.txt \
+  --output /chemin/vers/warning-classification.json
+```
+
+## État des recherches publiques
+
+Revue effectuée le 31 décembre 2026. Aucun dépôt public consulté ne démontre
+une décompilation complète du code officiel R246, avec une reconstruction
+complète ou une recompilation équivalente.
+
+- [op1emu](https://github.com/op1emu/op1emu) exécute le firmware dans un
+  émulateur Blackfin et documente des démarrages de R246. Cela valide une voie
+  d’émulation, pas une traduction complète du binaire en source.
+- [op1r](https://github.com/pcppcp/op1r) décrit une suite de patchs pour R246
+  et du code communautaire ajouté en C; il ne présente pas une reconstruction
+  complète du code officiel d’origine.
+- [op1repacker](https://github.com/op1hacks/op1repacker) documente
+  l’extraction, la modification et le repaquetage des fichiers du firmware,
+  avec des modifications limitées aux changements prévus par cet outil.
+- Dans un [post de démonstration WebAssembly](https://www.reddit.com/r/OP1users/comments/1x5elx1/still_in_progress_but_ive_gotten_the_op1_synth/),
+  l’auteur parle d’abord de moteurs « décompilés », puis précise dans les
+  commentaires qu’il s’agit d’équivalents reconstruits, sans traduction du
+  code machine Blackfin, et que le projet reste en cours.
+
+Ces travaux montrent que le firmware peut être exécuté, modifié et étudié, et
+que certaines fonctions peuvent être réimplémentées. Ils ne changent pas le
+statut de notre décompilation : elle reste une sortie Ghidra largement
+automatisée, avec des cibles indirectes, des zones non définies et une
+fonction qui échoue dans le dernier export global.
 
 ## Ce que les chiffres autorisent à conclure
 

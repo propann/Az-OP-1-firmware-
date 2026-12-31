@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Vingt dispatchs reconstruits
+## Vingt et un dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -113,17 +113,35 @@ dans [DECOMPILATION-FIRMWARE-246.md](DECOMPILATION-FIRMWARE-246.md).
 
 ## Trier les avertissements de sauts indirects
 
-La passe globale récente compte 3 833 fonctions avec un avertissement de
-table non récupérée, mais cet indicateur inclut des retours compilés comme
-`JUMP(P0)` ou `JUMP(P1)`. Dans les C exportés par cette passe (4 905 succès,
-une fonction en échec), j’ai recensé 8 115 avertissements à des instructions
-de saut calculé. Pour 6 418 d’entre eux, le saut suit immédiatement `UNLINK`
-et le registre cible est chargé depuis `[FP + 4]` dans les cinq instructions
-précédentes : c’est la signature d’un retour standard. Un motif un peu plus
-large couvre 7 839 avertissements. Le compteur de fonctions avec avertissements
-ne représente donc pas le nombre de tables de dispatch manquantes. La revue
-suivante doit prioriser les sites qui ne ressemblent pas à un retour de
-fonction.
+Dans l’export global `final12` (4 905 succès, une fonction en échec), le script
+`tools/classify_ghidra_jump_warnings.py` retrouve 8 115 occurrences à 8 018
+adresses distinctes. Son tri structurel place 7 990 sites dans la catégorie
+« retour probable » : `[FP + 4]` apparaît dans les 16 instructions précédentes
+et `UNLINK` dans les trois dernières. Il signale 17 sites avec une séquence
+d’indexation par table, deux sites proches d’un `UNLINK` sans la signature
+complète et neuf autres sites à examiner. Ces nombres classent les sites, pas
+les fonctions, et ne prouvent pas le rôle de chaque saut. Le script inclut les
+fenêtres d’instructions dans son JSON pour permettre la revue manuelle.
+
+Le site `0x19dab18` était absent du graphe de références Ghidra. Le champ
+`uVar5` est contrôlé `< 4`, la même donnée devient l’index `uVar9`, et la
+table `0x18e345c` contient quatre destinations. Le mot juste après est le
+début d’une table distincte à `0x18e346c`. Après ajout des quatre références,
+le corps de `0x19daa70` gagne 190 octets et le C montre un `switch` à quatre
+cas. C’est une réparation de couverture, pas seulement une annotation.
+
+Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
+dans son corps, mais Ghidra avait déjà six références calculées vers elles.
+Le warning y persiste donc sans manquer ces cibles; ajouter le même plan
+n’améliorerait l’inventaire sans gain de couverture.
+
+Le scan d’idiomes relancé après `0x19dab18` trouve 184 sites candidats : 118
+ont déjà base, borne et destinations couvertes; 50 restent sans borne
+automatique; 14 ont une base non résolue et deux des cibles invalides ou
+conflictuelles. Le cas `0x19dab18` illustre une limite de l’analyse actuelle :
+elle ne relie pas les deux lectures du même champ mémoire vers des registres
+différents. Cette limite justifie de garder la preuve manuelle séparée des
+résultats automatiques.
 
 ## Comment cela peut améliorer la machine
 
