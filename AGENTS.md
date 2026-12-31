@@ -74,10 +74,10 @@ Deux surfaces, une seule base de code :
 | `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits de la bibliothèque, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
 | `docs/ETUDE-SONS-MACHINE.md` | **les 19 kits réellement sur l'appareil** (mode disque `F:`), pad par pad, mesure du 2026-12-30 |
 | `docs/CONVENTION-KITS-BATTERIE.md` | **la convention de stockage des kits** : emplacements NAND, registres SQLite, formats `.raw`/`.aif`, unité des positions (2³¹ ticks / 12 s), récupération par `tools/op1kitdump.py` |
-| `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur 42 styles × 24 variations (une par touche), gestes, preuves, ce qui reste |
+| `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur 62 styles × 24 variations (une par touche), gestes, preuves, ce qui reste |
 | `docs/PARTITIONS-SOURCES.md` | **d'où viennent les partitions** : recherche mesurée (aucun MIDI sur la machine, SDK sans tables), sources retenues, liste de ce qui reste à créer (mètres ternaires, styles manquants, breaks à vérifier) |
-| `docs/RYTHMES-CARTES.md` | **le catalogue du plugin** : 42 cartes, une par style, ses 4 squelettes et ses 6 couleurs (engendré) |
-| `docs/RYTHMES-GRILLES.md` | les 1 008 barres du plugin et la table des 42 styles, sortie du binaire de test (pas une illustration) |
+| `docs/RYTHMES-CARTES.md` | **le catalogue du plugin** : 62 cartes, une par style, ses 4 squelettes et ses 6 couleurs (engendré) |
+| `docs/RYTHMES-GRILLES.md` | les 1 488 barres du plugin et la table des 62 styles, sortie du binaire de test (pas une illustration) |
 | `docs/HUNDEKRAFT-ANALYSE.md` | le format réel du firmware Hundekraft (à ne pas confondre avec les extensions) |
 | `docs/POINT-FIRMWARE.md` | point complet des fonctions du firmware |
 | `docs/CORPUS-FIRMWARES.md` | comparaisons mesurées entre versions |
@@ -104,7 +104,7 @@ electron/main.cjs            fenêtre, IPC, workspace, appareil, MIDI de vérifi
 public/op1/panel.svg          panneau réel de l'OP-1 (op1emu, MIT) — voir §8
 tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 tools/verify_knl.py          un plugin kennel contre un lien bfin-elf-ld (à lancer là où la chaîne existe)
-tools/op1rhythms.py          la musique du plugin : 42 styles × 24 variations, engendre rythmes_bars.h
+tools/op1rhythms.py          la musique du plugin : 62 styles × 24 variations, engendre rythmes_bars.h
 ```
 
 ## 6. Convention des sons (batterie) — à respecter
@@ -179,13 +179,15 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
   vers la sortie par défaut, ou vers une autre sortie si la machine est la sortie par défaut, et
   refuse si elle est la seule — jamais de larsen, jamais toucher au micro par défaut.
 - **Plugin `rythmes`** (`plugins/rythmes/`) : séquenceur de rythmes *feature* pour le firmware
-  Hundekraft, **42 styles × 24 variations = 1 008 barres**, une variation par touche du clavier
-  (24 touches, en mode batterie seulement), swing, tenue, fills. Deux vagues : la veille 2026
+  Hundekraft, **62 styles × 24 variations = 1 488 barres**, une variation par touche du clavier
+  (24 touches, en mode batterie seulement), swing, tenue, fills. Trois vagues : la veille 2026
   (HOUSE, TECHNO, HARDTECH, MELODIC, AFROHOUS, AMAPIANO, AFROBEAT, DRILL, TRAP, PHONK, JERSEY,
   BAILE, DEMBOW, DANCEHAL, DNB, JUNGLE, UKGAR, BREAK, BOOMBAP, DISCO) puis les maisons et clubs
   (CHIHOUSE, DEEP, TECHH, MINIMAL, ACID, DETROIT, PHILLY, BALTIMOR, GHETTO, FOOTWORK, UKFUNK,
-  MOOMBAH, GUARACHA, AFRODRILL, NYDRILL, HYPERPOP, LOFI, TRIPHOP, BIGBEAT, ELECTRO) et deux
-  breaks documentés (AMEN, FUNKYDR). Dans un style, les 24 barres = 4 squelettes
+  MOOMBAH, GUARACHA, AFRODRILL, NYDRILL, HYPERPOP, LOFI, TRIPHOP, BIGBEAT, ELECTRO) puis les
+  breaks documentés (AMEN, FUNKYDR) et les musiques du monde et la nuit européenne (GO-GO,
+  FUNK44, SOUL, CUMBIA, SALSA, MERENGUE, SAMBA, BOSSA, SOCA, KUDURO, ZOUK, COUPE, HARDTEKK,
+  SCHRANZ, TRANCE, RIDDIM, TRAPEDM, LATINTRAP, AFROSWING, IDM). Dans un style, les 24 barres = 4 squelettes
   × 6 couches (sec, charleston, doubles, ouvert, clap, tom et fill) : même genre, autre couleur.
   Gestes (quatre encodeurs) : **bleu** = pad de la ligne courante, Shift+bleu = ligne (6 lignes de
   frappe), appui = marche/arrêt ; **vert** = le potentiomètre des styles (un cran = un style),
@@ -193,16 +195,16 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
   -5** (crans rapides, `rg_style_step`) ;
   **blanc** = swing, Shift+blanc = tenue (gate), appui = 50 % / 70 % ; **rouge** = fills 0-3,
   Shift+rouge ou appui = disposition PACKED ; l'écran écrit la ligne réglée et son pad
-  (`KICK PAD 11`) et le potentiomètre (piste de 42 crans, aiguille rouge). **Le clavier est pris par `down()`/`up()` du player (index 0..23) ; le crochet
+  (`KICK PAD 11`) et le potentiomètre (piste de 62 crans, aiguille rouge). **Le clavier est pris par `down()`/`up()` du player (index 0..23) ; le crochet
   `key()` ne prend rien** — il voit les codes du KeyHandler avant le player, consommer là empêche
   le changement de barre (piège noté dans le code).
-  Preuves : `./build.sh test` → **20 266 contrôles, 0 échec** ; `./build.sh check` → syntaxe
+  Preuves : `./build.sh test` → **29 886 contrôles, 0 échec** ; `./build.sh check` → syntaxe
   conforme aux en-têtes du SDK 3.3.3 (`gcc -m32`, 0 avertissement) ; `make test-plugin` →
   `tools/op1rhythms.py --check` + 16 tests Python (aucune dérive entre la description des styles
   et `rythmes_bars.h`). **Le `.knl` existe** : construit sur DELTA avec la chaîne `bfin-elf`
-  13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **35 324 octets**, SHA-256 `852c92b9…0d726d6d`,
-  `.text 5 452 / .rodata 25 116 / .data 72 / .bss 624`, image 30 640 octets, 245 relocations,
-  10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0xA3A4BE7B`. Vérifié deux
+  13.3.0 + binutils 2.42 (`/opt/bfin-elf`), **47 336 octets**, SHA-256 `980f7299…6b254237`,
+  `.text 5 452 / .rodata 36 888 / .data 72 / .bss 624`, image 42 412 octets, 265 relocations,
+  10 imports, en-tête `KNPL` v1 **après le SVG** (offset 1 400), CRC32 `0xC009E6BA`. Vérifié deux
   fois : identique octet pour octet à un lien `bfin-elf-ld` aux bases `0x0299F000` et `0x02A40000`,
   et relu par `validateKnl` de l'atelier (`ok`, 0 erreur). Le `.knl` se reconstruit depuis les
   sources (même dossier → même SHA-256). Fichier hors dépôt :

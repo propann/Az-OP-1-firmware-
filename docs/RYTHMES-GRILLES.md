@@ -1,10 +1,10 @@
-# rythmes — les 1 008 barres, telles qu'elles sonnent
+# rythmes — les 1 488 barres, telles qu'elles sonnent
 
 Page engendrée : la table vient de `tools/op1rhythms.py` (la description des styles), le bloc de
 grilles est la sortie du binaire de test (`./rythmes_grid_test.exe --grid`), pas une illustration.
 `x` frappe, `X` frappe accentuée, `o` note fantôme, `.` silence ; 16 colonnes = 16 doubles-croches.
 
-**42 styles × 24 variations = 1 008 séquences déjà remplies.** Une variation par touche du clavier
+**62 styles × 24 variations = 1 488 séquences déjà remplies.** Une variation par touche du clavier
 (24 touches) : c'est le geste du plugin. Dans un style, les 24 barres sont les 4 squelettes ×
 6 couches — sec, charleston, doubles, ouvert, clap, tom et fill — donc chaque touche change la
 couleur sans quitter le genre. Le tempo de référence est une indication : la machine garde le sien.
@@ -53,6 +53,26 @@ couleur sans quitter le genre. Le tempo de référence est une indication : la m
 | 40 | **ELECTRO** | 128 | electro | kick 808 syncopé, clap 2 et 4, charleston en doubles |
 | 41 | **AMEN** | 170 | breakbeat classique | grille publiée du Amen break : kick 1, 3, 3& et 4, caisse claire 2 et 4, fantômes |
 | 42 | **FUNKYDR** | 105 | breakbeat classique | grille publiée de Funky Drummer : kick 1, 3 et 3&, caisse claire 2 et 4, fantômes, hat ouvert |
+| 43 | **GO-GO** | 100 | go-go | go-go de Washington : kick 1 et 3, caisse claire 2 et 4 très fantômée, congas |
+| 44 | **FUNK44** | 105 | funk | funk 4/4 : kick 1, 2& et 3&, caisse claire 2 et 4, charleston en doubles |
+| 45 | **SOUL** | 95 | soul 60s | soul : kick 1 et 3, caisse claire 2 et 4 avec fantômes, tambourin, tom en levée |
+| 46 | **CUMBIA** | 95 | cumbia | cumbia : kick 1 et 3, guacharaca (charleston) syncopée, conga, rim |
+| 47 | **SALSA** | 180 | salsa | salsa : clave 3-2 (charleston), tumbao (conga), kick 1 et 3 |
+| 48 | **MERENGUE** | 140 | merengue | merengue : kick 1 et 3, tambora (conga) en croches, guiro (charleston) en doubles |
+| 49 | **SAMBA** | 100 | samba | samba : surdo (kick) 1 et 3, tamborim (charleston) syncopé, agogô |
+| 50 | **BOSSA** | 130 | bossa nova | bossa : kick 1 et 3, rim (clap), shaker en doubles, charleston feutré |
+| 51 | **SOCA** | 130 | soca | soca : kick 1 et 3, cowbell (charleston) en croches, caisse claire 2 et 4 |
+| 52 | **KUDURO** | 130 | kuduro | kuduro : kick 1, 2& et 3&, caisse claire 2 et 4, conga syncopée |
+| 53 | **ZOUK** | 120 | zouk | zouk : kick 1 et 3&, caisse claire 2 et 4, conga, charleston en croches |
+| 54 | **COUPE** | 125 | coupé-décalé | coupé-décalé : kick syncopé, caisse claire 2 et 4, percussions, charleston |
+| 55 | **HARDTEKK** | 165 | hardtek | hardtek : grosse caisse martelée, caisse claire 2 et 4, charleston en doubles |
+| 56 | **SCHRANZ** | 150 | schranz | schranz : quatre temps, charleston ouvert, clap 2 et 4, tom |
+| 57 | **TRANCE** | 138 | trance | trance : quatre temps, basse offbeat (tom), charleston en doubles, clap 2 et 4 |
+| 58 | **RIDDIM** | 140 | dubstep / riddim | riddim : kick 1 et 3&, caisse claire sur le 3, sub (tom), charleston clairsemé |
+| 59 | **TRAPEDM** | 150 | trap EDM | trap EDM : kick quatre temps, caisse claire sur le 3, charleston en rafale |
+| 60 | **LATINTRAP** | 130 | latin trap | latin trap : kick 1 et 3, caisse claire dembow, 808 (tom), charleston |
+| 61 | **AFROSWING** | 105 | afroswing | afroswing : kick syncopé, caisse claire 2 et 4, shaker, conga |
+| 62 | **IDM** | 120 | idm / glitch | IDM : kick décalé, caisse claire hors temps, charleston en motif irrégulier |
 
 Les six pistes visent les 24 pads de la batterie ; la disposition (STOCK ou PACKED) et le pad de
 chaque ligne se règlent sur la machine (appui vert / rouge, Shift + bleu puis bleu), voir
@@ -8124,5 +8144,3845 @@ FUNKYDR X
   clap  |....o.......o...|
   tom   |............xxxX|
 
-1008 barres, 17701 frappes ecrites
+GO-GO A
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO B
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO C
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO D
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO E
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+GO-GO F
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+GO-GO G
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO H
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO I
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO J
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO K
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+GO-GO L
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+GO-GO M
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO N
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO O
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO P
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO Q
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+GO-GO R
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+GO-GO S
+  kick  |X...x...x.......|
+  snare |....X.o..o..X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO T
+  kick  |X...x...x.......|
+  snare |....X.o..o..X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO U
+  kick  |X...x...x.......|
+  snare |....X.o..o..X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO V
+  kick  |X...x...x.......|
+  snare |....X.o..o..X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+GO-GO W
+  kick  |X...x...x.......|
+  snare |....X.o..o..X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+GO-GO X
+  kick  |X...x...x.......|
+  snare |....X.o..o..X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+FUNK44 A
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 B
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 C
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 D
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |.....x......x...|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 E
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o...o.|
+
+FUNK44 F
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o.xxxX|
+
+FUNK44 G
+  kick  |X.....x..x...x..|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 H
+  kick  |X.....x..x...x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 I
+  kick  |X.....x..x...x..|
+  snare |....X..o....X...|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 J
+  kick  |X.....x..x...x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |.....x......x...|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 K
+  kick  |X.....x..x...x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o...o.|
+
+FUNK44 L
+  kick  |X.....x..x...x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o.xxxX|
+
+FUNK44 M
+  kick  |X..x......x.x...|
+  snare |....X.....x.....|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 N
+  kick  |X..x......x.x...|
+  snare |....X.....x.....|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 O
+  kick  |X..x......x.x...|
+  snare |....X.....x.....|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 P
+  kick  |X..x......x.x...|
+  snare |....X.....x.....|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |.....x......x...|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 Q
+  kick  |X..x......x.x...|
+  snare |....X.....x.....|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o...o.|
+
+FUNK44 R
+  kick  |X..x......x.x...|
+  snare |....X.....x.....|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o.xxxX|
+
+FUNK44 S
+  kick  |X.......x..x....|
+  snare |....X.o.....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 T
+  kick  |X.......x..x....|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 U
+  kick  |X.......x..x....|
+  snare |....X.o.....X...|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 V
+  kick  |X.......x..x....|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |.....x......x...|
+  clap  |................|
+  tom   |..o...o...o...o.|
+
+FUNK44 W
+  kick  |X.......x..x....|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o...o.|
+
+FUNK44 X
+  kick  |X.......x..x....|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o...o...o.xxxX|
+
+SOUL A
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL B
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL C
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL D
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |...........x....|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL E
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOUL F
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+SOUL G
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL H
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL I
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL J
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |...........x....|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL K
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOUL L
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+SOUL M
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL N
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL O
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL P
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |...........x....|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL Q
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOUL R
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+SOUL S
+  kick  |X..x....x.......|
+  snare |....X.o.....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL T
+  kick  |X..x....x.......|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL U
+  kick  |X..x....x.......|
+  snare |....X.o.....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL V
+  kick  |X..x....x.......|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |...........x....|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOUL W
+  kick  |X..x....x.......|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOUL X
+  kick  |X..x....x.......|
+  snare |....X.o.....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+CUMBIA A
+  kick  |X.......x.......|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA B
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA C
+  kick  |X.......x.......|
+  snare |................|
+  chat  |xx.xxx.xxx.xxx.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA D
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA E
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.....|
+
+CUMBIA F
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+CUMBIA G
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA H
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA I
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |xx.xxx.xxx.xxx.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA J
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA K
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.....|
+
+CUMBIA L
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+CUMBIA M
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA N
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA O
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |xx.xxx.xxx.xxx.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA P
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA Q
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.....|
+
+CUMBIA R
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+CUMBIA S
+  kick  |X...x...x.......|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA T
+  kick  |X...x...x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA U
+  kick  |X...x...x.......|
+  snare |................|
+  chat  |xx.xxx.xxx.xxx.x|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA V
+  kick  |X...x...x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x.....|
+
+CUMBIA W
+  kick  |X...x...x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.....|
+
+CUMBIA X
+  kick  |X...x...x.......|
+  snare |................|
+  chat  |x.xx.x.xx.xx.x.x|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+SALSA A
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA B
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA C
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x..x..x.x.x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA D
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA E
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..x..x.|
+
+SALSA F
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..xxxxX|
+
+SALSA G
+  kick  |X.......x.....x.|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA H
+  kick  |X.......x.....x.|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA I
+  kick  |X.......x.....x.|
+  snare |....X.......X...|
+  chat  |x..x..x.x.x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA J
+  kick  |X.......x.....x.|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA K
+  kick  |X.......x.....x.|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..x..x.|
+
+SALSA L
+  kick  |X.......x.....x.|
+  snare |....X.......X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..xxxxX|
+
+SALSA M
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA N
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA O
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x..x..x.x.x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA P
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x..x..x...x..x..|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA Q
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..x..x.|
+
+SALSA R
+  kick  |X.....x.x.......|
+  snare |....X..o....X...|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..xxxxX|
+
+SALSA S
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA T
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA U
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x..x..x.x.x..x..|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA V
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x..x..x...x..x..|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x..x..x..x..x.|
+
+SALSA W
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..x..x.|
+
+SALSA X
+  kick  |X.......x....x..|
+  snare |....X.......X..o|
+  chat  |x..x..x...x..x..|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x..x..xxxxX|
+
+MERENGUE A
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE B
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE C
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE D
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE E
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+MERENGUE F
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+MERENGUE G
+  kick  |X..x....x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE H
+  kick  |X..x....x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE I
+  kick  |X..x....x.......|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE J
+  kick  |X..x....x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE K
+  kick  |X..x....x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+MERENGUE L
+  kick  |X..x....x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+MERENGUE M
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE N
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE O
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE P
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE Q
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+MERENGUE R
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+MERENGUE S
+  kick  |X.......x...x...|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE T
+  kick  |X.......x...x...|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE U
+  kick  |X.......x...x...|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE V
+  kick  |X.......x...x...|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+MERENGUE W
+  kick  |X.......x...x...|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+MERENGUE X
+  kick  |X.......x...x...|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+SAMBA A
+  kick  |X.......x.......|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA B
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA C
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA D
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA E
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+SAMBA F
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+SAMBA G
+  kick  |X.....x.x.......|
+  snare |....o.......o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA H
+  kick  |X.....x.x.......|
+  snare |....o.......o...|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA I
+  kick  |X.....x.x.......|
+  snare |....o.......o...|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA J
+  kick  |X.....x.x.......|
+  snare |....o.......o...|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA K
+  kick  |X.....x.x.......|
+  snare |....o.......o...|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+SAMBA L
+  kick  |X.....x.x.......|
+  snare |....o.......o...|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+SAMBA M
+  kick  |X.......x....x..|
+  snare |........o.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA N
+  kick  |X.......x....x..|
+  snare |........o.......|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA O
+  kick  |X.......x....x..|
+  snare |........o.......|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA P
+  kick  |X.......x....x..|
+  snare |........o.......|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA Q
+  kick  |X.......x....x..|
+  snare |........o.......|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+SAMBA R
+  kick  |X.......x....x..|
+  snare |........o.......|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+SAMBA S
+  kick  |X..x....x.......|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA T
+  kick  |X..x....x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA U
+  kick  |X..x....x.......|
+  snare |................|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA V
+  kick  |X..x....x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+SAMBA W
+  kick  |X..x....x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+SAMBA X
+  kick  |X..x....x.......|
+  snare |................|
+  chat  |x.xx.xx.x.xx.xx.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+BOSSA A
+  kick  |X.......x.......|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA B
+  kick  |X.......x.......|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA C
+  kick  |X.......x.......|
+  snare |................|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA D
+  kick  |X.......x.......|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA E
+  kick  |X.......x.......|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+BOSSA F
+  kick  |X.......x.......|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+BOSSA G
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA H
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA I
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA J
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA K
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+BOSSA L
+  kick  |X.......x....x..|
+  snare |....o.......o...|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+BOSSA M
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA N
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA O
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA P
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA Q
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+BOSSA R
+  kick  |X.....x.x.......|
+  snare |........o.......|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+BOSSA S
+  kick  |X.......x...x...|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA T
+  kick  |X.......x...x...|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA U
+  kick  |X.......x...x...|
+  snare |................|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA V
+  kick  |X.......x...x...|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+BOSSA W
+  kick  |X.......x...x...|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+BOSSA X
+  kick  |X.......x...x...|
+  snare |................|
+  chat  |xoxoxoxoxoxoxoxo|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+SOCA A
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA B
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA C
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA D
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA E
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOCA F
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+SOCA G
+  kick  |X..x..x.x..x..x.|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA H
+  kick  |X..x..x.x..x..x.|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA I
+  kick  |X..x..x.x..x..x.|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA J
+  kick  |X..x..x.x..x..x.|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA K
+  kick  |X..x..x.x..x..x.|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOCA L
+  kick  |X..x..x.x..x..x.|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+SOCA M
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA N
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA O
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA P
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA Q
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOCA R
+  kick  |X.......x....x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+SOCA S
+  kick  |X...x..x..x.....|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA T
+  kick  |X...x..x..x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA U
+  kick  |X...x..x..x.....|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA V
+  kick  |X...x..x..x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+SOCA W
+  kick  |X...x..x..x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+SOCA X
+  kick  |X...x..x..x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+KUDURO A
+  kick  |X...x..x.x..x...|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO B
+  kick  |X...x..x.x..x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO C
+  kick  |X...x..x.x..x...|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO D
+  kick  |X...x..x.x..x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO E
+  kick  |X...x..x.x..x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+KUDURO F
+  kick  |X...x..x.x..x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+KUDURO G
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO H
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO I
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO J
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO K
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+KUDURO L
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+KUDURO M
+  kick  |X...x...x..x.x..|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO N
+  kick  |X...x...x..x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO O
+  kick  |X...x...x..x.x..|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO P
+  kick  |X...x...x..x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO Q
+  kick  |X...x...x..x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+KUDURO R
+  kick  |X...x...x..x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+KUDURO S
+  kick  |X.x..x..x.x.....|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO T
+  kick  |X.x..x..x.x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO U
+  kick  |X.x..x..x.x.....|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO V
+  kick  |X.x..x..x.x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+KUDURO W
+  kick  |X.x..x..x.x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+KUDURO X
+  kick  |X.x..x..x.x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+ZOUK A
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK B
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK C
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK D
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK E
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+ZOUK F
+  kick  |X.......x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+ZOUK G
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK H
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK I
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK J
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK K
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+ZOUK L
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+ZOUK M
+  kick  |X.......x..x....|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK N
+  kick  |X.......x..x....|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK O
+  kick  |X.......x..x....|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK P
+  kick  |X.......x..x....|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK Q
+  kick  |X.......x..x....|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+ZOUK R
+  kick  |X.......x..x....|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+ZOUK S
+  kick  |X...x...x.......|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK T
+  kick  |X...x...x.......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK U
+  kick  |X...x...x.......|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK V
+  kick  |X...x...x.......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x..x....x..x..|
+
+ZOUK W
+  kick  |X...x...x.......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x..x..|
+
+ZOUK X
+  kick  |X...x...x.......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x..x....x.xxxX|
+
+COUPE A
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE B
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE C
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE D
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE E
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.x...|
+
+COUPE F
+  kick  |X..x..x...x..x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.xxxX|
+
+COUPE G
+  kick  |X.....x..x...x..|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE H
+  kick  |X.....x..x...x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE I
+  kick  |X.....x..x...x..|
+  snare |....X.......X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE J
+  kick  |X.....x..x...x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE K
+  kick  |X.....x..x...x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.x...|
+
+COUPE L
+  kick  |X.....x..x...x..|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.xxxX|
+
+COUPE M
+  kick  |X..x..x....x.x..|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE N
+  kick  |X..x..x....x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE O
+  kick  |X..x..x....x.x..|
+  snare |....X..o....X...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE P
+  kick  |X..x..x....x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE Q
+  kick  |X..x..x....x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.x...|
+
+COUPE R
+  kick  |X..x..x....x.x..|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.xxxX|
+
+COUPE S
+  kick  |X...x..x.x......|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE T
+  kick  |X...x..x.x......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE U
+  kick  |X...x..x.x......|
+  snare |....X.......X..o|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE V
+  kick  |X...x..x.x......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x.....x.x...|
+
+COUPE W
+  kick  |X...x..x.x......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.x...|
+
+COUPE X
+  kick  |X...x..x.x......|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x.....x.xxxX|
+
+HARDTEKK A
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK B
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK C
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK D
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK E
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+HARDTEKK F
+  kick  |X...x...x...x...|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+HARDTEKK G
+  kick  |X..xx..xx..xx..x|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK H
+  kick  |X..xx..xx..xx..x|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK I
+  kick  |X..xx..xx..xx..x|
+  snare |....X.......X...|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK J
+  kick  |X..xx..xx..xx..x|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK K
+  kick  |X..xx..xx..xx..x|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+HARDTEKK L
+  kick  |X..xx..xx..xx..x|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+HARDTEKK M
+  kick  |X...x..xx...x..x|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK N
+  kick  |X...x..xx...x..x|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK O
+  kick  |X...x..xx...x..x|
+  snare |....X..o....X...|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK P
+  kick  |X...x..xx...x..x|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK Q
+  kick  |X...x..xx...x..x|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+HARDTEKK R
+  kick  |X...x..xx...x..x|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+HARDTEKK S
+  kick  |X..x.x..x..x.x..|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK T
+  kick  |X..x.x..x..x.x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK U
+  kick  |X..x.x..x..x.x..|
+  snare |....X.......X..o|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK V
+  kick  |X..x.x..x..x.x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+HARDTEKK W
+  kick  |X..x.x..x..x.x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+HARDTEKK X
+  kick  |X..x.x..x..x.x..|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+SCHRANZ A
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ B
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ C
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ D
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ E
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..............x.|
+
+SCHRANZ F
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+SCHRANZ G
+  kick  |X...x...x..xx...|
+  snare |....o.......o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ H
+  kick  |X...x...x..xx...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ I
+  kick  |X...x...x..xx...|
+  snare |....o.......o...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ J
+  kick  |X...x...x..xx...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ K
+  kick  |X...x...x..xx...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..............x.|
+
+SCHRANZ L
+  kick  |X...x...x..xx...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+SCHRANZ M
+  kick  |X..xx...x...x...|
+  snare |........o.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ N
+  kick  |X..xx...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ O
+  kick  |X..xx...x...x...|
+  snare |........o.......|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ P
+  kick  |X..xx...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ Q
+  kick  |X..xx...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..............x.|
+
+SCHRANZ R
+  kick  |X..xx...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+SCHRANZ S
+  kick  |X...x...x...x..x|
+  snare |....o..o....o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ T
+  kick  |X...x...x...x..x|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ U
+  kick  |X...x...x...x..x|
+  snare |....o..o....o...|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ V
+  kick  |X...x...x...x..x|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..............x.|
+
+SCHRANZ W
+  kick  |X...x...x...x..x|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..............x.|
+
+SCHRANZ X
+  kick  |X...x...x...x..x|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+TRANCE A
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE B
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE C
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE D
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE E
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+TRANCE F
+  kick  |X...x...x...x...|
+  snare |................|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+TRANCE G
+  kick  |X...x...x...x...|
+  snare |....o.......o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE H
+  kick  |X...x...x...x...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE I
+  kick  |X...x...x...x...|
+  snare |....o.......o...|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE J
+  kick  |X...x...x...x...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE K
+  kick  |X...x...x...x...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+TRANCE L
+  kick  |X...x...x...x...|
+  snare |....o.......o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+TRANCE M
+  kick  |X...x...x...x...|
+  snare |........o.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE N
+  kick  |X...x...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE O
+  kick  |X...x...x...x...|
+  snare |........o.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE P
+  kick  |X...x...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE Q
+  kick  |X...x...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+TRANCE R
+  kick  |X...x...x...x...|
+  snare |........o.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+TRANCE S
+  kick  |X...x...x...x...|
+  snare |....o..o....o...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE T
+  kick  |X...x...x...x...|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE U
+  kick  |X...x...x...x...|
+  snare |....o..o....o...|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE V
+  kick  |X...x...x...x...|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x...x...x...x.|
+
+TRANCE W
+  kick  |X...x...x...x...|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x...x.|
+
+TRANCE X
+  kick  |X...x...x...x...|
+  snare |....o..o....o...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x...x...x.xxxX|
+
+RIDDIM A
+  kick  |X.........x.....|
+  snare |........x.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM B
+  kick  |X.........x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM C
+  kick  |X.........x.....|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM D
+  kick  |X.........x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM E
+  kick  |X.........x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........x....|
+
+RIDDIM F
+  kick  |X.........x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........xxxxX|
+
+RIDDIM G
+  kick  |X.......x.x.....|
+  snare |........x.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM H
+  kick  |X.......x.x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM I
+  kick  |X.......x.x.....|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM J
+  kick  |X.......x.x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM K
+  kick  |X.......x.x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........x....|
+
+RIDDIM L
+  kick  |X.......x.x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........xxxxX|
+
+RIDDIM M
+  kick  |X.........x..x..|
+  snare |........x....o..|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM N
+  kick  |X.........x..x..|
+  snare |........x....o..|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM O
+  kick  |X.........x..x..|
+  snare |........x....o..|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM P
+  kick  |X.........x..x..|
+  snare |........x....o..|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM Q
+  kick  |X.........x..x..|
+  snare |........x....o..|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........x....|
+
+RIDDIM R
+  kick  |X.........x..x..|
+  snare |........x....o..|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........xxxxX|
+
+RIDDIM S
+  kick  |X.....x...x.....|
+  snare |........x.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM T
+  kick  |X.....x...x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM U
+  kick  |X.....x...x.....|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM V
+  kick  |X.....x...x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |x..........x....|
+
+RIDDIM W
+  kick  |X.....x...x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........x....|
+
+RIDDIM X
+  kick  |X.....x...x.....|
+  snare |........x.......|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |........x.......|
+  tom   |x..........xxxxX|
+
+TRAPEDM A
+  kick  |X...x...x...x...|
+  snare |........x.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM B
+  kick  |X...x...x...x...|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM C
+  kick  |X...x...x...x...|
+  snare |........x.......|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM D
+  kick  |X...x...x...x...|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM E
+  kick  |X...x...x...x...|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+TRAPEDM F
+  kick  |X...x...x...x...|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+TRAPEDM G
+  kick  |X..x..x...x..x..|
+  snare |........x.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM H
+  kick  |X..x..x...x..x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM I
+  kick  |X..x..x...x..x..|
+  snare |........x.......|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM J
+  kick  |X..x..x...x..x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM K
+  kick  |X..x..x...x..x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+TRAPEDM L
+  kick  |X..x..x...x..x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+TRAPEDM M
+  kick  |X...x..x..x...x.|
+  snare |........x....o..|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM N
+  kick  |X...x..x..x...x.|
+  snare |........x....o..|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM O
+  kick  |X...x..x..x...x.|
+  snare |........x....o..|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM P
+  kick  |X...x..x..x...x.|
+  snare |........x....o..|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM Q
+  kick  |X...x..x..x...x.|
+  snare |........x....o..|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+TRAPEDM R
+  kick  |X...x..x..x...x.|
+  snare |........x....o..|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+TRAPEDM S
+  kick  |X.x..x..x..x.x..|
+  snare |........x.......|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM T
+  kick  |X.x..x..x..x.x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM U
+  kick  |X.x..x..x..x.x..|
+  snare |........x.......|
+  chat  |x.xxx.xxx.xxx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM V
+  kick  |X.x..x..x..x.x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |................|
+
+TRAPEDM W
+  kick  |X.x..x..x..x.x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |................|
+
+TRAPEDM X
+  kick  |X.x..x..x..x.x..|
+  snare |........x.......|
+  chat  |xxxxxxxxxxxxxxxx|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |............xxxX|
+
+LATINTRAP A
+  kick  |X.......x.......|
+  snare |...x..x....x..x.|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP B
+  kick  |X.......x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP C
+  kick  |X.......x.......|
+  snare |...x..x....x..x.|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP D
+  kick  |X.......x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP E
+  kick  |X.......x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x..x..|
+
+LATINTRAP F
+  kick  |X.......x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x.xxxX|
+
+LATINTRAP G
+  kick  |X.....x.x.......|
+  snare |...x..x....x..x.|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP H
+  kick  |X.....x.x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP I
+  kick  |X.....x.x.......|
+  snare |...x..x....x..x.|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP J
+  kick  |X.....x.x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP K
+  kick  |X.....x.x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x..x..|
+
+LATINTRAP L
+  kick  |X.....x.x.......|
+  snare |...x..x....x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x.xxxX|
+
+LATINTRAP M
+  kick  |X.......x....x..|
+  snare |...xX.x....xX.x.|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP N
+  kick  |X.......x....x..|
+  snare |...xX.x....xX.x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP O
+  kick  |X.......x....x..|
+  snare |...xX.x....xX.x.|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP P
+  kick  |X.......x....x..|
+  snare |...xX.x....xX.x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP Q
+  kick  |X.......x....x..|
+  snare |...xX.x....xX.x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x..x..|
+
+LATINTRAP R
+  kick  |X.......x....x..|
+  snare |...xX.x....xX.x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x.xxxX|
+
+LATINTRAP S
+  kick  |X...x...x.......|
+  snare |...x..x..x.x..x.|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP T
+  kick  |X...x...x.......|
+  snare |...x..x..x.x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP U
+  kick  |X...x...x.......|
+  snare |...x..x..x.x..x.|
+  chat  |x.xxx.x.x.xxx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP V
+  kick  |X...x...x.......|
+  snare |...x..x..x.x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |x..x......x..x..|
+
+LATINTRAP W
+  kick  |X...x...x.......|
+  snare |...x..x..x.x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x..x..|
+
+LATINTRAP X
+  kick  |X...x...x.......|
+  snare |...x..x..x.x..x.|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |x..x......x.xxxX|
+
+AFROSWING A
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING B
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING C
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING D
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING E
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING F
+  kick  |X.....x.x.......|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+AFROSWING G
+  kick  |X...x..x..x.....|
+  snare |....X.......X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING H
+  kick  |X...x..x..x.....|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING I
+  kick  |X...x..x..x.....|
+  snare |....X.......X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING J
+  kick  |X...x..x..x.....|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING K
+  kick  |X...x..x..x.....|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING L
+  kick  |X...x..x..x.....|
+  snare |....X.......X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+AFROSWING M
+  kick  |X.....x...x...x.|
+  snare |....X..o....X...|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING N
+  kick  |X.....x...x...x.|
+  snare |....X..o....X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING O
+  kick  |X.....x...x...x.|
+  snare |....X..o....X...|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING P
+  kick  |X.....x...x...x.|
+  snare |....X..o....X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING Q
+  kick  |X.....x...x...x.|
+  snare |....X..o....X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING R
+  kick  |X.....x...x...x.|
+  snare |....X..o....X...|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+AFROSWING S
+  kick  |X..x....x.x.....|
+  snare |....X.......X..o|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING T
+  kick  |X..x....x.x.....|
+  snare |....X.......X..o|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING U
+  kick  |X..x....x.x.....|
+  snare |....X.......X..o|
+  chat  |x.x.x.x.x.x.x.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING V
+  kick  |X..x....x.x.....|
+  snare |....X.......X..o|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |..x...x...x...x.|
+  clap  |................|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING W
+  kick  |X..x....x.x.....|
+  snare |....X.......X..o|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x...x.|
+
+AFROSWING X
+  kick  |X..x....x.x.....|
+  snare |....X.......X..o|
+  chat  |x.oxx.oxx.oxx.ox|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..x.x...x.x.xxxX|
+
+IDM A
+  kick  |X.....x...x.....|
+  snare |....X..o..x..o..|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM B
+  kick  |X.....x...x.....|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM C
+  kick  |X.....x...x.....|
+  snare |....X..o..x..o..|
+  chat  |xx.x.xxx.x.xx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM D
+  kick  |X.....x...x.....|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM E
+  kick  |X.....x...x.....|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..x..o.|
+
+IDM F
+  kick  |X.....x...x.....|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..xxxxX|
+
+IDM G
+  kick  |X..x......x..x..|
+  snare |....X..o..x..o..|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM H
+  kick  |X..x......x..x..|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM I
+  kick  |X..x......x..x..|
+  snare |....X..o..x..o..|
+  chat  |xx.x.xxx.x.xx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM J
+  kick  |X..x......x..x..|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM K
+  kick  |X..x......x..x..|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..x..o.|
+
+IDM L
+  kick  |X..x......x..x..|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..xxxxX|
+
+IDM M
+  kick  |X.......x.x...x.|
+  snare |....X..o..x..o..|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM N
+  kick  |X.......x.x...x.|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM O
+  kick  |X.......x.x...x.|
+  snare |....X..o..x..o..|
+  chat  |xx.x.xxx.x.xx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM P
+  kick  |X.......x.x...x.|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM Q
+  kick  |X.......x.x...x.|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..x..o.|
+
+IDM R
+  kick  |X.......x.x...x.|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..xxxxX|
+
+IDM S
+  kick  |X....x..x.......|
+  snare |....X..o..x..o..|
+  chat  |................|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM T
+  kick  |X....x..x.......|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM U
+  kick  |X....x..x.......|
+  snare |....X..o..x..o..|
+  chat  |xx.x.xxx.x.xx.xx|
+  ohat  |................|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM V
+  kick  |X....x..x.......|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |..............x.|
+  clap  |................|
+  tom   |..o..x..o..x..o.|
+
+IDM W
+  kick  |X....x..x.......|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..x..o.|
+
+IDM X
+  kick  |X....x..x.......|
+  snare |....X..o..x..o..|
+  chat  |x.xxx.xx.x.xx.x.|
+  ohat  |................|
+  clap  |....X.......X...|
+  tom   |..o..x..o..xxxxX|
+
+1488 barres, 26845 frappes ecrites
 ```

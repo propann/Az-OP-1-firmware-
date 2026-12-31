@@ -4,10 +4,10 @@ from tools import op1rhythms as r
 
 
 class GridTest(unittest.TestCase):
-    def test_forty_two_styles_and_twenty_four_variations(self):
-        self.assertEqual(len(r.STYLES), 42)
+    def test_sixty_two_styles_and_twenty_four_variations(self):
+        self.assertEqual(len(r.STYLES), 62)
         self.assertEqual(r.VARIATIONS, 24)
-        self.assertEqual(len({s['name'] for s in r.STYLES}), 42, "noms de styles tous différents")
+        self.assertEqual(len({s['name'] for s in r.STYLES}), 62, "noms de styles tous différents")
         for style in r.STYLES:
             self.assertEqual(len(r.bars_of(style)), 24, style['name'])
 
@@ -69,7 +69,7 @@ class GridTest(unittest.TestCase):
     def test_header_is_in_sync_with_the_description(self):
         expected = r.header_text()
         self.assertIn('static const uint32_t rg_bars[RG_STYLES][RG_VARS][RG_ROWS]', expected)
-        self.assertEqual(expected.count('u },'), 1008, "une ligne de masques par barre")
+        self.assertEqual(expected.count('u },'), 1488, "une ligne de masques par barre")
         for style in r.STYLES:
             self.assertIn(f"/* {style['name']} {style['bpm']}", expected)
 

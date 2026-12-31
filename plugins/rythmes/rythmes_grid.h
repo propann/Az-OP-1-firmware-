@@ -11,14 +11,14 @@
 
 #include <stdint.h>
 
-#define RG_STYLES 42
+#define RG_STYLES 62
 #define RG_VARS   24
 #define RG_STEPS  16
 #define RG_ROWS   6
 
 /* Une ligne de pattern : 16 caractères, un par double-croche.
  *   'x' frappe, 'X' frappe accentuée, 'o' note fantôme, '.' silence.
- * Les 42 styles × 24 variations vivent dans `rythmes_bars.h`, engendré par
+ * Les 62 styles × 24 variations vivent dans `rythmes_bars.h`, engendré par
  * `tools/op1rhythms.py` depuis la description en clair de chaque style ; ici on ne garde
  * que les masques, deux bits par pas (12 Ko au lieu de 60 Ko de texte). */
 enum { RG_KICK = 0, RG_SNARE, RG_CHAT, RG_OHAT, RG_CLAP, RG_LOW };

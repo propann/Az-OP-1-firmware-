@@ -1,4 +1,4 @@
-/* rythmes — séquenceur de rythmes : 42 styles, 24 variations chacun, swing et fills.
+/* rythmes — séquenceur de rythmes : 62 styles, 24 variations chacun, swing et fills.
  *
  * L'écran du séquenceur (slot 0x2D) montre le style, la variation, les quatre réglages et
  * la grille des 16 pas ; deux batteurs y battent la mesure (kick à gauche, caisse claire à
@@ -371,7 +371,7 @@ static void screen_update(void *scr, int dt)
     *p = 0;
     text(r, 12, 16, OP1_Q10(1.5), line, white);
 
-    /* Le style dans la bibliothèque : 6/20, pour savoir où l'on est quand on tourne le vert. */
+    /* Le style dans la bibliothèque : 6/62, pour savoir où l'on est quand on tourne le vert. */
     p = sq_num(line, (uint32_t)(s->style + 1), 1);
     *p++ = '/';
     p = sq_num(p, RG_STYLES, 1);
@@ -392,9 +392,9 @@ static void screen_update(void *scr, int dt)
     rg_pad_text(line, s->pads, s->row);
     text(r, 12, 52, OP1_Q10(0.9), line, white);
 
-    /* Le potentiomètre des styles : une piste de 42 crans sous les réglages, l'aiguille sur le
+    /* Le potentiomètre des styles : une piste de 62 crans sous les réglages, l'aiguille sur le
      * style courant. Un cran tous les 4 pixels, un cran long tous les 7 (les familles), et
-     * l'aiguille en rouge : on voit où l'on est dans la bibliothèque sans lire le petit 6/42. */
+     * l'aiguille en rouge : on voit où l'on est dans la bibliothèque sans lire le petit 6/62. */
     {
         static const uint8_t grey[4] = {110, 110, 110, 255};
         const int x0 = 12, x1 = 188, y = 79;

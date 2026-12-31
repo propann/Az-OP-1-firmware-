@@ -1,4 +1,4 @@
-"""Engendre les barres du séquenceur `rythmes` : 20 styles × 24 variations.
+"""Engendre les barres du séquenceur `rythmes` : 62 styles × 24 variations.
 
 Source de vérité musicale : ce fichier. Chaque style est décrit par ses cellules, en clair :
 
@@ -21,7 +21,7 @@ Les 24 variations d'un style sont les 4 squelettes × 6 couches :
 Les accents sont posés par les règles du genre : temps 1 de la grosse caisse, contretemps de la
 caisse claire et du clap (pas 4 et 12), dernier pas du fill. Le reste garde ce qui est écrit.
 
-Sortie : `plugins/rythmes/rythmes_bars.h` (masques 2 bits par pas, 20 × 24 × 6 × 4 octets) et un
+Sortie : `plugins/rythmes/rythmes_bars.h` (masques 2 bits par pas, 62 × 24 × 6 × 4 octets) et un
 contrôle complet des invariants. Rien n'est envoyé nulle part ; l'outil n'écrit que ce fichier.
 
     python tools/op1rhythms.py --check      # valide et n'écrit rien
@@ -467,6 +467,212 @@ STYLES = [
         ohat='.....x......x...',
         clap='....o.......o...',
     ),
+    # -------------------------------------------------------------------------------------
+    # Troisième vague : le carnet de commandes de docs/PARTITIONS-SOURCES.md, moitié musique
+    # du monde (go-go, funk 44, soul, cumbia, salsa, merengue, samba, bossa, soca, kuduro,
+    # zouk, coupé-décalé) et moitié clubs (hardtek, schranz, trance, riddim, trap EDM, latin
+    # trap, afroswing, IDM). Même modèle : 4 squelettes × 6 couches.
+    # -------------------------------------------------------------------------------------
+    dict(
+        name='GO-GO', bpm=100, family='go-go',
+        note="go-go de Washington : kick 1 et 3, caisse claire 2 et 4 très fantômée, congas",
+        kicks=['x.......x.......', 'x.....x.x.......', 'x.......x....x..', 'x...x...x.......'],
+        snares=['....x.......x...', '....x..o....x...', '....x.......x..o', '....x.o..o..x...'],
+        percs=['..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='FUNK44', bpm=105, family='funk',
+        note="funk 4/4 : kick 1, 2& et 3&, caisse claire 2 et 4, charleston en doubles",
+        kicks=['x..x..x...x..x..', 'x.....x..x...x..', 'x..x......x.x...', 'x.......x..x....'],
+        snares=['....x.......x...', '....x..o....x...', '....x.....x.....', '....x.o.....x...'],
+        percs=['..o...o...o...o.', '..o...o...o...o.', '..o...o...o...o.', '..o...o...o...o.'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.xxx.xxx.xx'],
+        ohat='.....x......x...',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='SOUL', bpm=95, family='soul 60s',
+        note="soul : kick 1 et 3, caisse claire 2 et 4 avec fantômes, tambourin, tom en levée",
+        kicks=['x.......x.......', 'x.....x.x.......', 'x.......x....x..', 'x..x....x.......'],
+        snares=['....x.......x...', '....x..o....x...', '....x.......x..o', '....x.o.....x...'],
+        percs=['..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='...........x....',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='CUMBIA', bpm=95, family='cumbia',
+        note="cumbia : kick 1 et 3, guacharaca (charleston) syncopée, conga, rim",
+        kicks=['x.......x.......', 'x.......x....x..', 'x.....x.x.......', 'x...x...x.......'],
+        snares=['................', '....o.......o...', '........o.......', '................'],
+        percs=['..x.x...x.x.....', '..x.x...x.x.....', '..x.x...x.x.....', '..x.x...x.x.....'],
+        chats=['x.xx.x.xx.xx.x.x', 'xx.xxx.xxx.xxx.x'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='SALSA', bpm=180, family='salsa',
+        note="salsa : clave 3-2 (charleston), tumbao (conga), kick 1 et 3",
+        kicks=['x.......x.......', 'x.......x.....x.', 'x.....x.x.......', 'x.......x....x..'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x..x..x..x..x.', '..x..x..x..x..x.', '..x..x..x..x..x.', '..x..x..x..x..x.'],
+        chats=['x..x..x...x..x..', 'x..x..x.x.x..x..'],
+        ohat='..............x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='MERENGUE', bpm=140, family='merengue',
+        note="merengue : kick 1 et 3, tambora (conga) en croches, guiro (charleston) en doubles",
+        kicks=['x.......x.......', 'x..x....x.......', 'x.......x....x..', 'x.......x...x...'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x...x...x...x.', '..x...x...x...x.', '..x...x...x...x.', '..x...x...x...x.'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..............x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='SAMBA', bpm=100, family='samba',
+        note="samba : surdo (kick) 1 et 3, tamborim (charleston) syncopé, agogô",
+        kicks=['x.......x.......', 'x.....x.x.......', 'x.......x....x..', 'x..x....x.......'],
+        snares=['................', '....o.......o...', '........o.......', '................'],
+        percs=['..x.x...x.x...x.', '..x.x...x.x...x.', '..x.x...x.x...x.', '..x.x...x.x...x.'],
+        chats=['x.xx.xx.x.xx.xx.', 'x.xxx.xxx.xxx.xx'],
+        ohat='..............x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='BOSSA', bpm=130, family='bossa nova',
+        note="bossa : kick 1 et 3, rim (clap), shaker en doubles, charleston feutré",
+        kicks=['x.......x.......', 'x.......x....x..', 'x.....x.x.......', 'x.......x...x...'],
+        snares=['................', '....o.......o...', '........o.......', '................'],
+        percs=['..x...x...x...x.', '..x...x...x...x.', '..x...x...x...x.', '..x...x...x...x.'],
+        chats=['xoxoxoxoxoxoxoxo', 'x.xxx.x.x.xxx.x.'],
+        ohat='..............x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='SOCA', bpm=130, family='soca',
+        note="soca : kick 1 et 3, cowbell (charleston) en croches, caisse claire 2 et 4",
+        kicks=['x...x...x...x...', 'x..x..x.x..x..x.', 'x.......x....x..', 'x...x..x..x.....'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='KUDURO', bpm=130, family='kuduro',
+        note="kuduro : kick 1, 2& et 3&, caisse claire 2 et 4, conga syncopée",
+        kicks=['x...x..x.x..x...', 'x..x..x...x..x..', 'x...x...x..x.x..', 'x.x..x..x.x.....'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x.x...x.x...x.', '..x.x...x.x...x.', '..x.x...x.x...x.', '..x.x...x.x...x.'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='ZOUK', bpm=120, family='zouk',
+        note="zouk : kick 1 et 3&, caisse claire 2 et 4, conga, charleston en croches",
+        kicks=['x.......x.......', 'x.....x.x.......', 'x.......x..x....', 'x...x...x.......'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..', '..x..x....x..x..'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='COUPE', bpm=125, family='coupé-décalé',
+        note="coupé-décalé : kick syncopé, caisse claire 2 et 4, percussions, charleston",
+        kicks=['x..x..x...x..x..', 'x.....x..x...x..', 'x..x..x....x.x..', 'x...x..x.x......'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x.x.....x.x...', '..x.x.....x.x...', '..x.x.....x.x...', '..x.x.....x.x...'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='HARDTEKK', bpm=165, family='hardtek',
+        note="hardtek : grosse caisse martelée, caisse claire 2 et 4, charleston en doubles",
+        kicks=['x...x...x...x...', 'x..xx..xx..xx..x', 'x...x..xx...x..x', 'x..x.x..x..x.x..'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['................', '................', '................', '................'],
+        chats=['x.x.x.x.x.x.x.x.', 'xxxxxxxxxxxxxxxx'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='SCHRANZ', bpm=150, family='schranz',
+        note="schranz : quatre temps, charleston ouvert, clap 2 et 4, tom",
+        kicks=['x...x...x...x...', 'x...x...x..xx...', 'x..xx...x...x...', 'x...x...x...x..x'],
+        snares=['................', '....o.......o...', '........o.......', '....o..o....o...'],
+        percs=['..............x.', '..............x.', '..............x.', '..............x.'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='TRANCE', bpm=138, family='trance',
+        note="trance : quatre temps, basse offbeat (tom), charleston en doubles, clap 2 et 4",
+        kicks=['x...x...x...x...', 'x...x...x...x...', 'x...x...x...x...', 'x...x...x...x...'],
+        snares=['................', '....o.......o...', '........o.......', '....o..o....o...'],
+        percs=['..x...x...x...x.', '..x...x...x...x.', '..x...x...x...x.', '..x...x...x...x.'],
+        chats=['x.x.x.x.x.x.x.x.', 'xxxxxxxxxxxxxxxx'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='RIDDIM', bpm=140, family='dubstep / riddim',
+        note="riddim : kick 1 et 3&, caisse claire sur le 3, sub (tom), charleston clairsemé",
+        kicks=['x.........x.....', 'x.......x.x.....', 'x.........x..x..', 'x.....x...x.....'],
+        snares=['........x.......', '........x.......', '........x....o..', '........x.......'],
+        percs=['x..........x....', 'x..........x....', 'x..........x....', 'x..........x....'],
+        chats=['x.x.x.x.x.x.x.x.', 'xxxxxxxxxxxxxxxx'],
+        ohat='..............x.',
+        clap='........x.......',
+    ),
+    dict(
+        name='TRAPEDM', bpm=150, family='trap EDM',
+        note="trap EDM : kick quatre temps, caisse claire sur le 3, charleston en rafale",
+        kicks=['x...x...x...x...', 'x..x..x...x..x..', 'x...x..x..x...x.', 'x.x..x..x..x.x..'],
+        snares=['........x.......', '........x.......', '........x....o..', '........x.......'],
+        percs=['................', '................', '................', '................'],
+        chats=['xxxxxxxxxxxxxxxx', 'x.xxx.xxx.xxx.xx'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='LATINTRAP', bpm=130, family='latin trap',
+        note="latin trap : kick 1 et 3, caisse claire dembow, 808 (tom), charleston",
+        kicks=['x.......x.......', 'x.....x.x.......', 'x.......x....x..', 'x...x...x.......'],
+        snares=['...x..x....x..x.', '...x..x....x..x.', '...xx.x....xx.x.', '...x..x..x.x..x.'],
+        percs=['x..x......x..x..', 'x..x......x..x..', 'x..x......x..x..', 'x..x......x..x..'],
+        chats=['x.x.x.x.x.x.x.x.', 'x.xxx.x.x.xxx.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='AFROSWING', bpm=105, family='afroswing',
+        note="afroswing : kick syncopé, caisse claire 2 et 4, shaker, conga",
+        kicks=['x.....x.x.......', 'x...x..x..x.....', 'x.....x...x...x.', 'x..x....x.x.....'],
+        snares=['....x.......x...', '....x.......x...', '....x..o....x...', '....x.......x..o'],
+        percs=['..x.x...x.x...x.', '..x.x...x.x...x.', '..x.x...x.x...x.', '..x.x...x.x...x.'],
+        chats=['x.oxx.oxx.oxx.ox', 'x.x.x.x.x.x.x.x.'],
+        ohat='..x...x...x...x.',
+        clap='....x.......x...',
+    ),
+    dict(
+        name='IDM', bpm=120, family='idm / glitch',
+        note="IDM : kick décalé, caisse claire hors temps, charleston en motif irrégulier",
+        kicks=['x.....x...x.....', 'x..x......x..x..', 'x.......x.x...x.', 'x....x..x.......'],
+        snares=['....x..o..x..o..', '....x..o..x..o..', '....x..o..x..o..', '....x..o..x..o..'],
+        percs=['..o..x..o..x..o.', '..o..x..o..x..o.', '..o..x..o..x..o.', '..o..x..o..x..o.'],
+        chats=['x.xxx.xx.x.xx.x.', 'xx.x.xxx.x.xx.xx'],
+        ohat='..............x.',
+        clap='....x.......x...',
+    ),
 ]
 
 LAYERS = ('sec', 'charleston', 'doubles', 'ouvert', 'clap', 'tom et fill')
@@ -566,7 +772,7 @@ def bars_of(style):
 def problems():
     """Tout ce qui rendrait la grille fausse : ce que le test et le build doivent refuser."""
     issues = []
-    if len(STYLES) != 42:
+    if len(STYLES) != 62:
         issues.append(f'{len(STYLES)} styles au lieu de 20')
     names = [s['name'] for s in STYLES]
     if len(set(names)) != len(names):
@@ -616,7 +822,8 @@ def problems():
 
 def header_text():
     lines = [
-        '/* rythmes — les 480 barres : 20 styles × 24 variations, un masque de 2 bits par pas.',
+        '/* rythmes — les %s barres : %d styles × %d variations, un masque de 2 bits par pas.'
+        % (fmt(len(STYLES) * VARIATIONS), len(STYLES), VARIATIONS),
         ' *',
         ' * FICHIER ENGENDRÉ par tools/op1rhythms.py — ne pas modifier à la main : la source de',
         ' * vérité est la description des styles dans cet outil, et `python tools/op1rhythms.py',
