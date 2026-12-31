@@ -14,9 +14,9 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des onze dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des douze dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 936 314 octets de C et 559 697 instructions définies, dont 547 188 dans
+16 936 475 octets de C et 559 697 instructions définies, dont 547 188 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
@@ -32,8 +32,8 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Neuf, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
-`0x1a0db1c`, `0x197159c`, `0x1a11224` et `0x19edbec`, sont maintenant
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Dix, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+`0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec` et `0x193ce54`, sont maintenant
 bornés par l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
@@ -102,6 +102,15 @@ blocs distincts; le corps de `0x1970ee8` passe de 2 072 à 2 480 octets.
 La valeur de `[P3 + 0x18]` est chargée dans `R7` et contrôlée `< 4`, puis
 rechargée dans `P1` avant l’indexation. Quatre entrées produisent quatre
 références de saut; le corps de `0x1a11118` passe de 712 à 736 octets.
+
+### Dispatch `0x193ce54`
+
+Dans `0x193cd64`, le paramètre est d’abord vérifié `< 0x2d`. La branche de
+la table soustrait `0x10`, contrôle le résultat `< 5`, puis l’utilise comme
+index de `0x18c7678`. Cinq indices ont quatre destinations distinctes; les
+indices 3 et 4 partagent le même bloc. Ghidra avait déjà quatre références et
+un `switch`; l’annotation ajoute la garde d’index explicite. Les appels
+indirects exécutés ensuite dans certaines branches ne sont pas reconstruits.
 
 ### Dispatch `0x191b606`
 
