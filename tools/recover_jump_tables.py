@@ -24,10 +24,16 @@ JUMP = re.compile(r"^JUMP\s*\(\s*P([0-5])\s*\)$", re.IGNORECASE)
 COPY_INDEX = re.compile(r"^P([0-5])\s*=\s*R([0-7])$", re.IGNORECASE)
 COMPARE_REG = re.compile(
     r"^CC\s*=\s*R([0-7])\s*<\s*R([0-7])\s*\([A-Z]+\)$", re.IGNORECASE)
+COMPARE_P_IMM = re.compile(
+    r"^CC\s*=\s*P([0-5])\s*<\s*(0x[0-9a-f]+|-?0x[0-9a-f]+)\s*\([A-Z]+\)$",
+    re.IGNORECASE)
+COMPARE_P_REG = re.compile(
+    r"^CC\s*=\s*P([0-5])\s*<\s*([PR])([0-7])\s*\([A-Z]+\)$", re.IGNORECASE)
 COMPARE_IMM = re.compile(
     r"^CC\s*=\s*R([0-7])\s*<\s*(0x[0-9a-f]+|-?0x[0-9a-f]+)\s*\([A-Z]+\)$",
     re.IGNORECASE)
 IMM = re.compile(r"^R([0-7])\s*=\s*(-?0x[0-9a-f]+)\s*\(X\)$", re.IGNORECASE)
+PIMM = re.compile(r"^P([0-5])\s*=\s*(-?0x[0-9a-f]+)\s*\(X\)$", re.IGNORECASE)
 CONDITIONAL = re.compile(r"^IF\s+!?CC\s+JUMP\s+", re.IGNORECASE)
 CONDITIONAL_TARGET = re.compile(
     r"^IF\s+!?CC\s+JUMP\s+0x([0-9a-f]+)(?:\s+.*)?$", re.IGNORECASE)
@@ -240,6 +246,48 @@ def find_bound(group, position: int, index_register: int | None):
     return None
 
 
+def find_pointer_bound(group, position: int, index_register: int):
+    """Recover a table bound when Blackfin keeps the index in a P register."""
+    for index in range(max(0, position - 45), position):
+        text = group[index]["text"]
+        immediate_match = COMPARE_P_IMM.fullmatch(text)
+        register_match = COMPARE_P_REG.fullmatch(text)
+        if not immediate_match and not register_match:
+            continue
+        compared = int((immediate_match or register_match).group(1))
+        if compared != index_register:
+            continue
+        count = None
+        assignment_address = None
+        assignment_text = "immediate"
+        if immediate_match:
+            count = int(immediate_match.group(2), 16)
+        else:
+            kind, number = register_match.group(2).upper(), int(register_match.group(3))
+            for before in range(index - 1, max(-1, index - 17), -1):
+                candidate = group[before]
+                match = (PIMM.fullmatch(candidate["text"]) if kind == "P"
+                         else IMM.fullmatch(candidate["text"]))
+                if match and int(match.group(1)) == number:
+                    count = int(match.group(2), 16)
+                    assignment_address = candidate["address"]
+                    assignment_text = candidate["text"]
+                    break
+        if (count is None or not 2 <= count <= 256
+                or not conditional_path_reaches(group, index, position)):
+            continue
+        if assignment_address is not None:
+            assignment_index = next((i for i, row in enumerate(group)
+                                     if row["address"] == assignment_address), None)
+            if assignment_index is None or not path_possible(group, assignment_index, index):
+                continue
+        return {"count": count, "comparison_address": group[index]["address"],
+                "comparison": text, "bound_assignment_address": assignment_address,
+                "bound_assignment": assignment_text,
+                "evidence": "bounded_pointer_index_compare"}
+    return None
+
+
 def find_memory_index_bound(group, position: int, index_preg: int):
     """Prouve qu'une meme valeur memoire est comparée puis utilisee comme indice."""
     for comparison_index in range(position - 1, max(-1, position - 21), -1):
@@ -392,6 +440,8 @@ def main() -> None:
             base, base_addresses, base_evidence = resolve_base(group, position, base_register)
             actual_index, index_address = find_index_register(group, position, index_register)
             bound = find_bound(group, position, actual_index)
+            if bound is None and actual_index is None:
+                bound = find_pointer_bound(group, position, index_register)
             if bound is None:
                 bound = find_memory_index_bound(group, position, index_register)
             details = {
