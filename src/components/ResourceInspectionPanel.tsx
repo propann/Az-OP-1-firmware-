@@ -11,7 +11,7 @@ export const ResourceInspectionPanel:React.FC=()=>{
  }
  return <section aria-label="Inspection locale des ressources" className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/80 p-4 font-mono">
   <h2 className="text-lg font-bold text-cyan-300">Ressources · SQLite / SVG / AIFF</h2>
-  <p className="text-xs">Inventaire des chemins dans Inspection TAR-LZMA ci-dessous : filtre par extension, sans identification du contenu. Inspecter une copie extraite dans le CLI local. Aucun rendu SVG, aucun SQL arbitraire, aucune ligne utilisateur, aucun décodage ni lecture audio.</p>
+  <p className="text-xs">Inventaire des chemins dans Contrôle / export → Archive / rapports : filtre par extension, sans identification du contenu. Inspecter une copie extraite dans le CLI local. Aucun rendu SVG, aucun SQL arbitraire, aucune ligne utilisateur, aucun décodage ni lecture audio.</p>
   <pre className="text-xs overflow-auto bg-zinc-950 p-2">python3 tools/op1resources.py inspect "dossier-etude/ressource.svg" &gt; resource-report.json</pre>
   <pre className="text-xs overflow-auto bg-zinc-950 p-2">python3 tools/op1resources.py inspect "dossier-etude/base.db" &gt; resource-report.json</pre>
   <pre className="text-xs overflow-auto bg-zinc-950 p-2">python3 tools/op1resources.py inspect "dossier-etude/preset.aif" &gt; resource-report.json</pre>

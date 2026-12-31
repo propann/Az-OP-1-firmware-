@@ -133,7 +133,8 @@ export const App: React.FC = () => {
   });
 
   useEffect(() => {
-    if (midiStarted.current) return;
+    // Le navigateur ouvre d’abord l’atelier local : permission MIDI uniquement à la demande.
+    if (!desktopApi() || midiStarted.current) return;
     midiStarted.current = true;
     void midi.connect();
   }, [midi]);
@@ -204,7 +205,7 @@ export const App: React.FC = () => {
               </span>
             </div>
             <p className="text-[11px] text-neutral-400">
-              Station de diagnostic matériel, émulation DSP Blackfin & contrôle temps réel
+              Éditer et étudier les firmwares de l’OP-1 original
             </p>
           </div>
         </div>
@@ -220,7 +221,7 @@ export const App: React.FC = () => {
             }`}
           >
             <Cpu className="w-3.5 h-3.5" />
-            <span>Laboratoire Matériel</span>
+            <span>Simulateur (démo)</span>
           </button>
 
           <button
@@ -232,7 +233,7 @@ export const App: React.FC = () => {
             }`}
           >
             <LayoutDashboard className="w-3.5 h-3.5" />
-            <span>Atelier & Mods</span>
+            <span>Atelier firmware</span>
           </button>
         </div>
       </header>
@@ -267,7 +268,7 @@ export const App: React.FC = () => {
             </span>
           )}
           {midi.status.lastEvent && <span className="text-cyan-300">{midi.status.lastEvent.label}</span>}
-          {midi.status.error && <span className="text-red-400">{midi.status.error}</span>}
+          {midi.status.error && <span className="text-red-400 break-words max-w-full">{midi.status.error}</span>}
         </div>
         {midi.status.state !== 'prêt' && (
           <button
@@ -281,8 +282,9 @@ export const App: React.FC = () => {
 
       {/* Main View: Real Blackfin Hardware Lab or Modular Dashboard */}
       <div className="w-full max-w-7xl flex-1 flex flex-col">
-        {viewMode === 'dashboard' ? (
+        <div hidden={viewMode !== 'dashboard'}>
           <ModularDashboard
+            active={viewMode === 'dashboard'}
             modState={modState}
             setModState={setModState}
             currentEngine={currentEngine}
@@ -298,7 +300,8 @@ export const App: React.FC = () => {
             tapeState={tapeState}
             onSwitchToHardwareView={() => setViewMode('hardware')}
           />
-        ) : (
+        </div>
+        {viewMode === 'hardware' && (
           <BlackfinHardwareLab
             modState={modState}
             setModState={setModState}

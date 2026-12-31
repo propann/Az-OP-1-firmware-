@@ -70,6 +70,19 @@ class Op1LabTests(unittest.TestCase):
         self.assertEqual(report["entry_point"], "0x00001000")
         self.assertEqual(len(report["blocks"]), 2)
 
+    def test_large_inventory_summary_retains_identity(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            source = Path(temporary) / "many.op1"
+            source.write_bytes(synthetic_op1({f"content/display/item-{i:04d}.svg": b"x" for i in range(2000)}))
+            full = op1lab.inspect_path(source)
+            compact = op1lab.inspect_path(source, summary=True)
+            self.assertTrue(full["valid"])
+            self.assertGreater(len(json.dumps(full, indent=2)), 200000)
+            self.assertLess(len(json.dumps(compact)), 2000)
+            self.assertNotIn("members", compact)
+            for key in ("sha256", "size", "valid", "crc32_valid", "member_count"):
+                self.assertEqual(full[key], compact[key])
+
     def test_rejects_bad_crc(self) -> None:
         raw = bytearray(synthetic_op1({"OP1_vdk.ldr": diagnostic_ldr()}))
         raw[-1] ^= 1

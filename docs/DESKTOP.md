@@ -5,8 +5,9 @@ fenêtre la découverte de firmware, l'inspection d'archives, l'import de plugin
 préparation et le repack — sans réseau autre que les hôtes autorisés, et **sans jamais flasher
 l'appareil**.
 
-- Onglet **Atelier local** : ce que fait la machine avec vos fichiers (firmware, plugins, archives).
-- Onglet **Studio plugins** : catalogue, création, écran, vérification, préparation.
+- Parcours **Source → Modifications → Contrôle / export** : les outils existants sont regroupés par tâche.
+- **Avancé** : appareil, écran, plugins installés, catalogue détaillé et outils de diagnostic.
+- [Guide du parcours simplifié et limites de qualification](ATELIER-SIMPLE-2026-12-30.md).
 
 ## Ce dont elle a besoin
 

@@ -1,38 +1,58 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ResourceInspectionPanel } from './ResourceInspectionPanel';
 import { classifyResource, type ResourceKind } from '../editor/resourceReport';
 import { PluginBuildPanel } from './PluginBuildPanel';
 import { PluginPreparationPanel } from './PluginPreparationPanel';
 import { CommunityPluginsPanel } from './CommunityPluginsPanel';
+import { BinaryStudyPanel } from './BinaryStudyPanel';
 import { type ArchiveReport, MAX_REPORT_BYTES, parseArchiveReport } from '../editor/archiveReport';
+import { inspectLocalSource, reportRelation, type FirmwareSource } from '../editor/workspaceFlow';
 
+export type CockpitTool = 'source' | 'report' | 'resource' | 'hex' | 'build' | 'catalogue' | 'plan' | 'idle';
 interface Props {
-  onOpenHex: () => void;
-  onOpenWorkshop: () => void;
-  onOpenCreation: () => void;
-  onOpenEmulator: () => void;
-  onOpenPipeline: () => void;
+  tool: CockpitTool;
+  source: FirmwareSource | null;
+  onSourceChange: (source: FirmwareSource | null) => void;
 }
 const card = 'border border-zinc-800 bg-zinc-900/80 rounded-xl p-4 space-y-3';
 const button = 'inline-block px-3 py-2 rounded-lg bg-cyan-950 border border-cyan-700 text-cyan-200 text-xs font-mono hover:bg-cyan-900 cursor-pointer disabled:opacity-40';
 const badge = 'inline-block px-2 py-1 rounded border text-[10px] uppercase font-bold';
 const local = badge + ' border-emerald-700 text-emerald-300';
-const cli = badge + ' border-cyan-700 text-cyan-300';
-const future = badge + ' border-zinc-600 text-zinc-400';
 const demo = badge + ' border-amber-700 text-amber-300';
 const pageSize = 50;
 
-export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorkshop, onOpenCreation, onOpenEmulator, onOpenPipeline }) => {
-  const [showResource, setShowResource] = useState(false);
+export const FirmwareCockpitPanel: React.FC<Props> = ({ tool, source, onSourceChange }) => {
   const [resourceFilter, setResourceFilter] = useState<ResourceKind | ''>('');
-  const [showBuild, setShowBuild] = useState(false);
-  const [showPlan, setShowPlan] = useState(false);
-  const [showCatalogue, setShowCatalogue] = useState(false);
   const [report, setReport] = useState<ArchiveReport | null>(null);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
   const [filter, setFilter] = useState('');
   const serial = useRef(0);
+  const sourceSerial = useRef(0);
+  const [sourceError, setSourceError] = useState('');
+  const [loadingSource, setLoadingSource] = useState(false);
+  useEffect(() => () => { serial.current++; sourceSerial.current++; }, []);
+
+  const openSource = async (file?: File) => {
+    if (!file) return;
+    const token = ++sourceSerial.current;
+    setLoadingSource(true);
+    setSourceError('');
+    onSourceChange(null);
+    try {
+      const result = await inspectLocalSource(file);
+      if (token === sourceSerial.current) onSourceChange(result);
+    } catch (e) {
+      if (token === sourceSerial.current) setSourceError(e instanceof Error ? e.message : 'Lecture impossible');
+    } finally { if (token === sourceSerial.current) setLoadingSource(false); }
+  };
+
+  const clearSource = () => {
+    sourceSerial.current++;
+    onSourceChange(null);
+    setSourceError('');
+    setLoadingSource(false);
+  };
 
   const importReport = async (file?: File) => {
     const current = ++serial.current;
@@ -48,62 +68,35 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
   };
   const filtered = (report?.members ?? []).filter(item => item.name.toLowerCase().includes(filter.toLowerCase()) && (!resourceFilter || classifyResource(item)===resourceFilter));
   const maxPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
+  const relation = reportRelation(source, report);
 
-  return <section aria-label="Cockpit firmware intégré" className="space-y-4 font-mono text-zinc-200">
-    <header className={card}>
-      <div className="flex flex-wrap justify-between gap-2">
-        <h2 className="text-xl font-bold text-cyan-300">Atelier firmware · OP-1 original R246</h2>
-        <span className={local}>Analyse locale · aucun flash</span>
-      </div>
-      <p className="text-sm text-zinc-300">Un point d’entrée pour étudier une image, ses composants, les plugins originaux et l’émulation. Les outils CLI fonctionnent sur votre machine ; le navigateur ne les exécute pas.</p>
-    </header>
-    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
-      <article className={card}>
-        <h3 className="font-bold">01 · Projet & source</h3>
-        <span className={local}>Rapport JSON local</span>
-        <p className="text-xs text-zinc-400">Cible R246, identité SHA-256 de la copie étudiée. Historique de projets et versions persistants : à intégrer.</p>
-        <a href="#archive-report" className={button}>Inspecter une copie</a>
-      </article>
-      <article className={card}>
-        <h3 className="font-bold">02 · Exploration & édition</h3>
-        <span className={local}>Hex / ASCII</span> <span className={cli}>TAR-LZMA · CLI</span>
-        <p className="text-xs text-zinc-400">Données d’origine intactes. Diff, annulation et copie binaire expérimentale.</p>
-        <button className={button} onClick={onOpenHex}>Ouvrir l’éditeur hex</button>
-      </article>
-      <article className={card}>
-        <h3 className="font-bold">03 · Ressources</h3>
-        <span className={future}>SQLite / SVG / AIFF · CLI local</span>
-        <p className="text-xs text-zinc-400">Inspecter le schéma SQLite, les IDs SVG et les blocs AIFF/AIFC sans rendu, décodage audio ni lecture de lignes ; inventaire par extension. L’atelier existant contient des démonstrations.</p>
-        <button className={button} aria-controls="resource-inspect" aria-expanded={showResource} onClick={()=>setShowResource(v=>!v)}>{showResource ? 'Fermer ressources' : 'Inspecter les ressources'}</button>
-        <button className={button} onClick={onOpenWorkshop}>Atelier existant (démo)</button>
-      </article>
-      <article className={card}>
-        <h3 className="font-bold">04 · Plugins & créations</h3>
-        <span className={local}>Catalogue documentaire local</span>
-        <p className="text-xs text-zinc-400">Formats et SDK distincts. Explorer les déclarations, provenances et métadonnées ; aucune installation ni exécution. Le studio web reste disponible.</p>
-        <button className={button} aria-expanded={showCatalogue} aria-controls="community-catalogue" onClick={() => setShowCatalogue(v => !v)}>{showCatalogue ? 'Fermer le catalogue' : 'Explorer le catalogue plugins'}</button>
-        <button className={button} aria-controls="plugin-plan" aria-expanded={showPlan} onClick={()=>setShowPlan(v=>!v)}>{showPlan ? 'Fermer la préparation' : 'Préparer un plan plugins'}</button>
-        <button className={button} aria-controls="plugin-build" aria-expanded={showBuild} onClick={()=>setShowBuild(v=>!v)}>{showBuild ? 'Fermer compilation' : 'Compiler un plugin'}</button>
-        <button className={button} onClick={onOpenCreation}>Studio web / démos</button>
-      </article>
-      <article className={card}>
-        <h3 className="font-bold">05 · Analyse & émulation</h3>
-        <span className={cli}>Inspect LDR · CLI partiel</span> <span className={demo}>Fixture Blackfin</span>
-        <p className="text-xs text-zinc-400">Diagnostic BF52x, pas d’émulateur complet. op1emu / QEMU natif à qualifier séparément.</p>
-        <button className={button} onClick={onOpenEmulator}>Console OP-1 (simulation)</button>
-      </article>
-      <article className={card}>
-        <h3 className="font-bold">06 · Contrôle & export</h3>
-        <span className={cli}>Compare / repack · CLI</span>
-        <p className="text-xs text-zinc-400">Vérification structurelle et diff SHA uniquement. Pas de preuve de signature, démarrage ou compatibilité matérielle.</p>
-        <button className={button} onClick={onOpenPipeline}>Pipeline existant (démo)</button>
-      </article>
-    </div>
-    <div id="community-catalogue" hidden={!showCatalogue}><CommunityPluginsPanel /></div>
-    <div id="plugin-plan" hidden={!showPlan}><PluginPreparationPanel /></div>
-    <div id="plugin-build" hidden={!showBuild}><PluginBuildPanel /></div>
-    <div id="resource-inspect" hidden={!showResource}><ResourceInspectionPanel /></div>
-    <article id="archive-report" className={card}>
+  // Les six outils sont toujours montés : changer de rubrique ne perd pas le travail local.
+  return <section aria-label="Outils d’étude locaux" hidden={tool === 'idle'} className="space-y-4 font-mono text-zinc-200">
+    <article hidden={tool !== 'source'} className={card}>
+      <h2 className="text-lg font-bold text-zinc-100">Choisir un fichier firmware</h2>
+      <p className="text-sm text-zinc-400">Ouvrez une copie personnelle .op1 (64 Mio maximum). Rien n’est envoyé ; l’empreinte est calculée dans le navigateur.</p>
+      <label className="block rounded-xl border border-dashed border-cyan-800 bg-cyan-950/20 p-5 text-sm text-cyan-100">
+        Firmware local (.op1)
+        <input aria-label="Choisir un firmware local" type="file" accept=".op1,application/octet-stream" className="mt-2 block w-full min-w-0 text-xs" onChange={event => { void openSource(event.target.files?.[0]); event.target.value = ''; }} />
+      </label>
+      <p role="status" className="text-xs text-zinc-300">{loadingSource ? 'Lecture et calcul SHA-256…' : source ? 'Copie identifiée en mémoire.' : 'Aucun fichier sélectionné.'}</p>
+      {sourceError && <p role="alert" className="text-red-300 text-xs">{sourceError}</p>}
+      {source?.origin === 'browser' && <div className="space-y-2 border border-zinc-800 rounded-lg p-3">
+        <p className="text-sm break-all">{source.name} · {source.bytes.toLocaleString('fr-FR')} octets</p>
+        <p className="text-xs break-all">SHA-256 : {source.sha256}</p>
+        <p className={source.crc32Valid ? 'text-emerald-300 text-xs' : 'text-red-300 text-xs'}>CRC32 enveloppe : {source.crc32Valid ? 'conforme' : 'invalide ou indisponible'}</p>
+        {source.headerErrors?.map(message => <p key={message} className="text-red-300 text-xs">{message}</p>)}
+        <p className="text-amber-300 text-xs">LZMA, TAR, signature et version du firmware non vérifiés ici. Utilisez le rapport CLI dans Contrôle / export.</p>
+        <button className={button} onClick={clearSource}>Fermer la source</button>
+      </div>}
+      <p className="text-xs text-zinc-500">Pour extraire ou reconstruire réellement une archive : application de bureau ou outils Python documentés dans Contrôle / export. Aucun flash.</p>
+    </article>
+    <div hidden={tool !== 'resource'}><ResourceInspectionPanel /></div>
+    <div hidden={tool !== 'hex'}><BinaryStudyPanel /></div>
+    <div hidden={tool !== 'build'}><PluginBuildPanel /></div>
+    <div hidden={tool !== 'catalogue'}><CommunityPluginsPanel /></div>
+    <div hidden={tool !== 'plan'}><PluginPreparationPanel /></div>
+    <article id="archive-report" hidden={tool !== "report"} className={card}>
       <h3 className="text-base font-bold text-cyan-300">Inspection TAR-LZMA · rapport op1lab</h3>
       <p className="text-xs text-zinc-300">Depuis la racine du dépôt, sur une copie personnelle :</p>
       <pre className="p-3 bg-black rounded overflow-x-auto text-xs">{'python3 tools/op1lab.py inspect "copie.op1" > rapport.json\npython3 tools/op1lab.py unpack "copie.op1" -o dossier-etude\npython3 tools/op1lab.py compare dossier-etude dossier-modifie'}</pre>
@@ -112,7 +105,10 @@ export const FirmwareCockpitPanel: React.FC<Props> = ({ onOpenHex, onOpenWorksho
           void importReport(event.target.files?.[0]); event.target.value = '';
         }} />
       </label>
-      <p className="text-xs text-amber-300">Rapport importé, non revérifié contre le binaire. Aucun téléversement, aucune exécution Python par le navigateur.</p>
+      <p className="text-xs text-amber-300">Rapport déclaré par le CLI, non recalculé dans le navigateur. Aucun téléversement.</p>
+      {report && <p role="status" className={relation === 'match' ? 'text-emerald-300 text-xs' : 'text-amber-300 text-xs'}>
+        {relation === 'match' ? 'SHA-256 et taille correspondent à la source choisie (rapport non authentifié).' : relation === 'mismatch' ? 'Attention : le rapport ne correspond pas à la source choisie. Inventaire séparé, ne pas utiliser comme preuve de cette source.' : 'Aucune source choisie : rapport non rattaché à un firmware.'}
+      </p>}
       {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
       {report && <div className="space-y-3">
         <div className="flex flex-wrap gap-2 items-center">

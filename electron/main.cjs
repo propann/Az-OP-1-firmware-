@@ -17,6 +17,8 @@ const {
   MAX_PLUGIN_BYTES, MAX_PLUGIN_COUNT,
 } = require('./device.cjs');
 const emulator = require('./emulator.cjs');
+const { importFirmware, readBounded } = require('./firmware-import.cjs');
+const { studyTarget, replaceStudyResource, deleteStudyResource } = require('./study-files.cjs');
 
 const PY_TIMEOUT_MS = 180000;
 const MAX_FIRMWARE_BYTES = 64 * 1024 * 1024;
@@ -98,12 +100,14 @@ async function runPython(args) {
     let stdout = '';
     let stderr = '';
     const timer = setTimeout(() => { child.kill(); reject(new Error('commande interrompue après 180 s')); }, PY_TIMEOUT_MS);
-    child.stdout.on('data', chunk => { stdout += chunk.toString(); });
-    child.stderr.on('data', chunk => { stderr += chunk.toString(); });
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => { if (stdout.length < 200001) stdout += chunk; });
+    child.stderr.on('data', chunk => { if (stderr.length < 20001) stderr += chunk; });
     child.on('error', error => { clearTimeout(timer); reject(error); });
-    child.on('exit', code => {
+    child.on('close', code => {
       clearTimeout(timer);
-      resolve({ code, stdout: stdout.slice(0, 200000), stderr: stderr.slice(0, 20000) });
+      resolve({ code: code ?? -1, stdout: stdout.slice(0, 200000), stderr: stderr.slice(0, 20000) });
     });
   });
 }
@@ -236,22 +240,35 @@ ipcMain.handle('firmware:discover', async (_event, pageUrl) => {
 
 ipcMain.handle('firmware:fetch', async (_event, url) => downloadToWorkspace(url));
 
-ipcMain.handle('archive:inspect', async (_event, relative) => {
-  const root = await ensureWorkspace();
-  return runPython(['inspect', resolveInWorkspace(root, relative)]);
+ipcMain.handle('firmware:import', async () => {
+  const picked = await dialog.showOpenDialog({
+    title: 'Importer une copie du firmware OP-1',
+    properties: ['openFile'],
+    filters: [{ name: 'Firmware OP-1', extensions: ['op1'] }],
+  });
+  if (picked.canceled || !picked.filePaths[0]) return null;
+  return importFirmware(await ensureWorkspace(), picked.filePaths[0], file => runPython(['inspect', file, '--summary']));
 });
 
-ipcMain.handle('archive:unpack', async (_event, relative, targetName) => {
+ipcMain.handle('archive:inspect', async (_event, relative) => {
+  const root = await ensureWorkspace();
+  return runPython(['inspect', resolveInWorkspace(root, relative), '--summary']);
+});
+
+ipcMain.handle('archive:unpack', async (_event, relative, targetName, expectedSha256) => {
   const root = await ensureWorkspace();
   const target = resolveInWorkspace(root, `study/${safeName(targetName || 'etude')}`);
   if (fssync.existsSync(target)) throw new Error('dossier d’étude déjà présent : choisir un autre nom');
-  return runPython(['unpack', resolveInWorkspace(root, relative), '-o', target]);
+  if (typeof expectedSha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(expectedSha256)) throw new Error('Choisissez une source avec une empreinte vérifiée.');
+  return runPython(['unpack', resolveInWorkspace(root, relative), '-o', target, '--expected-sha256', expectedSha256]);
 });
 
 ipcMain.handle('archive:repack', async (_event, studyName, outputName) => {
   const root = await ensureWorkspace();
   const study = resolveInWorkspace(root, `study/${safeName(studyName)}`);
-  const output = resolveInWorkspace(root, `study/${safeName(outputName || 'essai.op1')}`);
+  if (typeof outputName !== 'string' || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,74}\.op1$/i.test(outputName) || outputName.includes('..'))
+    throw new Error('Nom de sortie .op1 simple et unique requis.');
+  const output = resolveInWorkspace(root, `study/${outputName}`);
   if (fssync.existsSync(output)) throw new Error('sortie déjà présente : choisir un autre nom');
   return runPython(['repack', study, '-o', output]);
 });
@@ -502,29 +519,32 @@ async function firmwareCorpus() {
     if (!entry.isFile() || !/\.(op1|ldr)$/i.test(entry.name)) continue;
     const full = path.join(root, 'firmware', entry.name);
     const stat = await fs.stat(full);
-    const key = `${full}:${stat.size}:${stat.mtimeMs}`;
-    let report = inspectionCache.get(key);
-    if (!report) {
-      const run = await runPython(['inspect', full]);
-      report = { code: run.code, error: run.code === 0 ? null : run.stderr.slice(-300).trim() };
-      if (run.code === 0) {
-        try {
-          const parsed = JSON.parse(run.stdout);
-          report = {
-            code: 0, format: parsed.format ?? null, member_count: parsed.member_count ?? null,
-            crc32_valid: parsed.crc32_valid ?? null, size: parsed.size ?? stat.size,
-            crc32: parsed.crc32 ?? null,
-          };
-        } catch { report = { code: 0, error: 'rapport illisible' }; }
+    let digest = '';
+    let report;
+    try {
+      const bytes = await readBounded(full);
+      digest = crypto.createHash('sha256').update(bytes).digest('hex');
+      const key = `${full}:${digest}`;
+      report = inspectionCache.get(key);
+      if (!report) {
+        const run = await runPython(['inspect', full, '--summary']);
+        const parsed = JSON.parse(run.stdout);
+        if (parsed.sha256 !== digest || parsed.size !== bytes.length) throw new Error('Fichier changé pendant l’inspection.');
+        report = {
+          code: run.code, format: parsed.format ?? null, member_count: parsed.member_count ?? null,
+          valid: run.code === 0 && parsed.valid === true,
+          crc32_valid: parsed.crc32_valid ?? null, crc32: parsed.stored_crc32 ?? null,
+          error: parsed.errors?.join(' · ').slice(0, 300) || parsed.error || null,
+        };
+        inspectionCache.set(key, report);
+        if (inspectionCache.size > 64) inspectionCache.delete(inspectionCache.keys().next().value);
       }
-      inspectionCache.set(key, report);
-      if (inspectionCache.size > 64) inspectionCache.delete(inspectionCache.keys().next().value);
+    } catch (error) {
+      report = { code: 2, valid: false, error: String(error.message || error).slice(0, 300) };
     }
     items.push({
       name: entry.name, path: `firmware/${entry.name}`, bytes: stat.size,
-      modified: stat.mtime.toISOString(),
-      sha256: crypto.createHash('sha256').update(await fs.readFile(full)).digest('hex'),
-      ...report,
+      modified: stat.mtime.toISOString(), sha256: digest, ...report,
     });
   }
   items.sort((a, b) => (a.name < b.name ? -1 : 1));
@@ -554,8 +574,9 @@ async function firmwareDiff(leftRelative, rightRelative) {
   if (unpackRight.code !== 0) throw new Error(`extraction impossible : ${unpackRight.stderr.slice(-200).trim()}`);
   const run = await runPython(['compare', leftDir, rightDir]);
   if (run.code !== 0) throw new Error(`comparaison impossible : ${run.stderr.slice(-200).trim()}`);
-  let report = { added: [], removed: [], changed: [], unchanged: 0 };
-  try { report = JSON.parse(run.stdout); } catch { /* rapport partiel */ }
+  const report = JSON.parse(run.stdout);
+  if (!['added','removed','changed'].every(key => Array.isArray(report[key])) || !Number.isInteger(report.unchanged))
+    throw new Error('Rapport de comparaison incomplet.');
   return {
     left: path.basename(left), right: path.basename(right),
     folder: `study/.compare-${stamp}`,
@@ -854,32 +875,16 @@ ipcMain.handle('study:tree', async (_event, studyName) => {
 });
 
 ipcMain.handle('study:replaceFile', async (_event, studyName, relative) => {
-  if (typeof relative !== 'string' || !relative.trim()) throw new Error('chemin relatif attendu');
   const root = await ensureWorkspace();
-  const target = resolveInWorkspace(root, `study/${safeName(studyName)}/${relative}`);
-  if (fssync.existsSync(target) && !fssync.statSync(target).isFile()) throw new Error('seuls les fichiers se remplacent');
+  // Refus avant même l'ouverture du sélecteur.
+  await studyTarget(root, studyName, relative);
   const picked = await dialog.showOpenDialog({ properties: ['openFile'] });
   if (picked.canceled || picked.filePaths.length === 0) return { replaced: null };
-  const source = picked.filePaths[0];
-  const stat = await fs.stat(source);
-  if (stat.size > MAX_FIRMWARE_BYTES) throw new Error('fichier trop gros pour une étude');
-  const data = await fs.readFile(source);
-  await fs.writeFile(target, data);
-  const expected = crypto.createHash('sha256').update(data).digest('hex');
-  const landed = crypto.createHash('sha256').update(await fs.readFile(target)).digest('hex');
-  if (landed !== expected) throw new Error('écriture corrompue dans l’étude');
-  return { replaced: relative, bytes: data.length, sha256: landed, source: path.basename(source) };
+  return replaceStudyResource(root, studyName, relative, picked.filePaths[0]);
 });
 
-ipcMain.handle('study:deleteFile', async (_event, studyName, relative) => {
-  if (typeof relative !== 'string' || !relative.trim()) throw new Error('chemin relatif attendu');
-  const root = await ensureWorkspace();
-  const target = resolveInWorkspace(root, `study/${safeName(studyName)}/${relative}`);
-  const stat = await fs.stat(target);
-  if (!stat.isFile()) throw new Error('seuls les fichiers se suppriment');
-  await fs.rm(target);
-  return { removed: relative, bytes: stat.size };
-});
+ipcMain.handle('study:deleteFile', async (_event, studyName, relative) =>
+  deleteStudyResource(await ensureWorkspace(), studyName, relative));
 
 /**
  * Enregistrement de l'entree ligne : un WAV mono 16 bits ecrit dans l'atelier.

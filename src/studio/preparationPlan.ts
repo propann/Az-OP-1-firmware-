@@ -132,7 +132,7 @@ export function buildPreparationPlan(input: PreparationInput): PreparationPlan {
       order: 4,
       title: 'Placer les plugins retenus',
       detail: `${entries.length} plugin(s) : ${entries.map(e => `${e.id}.knl`).join(', ') || 'aucun'}. Vérifier chaque empreinte avant copie.`,
-      command: 'cp *.knl dossier-etude/yaffs2/plugins/',
+      // Destination à confirmer selon le firmware et le manifeste ; pas de copie globale.
     },
     {
       order: 5,
@@ -144,7 +144,7 @@ export function buildPreparationPlan(input: PreparationInput): PreparationPlan {
       order: 6,
       title: 'Comparer et consigner',
       detail: 'Diff dossier par dossier, SHA des deux archives, puis rapport daté hors dépôt.',
-      command: 'python3 tools/op1lab.py compare dossier-etude dossier-etude',
+      command: 'python3 tools/op1lab.py compare dossier-reference dossier-etude',
     },
   ];
 
