@@ -29,8 +29,12 @@ La décompilation automatique est terminée pour les 4 788 fonctions reconnues. 
 
 Les sorties détaillées de Ghidra, les plans de réparation et les scripts sont conservés dans l’atelier local. Les rapports de synthèse n’incluent pas les octets du firmware.
 
-## Passe supplémentaire sur les tables
+## Passe sur les tables et résultat courant
 
-Une passe plus récente de `tools/recover_jump_tables.py` suit aussi les bornes testées avant un branchement vers le bloc de dispatch. Elle valide 109 tables bornées : 108 n’ajoutent que des cibles déjà couvertes, et une table ajoute deux blocs de cible au corps d’une fonction. L’export complet sur le projet d’essai donne toujours 4 788 décompilations réussies, avec 27 instructions supplémentaires et 72 octets d’instructions supplémentaires dans les corps de fonction. Les compteurs globaux d’avertissements restent inchangés.
+La récupération suit les bornes testées avant un branchement vers le bloc de dispatch. Elle valide 109 tables bornées. Les 109 tables ont reçu un remplacement de saut Ghidra explicite avec 941 destinations dédoublonnées table par table au total. Une table a également rattaché deux blocs de cible au corps d’une fonction.
 
-Cette amélioration est enregistrée dans le projet d’essai local `official-flow-jump-review`. Elle n’est pas encore promue dans le projet de référence, car elle augmente la couverture sans améliorer le C décompilé ni réduire les avertissements. Le script partagé dans `tools/` permet de reproduire la détection avec les entrées locales du pipeline.
+L’export complet du projet Ghidra `official-flow` passe la validation structurelle : 4 788 fonctions exportées en C, sans échec, aucune instruction hors des sections exécutables et aucune divergence du balayage. Il compte 520 273 instructions définies (22 de plus), 505 397 instructions dans les corps de fonction (27 de plus) et 634 876 octets exécutables encore indéfinis (54 de moins).
+
+Les remplacements font apparaître trois fonctions supplémentaires avec un `switch` et augmentent le volume C de 15 117 160 à 15 352 836 octets. Le compteur de fonctions avec avertissements augmente de 3, car Ghidra annote les remplacements manuels. Les compteurs de fonctions avec table non récupérée (3 777) et saut indirect interprété comme appel (3 786) restent les mêmes. Cela améliore certains corps de `switch`, mais ne termine pas la récupération de toutes les tables ni de tous les octets exécutables.
+
+Les plans, rapports de validation et résultats agrégés de cette passe sont conservés dans `notes/official-flow-jump-overrides-20261231` de l’atelier local. Le script `OverrideJumpTable.java` installe un remplacement pour un plan validé. Ni le firmware ni les exports C ne sont ajoutés au dépôt.
