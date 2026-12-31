@@ -246,7 +246,8 @@ Chaîne `bfin-elf` (binutils 2.42 + gcc 13.3.0, recette `docs/TOOLCHAIN.md`) con
 | sections | `.text 5 452`, `.rodata 36 888` (les 1 488 barres), `.data 72`, `.bss 624` |
 | image chargée | **42 412 octets**, 265 relocations, 10 imports |
 | en-tête | `KNPL` v1, api 1, sorte `feature`, `type rythmes`, **à l'offset 1 400** |
-| CRC32 | `0xC009E6BA` |
+| CRC32 de l'image (`KNPL`) | `0xC009E6BA` |
+| CRC-32 du fichier (celui de `BEGIN`) | `0xC83AA83C` |
 | entrée / écran | `0x1584` / `0x1604` dans l'image |
 | lien `ld` à `0x0299F000` | 42 412 octets identiques, entrée `0x029A0584` |
 | lien `ld` à `0x02A40000` | 42 412 octets identiques, entrée `0x02A41584` |
@@ -282,7 +283,11 @@ les sources. Le fichier construit pour GAMMA vit **hors dépôt** :
    volume ». Le chemin d'installation est donc l'update SysEx (`devupd`), qui prend
    `plugins/<fichier>.knl` : la page **Your plugins** de l'atelier Hundekraft
    (`hundekraft.github.io/op1-workshop`) envoie le fichier, l'appareil redémarre et le charge.
-   L'atelier de ce dépôt **n'envoie pas encore** ce SysEx : c'est du travail, pas une case cochée.
+   Le **transport `devupd` de ce dépôt est écrit et testé hors matériel**
+   (`src/studio/devupd.ts`, [`docs/INSTALLATION-SYSEX.md`](INSTALLATION-SYSEX.md)) ; il reste à le
+   brancher sur le port MIDI de l'interface — l'atelier ne l'envoie donc pas encore. L'identité du
+   fichier pour `BEGIN` est sa taille, **47 336 octets**, et son CRC-32 de fichier
+   **`0xC83AA83C`** (à ne pas confondre avec le CRC de l'en-tête `KNPL`, `0xC009E6BA`).
    Ensuite seulement la vérification sur l'appareil : le nom apparaît dans les séquenceurs, chaque
    touche change de barre, le swing s'entend, l'écran montre `A/24`, le potentiomètre, les deux
    batteurs et la grille. **Aucune de ces choses n'est prouvée aujourd'hui**, et l'installation est

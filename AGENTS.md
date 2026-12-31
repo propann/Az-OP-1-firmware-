@@ -58,8 +58,10 @@ Deux surfaces, une seule base de code :
 7. **Installation d'un plugin = update SysEx, pas le mode disque.** Le loader lit
    `/yaffs2/plugins` et `/yaffs2/content`, des chemins YAFFS **internes gérés par l'updater** ; le
    volume du mode disque (`F:`) ne les expose pas. Créer `F:\plugins` ne sert à rien. Le chemin
-   réel est `devupd` (`plugins/<fichier>.knl`, page *Your plugins* de l'atelier Hundekraft) ; notre
-   atelier ne l'envoie pas encore.
+   réel est `devupd` (`plugins/<fichier>.knl`, page *Your plugins* de l'atelier Hundekraft). Le
+   transport est **écrit et testé hors matériel** (`src/studio/devupd.ts`,
+   `docs/INSTALLATION-SYSEX.md`) ; l'interface ne le branche pas encore, et **rien n'a été envoyé à
+   un appareil**. Ne jamais écrire « installé » avant le `COMMIT` à 0.
 8. Les binaires lourds (module wasm 45 Mo, NAND 528 Mo) restent **hors dépôt**, dans
    `PROJETS/OP1/emu/` ; le dépôt ne contient que le script et la recette.
 
@@ -74,6 +76,7 @@ Deux surfaces, une seule base de code :
 | `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits de la bibliothèque, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
 | `docs/ETUDE-SONS-MACHINE.md` | **les 19 kits réellement sur l'appareil** (mode disque `F:`), pad par pad, mesure du 2026-12-30 |
 | `docs/CONVENTION-KITS-BATTERIE.md` | **la convention de stockage des kits** : emplacements NAND, registres SQLite, formats `.raw`/`.aif`, unité des positions (2³¹ ticks / 12 s), récupération par `tools/op1kitdump.py` |
+| `docs/INSTALLATION-SYSEX.md` | **installer un plugin par USB MIDI** : la trame `devupd`, notre session (`src/studio/devupd.ts`), les 11 tests, ce qui reste (port MIDI, essai opérateur) |
 | `docs/PLUGIN-RYTHMES.md` | **le plugin `rythmes`** : séquenceur 62 styles × 24 variations (une par touche), gestes, preuves, ce qui reste |
 | `docs/PARTITIONS-SOURCES.md` | **d'où viennent les partitions** : recherche mesurée (aucun MIDI sur la machine, SDK sans tables), sources retenues, liste de ce qui reste à créer (mètres ternaires, styles manquants, breaks à vérifier) |
 | `docs/RYTHMES-CARTES.md` | **le catalogue du plugin** : 62 cartes, une par style, ses 4 squelettes et ses 6 couleurs (engendré) |

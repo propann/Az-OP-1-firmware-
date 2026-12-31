@@ -90,6 +90,12 @@ La seule preuve valable reste l'appareil.
 Les quatre premières tiennent dans l'atelier actuel ; les deux dernières demandent un chantier
 d'ingénierie séparé, avec des jalons vérifiables (frame produite, trame acceptée).
 
+Sur le point 6, le **transport est fait** : `src/studio/devupd.ts` fabrique les messages, suit les
+réponses, repart de l'octet confirmé et attend la touche (`COMMIT` 9) ; 11 tests le vérifient
+contre un appareil simulé, et les trames sont comparées à `tools/op1push.py` du SDK. Il reste à le
+brancher sur le port MIDI de l'interface et à faire l'essai sur l'appareil : voir
+`docs/INSTALLATION-SYSEX.md`.
+
 ## 7. État de l'atelier, en une ligne
 
 Lecture, dissection, comparaison, vérification et préparation : **fait et vérifié**. Écriture sur
