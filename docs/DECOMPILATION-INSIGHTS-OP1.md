@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Deux dispatchs reconstruits
+## Trois dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -24,7 +24,13 @@ cas. Les appels indirects internes aux blocs restent non résolus : retrouver
 le dispatch externe ne reconstitue pas automatiquement les fonctions
 appelées par chaque branche.
 
-Un troisième cas est un bloc partagé appelé neuf fois à `0x19b2604`, au milieu
+Le dispatch `0x1963598` est borné par le contrôle `uVar2 < 0x20` placé dans
+le même flot. Ses 32 indices dirigent vers neuf blocs uniques et le C révèle
+des branches internes supplémentaires. Cela permet de suivre le contrôle sans
+modifier les octets du firmware; les appels indirects dans les blocs restent
+une limite distincte.
+
+Un autre cas est un bloc partagé appelé neuf fois à `0x19b2604`, au milieu
 du corps Ghidra de `0x19b25d8`. Les octets font une opération simple : lire le
 mot global à `0x01baaf90`, l’écrire dans le pointeur reçu, puis retourner.
 Le nom `shared_default_store` résume ce comportement observé; la signification
