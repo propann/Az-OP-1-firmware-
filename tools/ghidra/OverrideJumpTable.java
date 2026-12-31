@@ -1,8 +1,9 @@
 // Installe un remplacement Ghidra pour une table validee par recover_jump_tables.py.
-// Args: <plan.tsv> <rapport.json>
+// Args: <plan.tsv> <rapport.json> [fixup-body]
 //@category Blackfin
 
 import ghidra.app.script.GhidraScript;
+import ghidra.app.cmd.function.CreateFunctionCmd;
 import ghidra.program.model.address.Address;
 import ghidra.program.model.address.AddressSet;
 import ghidra.program.model.listing.Function;
@@ -24,12 +25,17 @@ public class OverrideJumpTable extends GhidraScript {
     @Override
     protected void run() throws Exception {
         String[] args = getScriptArgs();
-        if (args.length != 2) throw new IllegalArgumentException("usage: plan.tsv report.json");
+        if (args.length < 2 || args.length > 3)
+            throw new IllegalArgumentException("usage: plan.tsv report.json [fixup-body]");
+        boolean fixupBody = args.length == 3 && args[2].equals("fixup-body");
+        if (args.length == 3 && !fixupBody)
+            throw new IllegalArgumentException("option attendue: fixup-body");
         ArrayList<String> lines = new ArrayList<>(
             Files.readAllLines(new File(args[0]).toPath(), StandardCharsets.UTF_8));
         Address site = null;
         Address sourceEntry = null;
-        LinkedHashSet<Address> uniqueTargets = new LinkedHashSet<>();
+        ArrayList<Address> destinations = new ArrayList<>();
+        int expectedIndex = 0;
         for (String line : lines) {
             if (line.trim().isEmpty() || line.startsWith("site\t")) continue;
             String[] fields = line.split("\t", -1);
@@ -44,13 +50,19 @@ public class OverrideJumpTable extends GhidraScript {
             if (!site.equals(rowSite) || !sourceEntry.equals(rowSource)) {
                 throw new IllegalArgumentException("le plan doit decrire une seule table et fonction");
             }
+            int index = Integer.parseInt(fields[3]);
+            if (index != expectedIndex++) {
+                throw new IllegalArgumentException("indices du plan non contigus ou non tries");
+            }
             MemoryBlock block = currentProgram.getMemory().getBlock(target);
             if (block == null || !block.isExecute()) {
                 throw new IllegalStateException("cible non executable: " + target);
             }
-            uniqueTargets.add(target);
+            // L'ordre represente les indices du dispatch. Garder les doublons:
+            // deux indices peuvent volontairement viser le meme bloc.
+            destinations.add(target);
         }
-        if (site == null || uniqueTargets.isEmpty()) throw new IllegalArgumentException("plan vide");
+        if (site == null || destinations.isEmpty()) throw new IllegalArgumentException("plan vide");
 
         Function source = getFunctionAt(sourceEntry);
         if (source == null) throw new IllegalStateException("fonction source absente: " + sourceEntry);
@@ -65,9 +77,35 @@ public class OverrideJumpTable extends GhidraScript {
             if (reference.getReferenceType().isComputed() && reference.getReferenceType().isJump()) refsBefore++;
         }
 
-        ArrayList<Address> destinations = new ArrayList<>(uniqueTargets);
+        ArrayList<Reference> referencesAdded = new ArrayList<>();
+        if (fixupBody) {
+            Instruction jump = currentProgram.getListing().getInstructionAt(site);
+            for (Address target : new LinkedHashSet<>(destinations)) {
+                boolean exists = false;
+                for (Reference reference : currentProgram.getReferenceManager().getReferencesFrom(site)) {
+                    if (reference.getToAddress().equals(target)
+                            && reference.getReferenceType().isComputed()
+                            && reference.getReferenceType().isJump()) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) {
+                    jump.addOperandReference(0, target, RefType.COMPUTED_JUMP, SourceType.USER_DEFINED);
+                    for (Reference reference : currentProgram.getReferenceManager().getReferencesFrom(site)) {
+                        if (reference.getToAddress().equals(target)
+                                && reference.getReferenceType().isComputed()
+                                && reference.getReferenceType().isJump()) {
+                            referencesAdded.add(reference);
+                            break;
+                        }
+                    }
+                }
+            }
+        }
         JumpTable table = new JumpTable(site, destinations, true, 0);
         table.writeOverride(source);
+        if (fixupBody) CreateFunctionCmd.fixupFunctionBody(currentProgram, source, monitor);
 
         int refsAfter = 0;
         for (Reference reference : currentProgram.getReferenceManager().getReferencesFrom(site)) {
@@ -83,11 +121,13 @@ public class OverrideJumpTable extends GhidraScript {
                 "\",\"targets\":" + destinations.size() +
                 ",\"references_before\":" + refsBefore +
                 ",\"references_after\":" + refsAfter +
+                ",\"references_added\":" + referencesAdded.size() +
                 ",\"body_bytes_before\":" + bodyBefore.getNumAddresses() +
                 ",\"body_bytes_after\":" + bodyAfter.getNumAddresses() +
+                ",\"fixup_body\":" + fixupBody +
                 ",\"override_written\":true}");
         }
-        println("OverrideJumpTable: site=" + site + " targets=" + destinations.size() +
+        println("OverrideJumpTable: site=" + site + " case_entries=" + destinations.size() +
                 " refs=" + refsBefore + "->" + refsAfter + " body=" +
                 bodyBefore.getNumAddresses() + "->" + bodyAfter.getNumAddresses());
     }

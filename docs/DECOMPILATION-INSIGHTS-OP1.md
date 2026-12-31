@@ -1,0 +1,83 @@
+# Ce que la décompilation nous apprend sur l’OP-1
+
+Cette note décrit des faits observés dans le firmware officiel 2.46 et les
+relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
+de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
+et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
+
+## Deux dispatchs reconstruits
+
+À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
+Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
+16 entrées ont 15 destinations distinctes (les indices 0 et 9 partagent une
+cible). Le remplacement Ghidra ajoute 15 références calculées et étend le
+corps de `0x1a6c9b4` de 56 à 198 octets. L’export présente maintenant ce
+dispatch comme un `switch`. Le tableau peut représenter un choix d’opération,
+mais sans symboles ni traces d’exécution on ne peut pas lui attribuer un nom
+de contrôle concret.
+
+À `0x197635e`, la table de `0x18d4980` a quatre entrées. Les quatre cibles
+sont des blocs exécutables dans la fonction `0x197631c`; le mot après ces
+entrées commence une chaîne `$document...`, ce qui étaye la borne à quatre.
+Le corps passe de 68 à 126 octets et le C expose un `switch(param_2)` à quatre
+cas. Les appels indirects internes aux blocs restent non résolus : retrouver
+le dispatch externe ne reconstitue pas automatiquement les fonctions
+appelées par chaque branche.
+
+Un troisième cas est un bloc partagé appelé neuf fois à `0x19b2604`, au milieu
+du corps Ghidra de `0x19b25d8`. Les octets font une opération simple : lire le
+mot global à `0x01baaf90`, l’écrire dans le pointeur reçu, puis retourner.
+Le nom `shared_default_store` résume ce comportement observé; la signification
+du global reste inconnue. La fonction est maintenant séparée sans changer les
+octets du firmware, et ses neuf appels sont nommés dans le C.
+
+Ces exemples montrent la structure obtenue : des fonctions Blackfin,
+des blocs partagés, des sélecteurs en tables et des appels indirects. Ils ne
+prouvent pas que le firmware entier est reconstruit. Voir le bilan chiffré
+dans [DECOMPILATION-FIRMWARE-246.md](DECOMPILATION-FIRMWARE-246.md).
+
+## Comment cela peut améliorer la machine
+
+La décompilation seule ne rend pas l’OP-1 physique plus rapide et ne prouve
+pas qu’une modification du firmware serait sûre. Le gain immédiat est de
+rendre l’émulation plus fidèle et plus facile à diagnostiquer. Notre état
+mesuré d’émulation — démarrage, affichage, touches et audio — est consigné
+dans [EMULATION-OP1EMU.md](EMULATION-OP1EMU.md); les prochaines étapes doivent
+étendre et fiabiliser ces preuves.
+
+1. **Relier les branches aux comportements observés.** Capturer dans op1emu
+   des traces courtes, horodatées et reproductibles autour d’une touche, d’un
+   encodeur, d’un changement d’écran et d’une note. Associer PC, registres,
+   appels indirects, accès MMIO et interruption. Cela permettra de nommer
+   les dispatchs par preuve et d’identifier la branche réellement prise.
+2. **Comparer des scénarios, pas seulement des images.** Pour chaque geste,
+   comparer l’état avant/après, l’IRQ acquittée, les écritures d’écran et le
+   flux SPORT. Répéter pression puis relâchement, ainsi que deux gestes
+   successifs. Les critères existants sont dans
+   [EMULATION_STATUS.md](EMULATION_STATUS.md) et
+   [AUDIT-EMULATION-BF524-2026-12-30.md](AUDIT-EMULATION-BF524-2026-12-30.md).
+3. **Réduire les écarts aux périphériques.** Prioriser MCP23017 et cascade
+   d’IRQ, puis les zones MMIO réellement rencontrées dans les traces : timers,
+   DMA, SPORT/codec, PPI et USB. Modéliser leurs effets et délais constatés;
+   ne pas inventer des registres « prêts » pour faire avancer le boot.
+4. **Renforcer la couverture fonctionnelle.** Constituer une matrice de
+   scénarios par synthé, séquenceur, sampler, effets, sauvegarde et USB;
+   noter les actions réussies, les blocages et le coût en frames/temps. Une
+   amélioration visible de la machine sera alors mesurable : moins de gestes
+   perdus, audio stable, démarrage répétable et transitions d’écran correctes.
+
+La priorité est la validation différentielle de l’émulateur existant, pas
+l’édition de code machine sur la base de noms supposés. Une optimisation ou
+un correctif du firmware ne devient candidat qu’après avoir associé une
+fonction décompilée à une trace concrète et reproduit le défaut dans un
+scénario contrôlé.
+
+## Rejouer les réparations Ghidra
+
+Les plans des deux tableaux gardent un rang pour chaque indice, y compris
+quand deux indices partagent une destination. `OverrideJumpTable.java` vérifie
+les indices contigus, ajoute les références de saut calculé et peut demander
+à Ghidra de rattacher les blocs au corps (`fixup-body`). Le plan du bloc
+partagé vérifie le conteneur, la taille et les neuf appels attendus avant de
+créer le symbole. Ces scripts opèrent sur le projet Ghidra local; aucun
+firmware ni export C n’est inclus dans Git.
