@@ -14,16 +14,16 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des huit dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des neuf dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 935 488 octets de C et 559 697 instructions définies, dont 547 157 dans
+16 935 714 octets de C et 559 697 instructions définies, dont 547 169 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
 saut non récupérée et, pour 3 841, un saut indirect est traité comme appel.
 
 L’espace exécutable cartographié mesure 2 158 924 octets, dont 1 651 768
-définis en instructions et 507 156 indéfinis. Il reste 12 656 instructions
+définis en instructions et 507 156 indéfinis. Il reste 12 528 instructions
 définies hors des corps de fonction. L’export à 10 secondes avait échoué sur
 trois grandes fonctions; chacune a réussi à 60 secondes, sans échec ni
 exception dans l’export final. Les avertissements de décompilation restent
@@ -32,10 +32,9 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été
-signalés sans borne automatique. Six, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
-`0x1a0db1c` et `0x197159c`, sont maintenant bornés par l’analyse du flot
-et documentés ci-dessous. Les autres restent à revue;
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Sept, `0x1963598`, `0x19cbf8e`,
+`0x19e007c`, `0x19c8d74`, `0x1a0db1c`, `0x197159c` et `0x1a11224`, sont maintenant bornés par
+l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
 sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
@@ -98,6 +97,12 @@ La valeur de `[SP + 0x34]` est chargée dans `R5`, contrôlée `< 8`, puis
 rechargée dans `P0` pour indexer la table. Huit indices pointent vers cinq
 blocs distincts; le corps de `0x1970ee8` passe de 2 072 à 2 480 octets.
 
+### Dispatch `0x1a11224`
+
+La valeur de `[P3 + 0x18]` est chargée dans `R7` et contrôlée `< 4`, puis
+rechargée dans `P1` avant l’indexation. Quatre entrées produisent quatre
+références de saut; le corps de `0x1a11118` passe de 712 à 736 octets.
+
 ### Dispatch `0x1963598`
 
 Dans `0x196322c`, le dispatch utilise une table à `0x18d28c0`. Le flot autour
@@ -114,7 +119,7 @@ Ghidra; cela ne démontre pas que toutes les fonctions du firmware ont été
 trouvées ou que le C est fidèle dans chaque cas. Les 507 156 octets
 exécutables non définis peuvent inclure du remplissage, des données ou des
 zones qui ne se décodent pas comme du Blackfin. Un trou n’est donc pas
-automatiquement du code manquant. Les 12 656 instructions définies hors des
+automatiquement du code manquant. Les 12 528 instructions définies hors des
 corps de fonctions appellent aussi une revue ciblée.
 
 Pour avancer, les preuves utiles sont des symboles ou objets compatibles,
