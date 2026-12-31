@@ -22,6 +22,12 @@ de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
 saut non récupérée et, pour 3 841, un saut indirect est traité comme appel.
 
+Depuis cet export validé, le dispatch `0x19d5c6c` a été reconstruit dans le
+projet Ghidra canonique et sa fonction décompilée seule. Une nouvelle passe
+d’export global compte 4 906 fonctions; 4 905 ont abouti et une fonction
+distincte (`0x1a0da44`) a échoué après la mort du processus décompilateur. Les
+chiffres d’export complet ci-dessus restent ceux de la dernière passe validée.
+
 L’espace exécutable cartographié mesure 2 158 924 octets, dont 1 651 768
 définis en instructions et 507 156 indéfinis. Il reste 12 528 instructions
 définies hors des corps de fonction. L’export à 10 secondes avait échoué sur
@@ -32,11 +38,11 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Seize, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Dix-sept, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
-`0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c` et
-`0x19db018`, sont maintenant
-bornés par l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
+`0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018` et
+`0x19d5c6c`, sont maintenant justifiés par le flot ou les appels connus et
+documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
 sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
@@ -79,6 +85,18 @@ Dans `0x19daf18`, une valeur chargée depuis `0x1aad644` est stockée dans
 Les quatre cibles sont aussi dans le corps source. Les deux réparations
 confirment les gardes et les `switch`; elles n’ajoutent pas de références,
 car Ghidra avait déjà couvert les blocs.
+
+### Dispatch `0x19d5c6c`
+
+La table `0x18e2170` contient 15 adresses distinctes, toutes dans du code
+exécutable. L’entrée qui suit appartient à une chaîne de texte, ce qui borne
+la table à ces 15 mots. Le sélecteur est décrémenté avant l’indexation; les
+trois appels directs connus passent `4`, `8` et `14`, donc atteignent les
+indices `3`, `7` et `13`. Le plan rattache les 15 branches à `0x19d5c2c` : le
+corps passe de 66 à 744 octets et reçoit 15 références calculées. Le C expose
+maintenant les branches de mise à jour d’état sous forme de `switch`. Les
+appels directs trouvés ne couvrent que les cas 4, 8 et 14; les autres branches
+sont reconstruites depuis la table, sans appel direct trouvé dans ce binaire.
 
 ### Dispatch `0x19bde3e`
 
