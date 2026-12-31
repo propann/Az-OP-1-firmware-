@@ -14,9 +14,9 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des dix dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des onze dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 935 836 octets de C et 559 697 instructions définies, dont 547 188 dans
+16 936 314 octets de C et 559 697 instructions définies, dont 547 188 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
@@ -32,7 +32,7 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Huit, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Neuf, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224` et `0x19edbec`, sont maintenant
 bornés par l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
@@ -102,6 +102,17 @@ blocs distincts; le corps de `0x1970ee8` passe de 2 072 à 2 480 octets.
 La valeur de `[P3 + 0x18]` est chargée dans `R7` et contrôlée `< 4`, puis
 rechargée dans `P1` avant l’indexation. Quatre entrées produisent quatre
 références de saut; le corps de `0x1a11118` passe de 712 à 736 octets.
+
+### Dispatch `0x191b606`
+
+La fonction `0x191b560` lit le champ de commande depuis la file, le contrôle
+`< 9`, le sauvegarde sur la pile, puis le recharge comme index de la table
+`0x18c3ce8`. Les neuf cibles restent dans le corps de la fonction. Ghidra
+avait déjà les neuf références et un `switch`; l’annotation manuelle ajoute
+la garde `< 9` visible dans le C. Les chaînes de diagnostic voisines nomment
+`dsp/audio_clipboard.cpp` et vérifient notamment le canal `[0, 3]`, les tailles
+maximales de copie et l’état de la file. Cela donne une piste concrète pour
+valider les commandes de presse-papiers audio dans l’émulateur.
 
 ### Dispatch `0x19edbec`
 
