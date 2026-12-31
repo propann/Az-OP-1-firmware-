@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Dix-neuf dispatchs reconstruits
+## Vingt dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -35,6 +35,12 @@ les branches prises sont les indices `3`, `7` et `13`. La reconstruction fait
 entrer 678 octets de blocs dans le corps et révèle plusieurs mises à jour de
 l’état partagé. Pour l’émulateur, ces trois commandes sont des cas concrets à
 tester; le sens des autres valeurs ne se déduit pas de ces seuls appels.
+
+Dans `0x1a6b988`, une seconde table de callbacks devient un `switch` à 16
+entrées. Son unique appel direct vient de `0x1a6c9ec`, atteint par les indices
+0 et 9 de la table externe. La reconstruction expose plusieurs callbacks et
+mises à jour de champs d’état. Pour l’émulateur, vérifier ces deux chemins
+connus aidera à relier la sélection de paramètres aux opérations exécutées.
 
 Dans `0x19bddc0`, l’octet `[SP + 0x2c]` est borné `< 8` et réutilisé comme
 index d’une table de huit entrées. Plusieurs entrées rejoignent les mêmes

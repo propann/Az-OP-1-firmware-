@@ -14,7 +14,7 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des dix-huit dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des vingt dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
 16 939 725 octets de C et 559 697 instructions définies, dont 547 188 dans
 les corps. La validation structurelle confirme zéro instruction en section
@@ -22,11 +22,12 @@ de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
 saut non récupérée et, pour 3 841, un saut indirect est traité comme appel.
 
-Depuis cet export validé, le dispatch `0x19d5c6c` a été reconstruit dans le
-projet Ghidra canonique et sa fonction décompilée seule. Une nouvelle passe
-d’export global compte 4 906 fonctions; 4 905 ont abouti et une fonction
-distincte (`0x1a0da44`) a échoué après la mort du processus décompilateur. Les
-chiffres d’export complet ci-dessus restent ceux de la dernière passe validée.
+Depuis cet export validé, deux dispatchs ont été reconstruits dans le projet
+Ghidra canonique et leurs fonctions décompilées seules. Le dernier export
+global, antérieur à ces deux changements, comptait 4 906 fonctions; 4 905 ont
+abouti et une fonction distincte (`0x1a0da44`) a échoué après la mort du
+processus décompilateur. Les chiffres d’export complet ci-dessus restent ceux
+de la dernière passe globalement validée.
 
 L’espace exécutable cartographié mesure 2 158 924 octets, dont 1 651 768
 définis en instructions et 507 156 indéfinis. Il reste 12 528 instructions
@@ -38,11 +39,13 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Dix-sept, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été
+signalés sans borne automatique. Dix-huit, `0x1963598`, `0x19cbf8e`,
+`0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
-`0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018` et
-`0x19d5c6c`, sont maintenant justifiés par le flot ou les appels connus et
-documentés ci-dessous. Les autres restent à revue;
+`0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
+`0x19d5c6c` et `0x1a6b9b0` sont justifiés par le flot ou les appels connus et
+documentés ci-dessous. Les autres restent à revue :
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
 sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
@@ -97,6 +100,16 @@ corps passe de 66 à 744 octets et reçoit 15 références calculées. Le C expo
 maintenant les branches de mise à jour d’état sous forme de `switch`. Les
 appels directs trouvés ne couvrent que les cas 4, 8 et 14; les autres branches
 sont reconstruites depuis la table, sans appel direct trouvé dans ce binaire.
+
+### Dispatch `0x1a6b9b0`
+
+La table interne `0x18ff4e8` a 16 entrées et 15 destinations; les indices 0 et
+14 partagent une cible. L’unique appel direct du helper `0x1a6b988` vient de
+`0x1a6c9ec`. Dans la table externe `0x18ff574`, les indices 0 et 9 aboutissent
+à ce site; le helper reçoit donc l’un de ces deux indices sur ce chemin. Le
+corps du helper passe de 60 à 1 380 octets et 15 références sont ajoutées.
+Le C expose les branches de callbacks et de mise à jour d’état sous forme de
+`switch`.
 
 ### Dispatch `0x19bde3e`
 
