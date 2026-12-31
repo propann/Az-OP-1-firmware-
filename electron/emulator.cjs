@@ -111,10 +111,12 @@ function handle(message) {
     }
     broadcast({ frames: (state.frames ?? 0) + 1 });
   } else if (message.type === 'audio') {
-    // SPORT float32 stéréo en base64 : on transmet tel quel au panneau qui le joue.
+    // SPORT float32 stéréo en base64 : on transmet tel quel au panneau qui le joue,
+    // et le compteur de salves rend le flux audible visible dans l'état.
     for (const listener of audioListeners) {
       try { listener({ frames: message.frames, pcm: message.pcm }); } catch { /* idem */ }
     }
+    broadcast({ audioSalves: (state.audioSalves ?? 0) + 1, audioFrames: message.frames });
   } else if (message.type === 'status') {
     broadcast({ state: message.state, frames: message.frames ?? state.frames, guestSeconds: message.guestSeconds ?? state.guestSeconds });
   } else if (message.type === 'log') {

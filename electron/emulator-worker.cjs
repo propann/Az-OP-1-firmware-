@@ -147,6 +147,11 @@ async function start() {
   diag('op1_start ok');
   op1._op1_accel(100, -100, 500);
   op1._op1_volume(128);
+  // Tier chaud : les blocs démarrés 100 fois passent au pipeline optimisé (léger) —
+  // ~10 % plus vite en régime établi (mesuré 2026-12-30 : 1,38× du temps réel contre
+  // 1,54× sans), au prix d'un boot un peu plus long.
+  op1._op1_tiering(100, 0);
+  op1._op1_light_tier1(1);
 
   running = true;
   send('status', { state: 'en marche', dir });

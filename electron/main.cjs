@@ -1185,6 +1185,7 @@ app.whenReady().then(async () => {
           report.emulator = {
             started, state: finalState.state, frames: seen,
             guestSeconds: finalState.guestSeconds, dir: finalState.dir, ldr: finalState.ldr,
+            audioSalves: finalState.audioSalves ?? 0, audioFrames: finalState.audioFrames ?? 0,
             files: finalState.files.map(file => `${file.name}:${file.present ? file.bytes : 'absent'}`),
           };
           if (tapSpec) {

@@ -208,7 +208,7 @@ export const MachineScreenPanel: React.FC = () => {
                   : emulator?.state === 'démarrage' || emulator?.state === 'chargement' ? 'bg-amber-400 animate-pulse'
                     : 'bg-zinc-600'
             }`} />
-            {emulator ? `${emulator.state}${emulator.frames ? ` · ${emulator.frames} image(s)` : ''}` : 'état inconnu'}
+            {emulator ? `${emulator.state}${emulator.frames ? ` · ${emulator.frames} image(s)` : ''}${emulator.audioSalves ? ` · ${emulator.audioSalves} salve(s) SPORT` : ''}` : 'état inconnu'}
           </span>
         </div>
 

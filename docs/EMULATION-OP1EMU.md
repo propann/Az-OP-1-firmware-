@@ -243,6 +243,41 @@ La chaîne fonctionnelle complète est donc prouvée : boot → interface → to
 écran synth → note → **audio sortant**. `emu/test-pc/note.wav` (575 364 échantillons,
 6,52 s) en garde l'écoute.
 
+### Ça marche dans l'atelier (l'app), audio compris (2026-12-30, nuit)
+
+Le banc de l'onglet Écran exécute la même chaîne **dans notre logiciel** — preuve par le
+smoke automatique (`OP1_SMOKE=1`, fenêtre cachée) : profil `stock245` coché, 250 images
+rendues, tap `synth` (bank 3, pin 2) à la 200ᵉ image, et l'écran **a changé dans la
+fenêtre de l'atelier** : empreinte avant `a9aa6ed5…` (5 207 px allumés = l'accueil) →
+après `8b54e53b…`/`19c94c21…` (972-976 px = l'écran synth). Capture :
+`emu/test-050/app-synth-tap.png`.
+
+**Le SPORT est câblé jusqu'aux haut-parleurs du panneau** : le worker attache l'anneau
+(20 ms) et expédie le float32 stéréo par salves (~100 ms invité) sur le même chemin que
+les images (worker → processus principal → `emulator:audio` → `onEmulatorAudio`) ; le
+panneau le planifie sur un `AudioContext` 44,1 kHz, repris au clic « démarrer
+l'émulateur » (le geste utilisateur l'autorise). L'état affiche le flux : « N salve(s)
+SPORT ». Preuve du transport (`tools/test-worker-audio.mjs`) : worker seul, boot, tap
+synth à 61 images → **11 salves, 50 700 frames SPORT cumulées** sur stdout.
+
+### Vitesse : où on en est vraiment
+
+Le « 10× ralenti » de la journée était **le boot** (l'orage de compilation JIT : ~50-90 s
+réels pour les premières secondes invité). En **régime établi**, mesuré sur 30 s invité
+(machine calme, points tous les 200 tranches de 100 ms) :
+
+| Réglage | Guest par 20 s réels | Facteur |
+|---|---|---|
+| par défaut (tier froid seul) | 10,4 puis 13,0 s | 1,92× puis 1,54× |
+| **tier chaud** (`op1_tiering(100,0)` + pipeline léger, activé dans le worker) | 14,5 s | **1,38×** |
+
+Le tier chaud coûte un boot un peu plus long (recompilations tier-1) et gagne ~10 % en
+régime établi. Conséquence pour le son : le SPORT coule à ~73 % du temps réel — la note
+sort **à la bonne hauteur, par tronçons** (la file du panneau se vide entre deux salves) ;
+à 1× elle serait continue. Le chemin vers le temps réel : le binaire natif (le build
+profilage est Linux-only ; un build natif Windows simple n'a jamais été essayé) et la
+puissance machine.
+
 ## Le correctif complet
 
 `native/patches/op1emu-050-tolerant-nand-et-windows.patch` (7 fichiers, s'applique sur `op1emu`

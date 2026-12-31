@@ -217,6 +217,8 @@ export interface EmulatorStatus {
   frames: number;
   guestSeconds: number;
   running: boolean;
+  audioSalves?: number;
+  audioFrames?: number;
   dir: string;
   ldr?: string;
   ready: boolean;
