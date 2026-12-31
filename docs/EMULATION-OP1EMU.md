@@ -6,6 +6,8 @@
 > atteignent le firmware** (soirée du 2026-12-30 : trois défauts MCP23017 corrigés selon
 > l'audit, temporisation des taps réparée — voir « Le clavier ») : l'interruption cascade
 > jusqu'à l'ISR, le firmware lit la touche pressée, et l'écran change au tap `synth`.
+> **L'audio sort** : la note jouée (`synth` puis `c4`) est dans le flux SPORT — attaque au
+> bon instant, enveloppe, série harmonique d'un do (voir « L'audio sort »).
 > **Le 2.46 et Hundekraft atteignent leur UI** sur machine au calme (voir leur section).
 
 ## Correction d'une fausse piste
@@ -220,6 +222,26 @@ Le firmware voit donc les touches par la voie interruptions — comme sur l'appa
 MIDI de l'app vers le firmware a maintenant un chemin prouvé jusqu'à l'ISR. Reste à
 vérifier chaque geste (un tap simple peut être ignoré selon l'écran — l'amont documente le
 même comportement) et à brancher le banc de l'atelier sur ce chemin.
+
+### L'audio sort : la note jouée est dans le flux (2026-12-30, tard)
+
+`boot245.ldr`, `--seq synth,c4 --seq-at 3,5 --seq-gap 2` (les deux taps atterrissent,
+harnais corrigé), 10 s invité, machine au calme — le module livre le SPORT en float32
+stéréo (`onAudio`), accumulé au lieu d'être jeté (`emu/test-pc/dump-audio.mjs`) :
+
+- **Le flux démarre au press de synth** : premier échantillon à 3,502 s invité — l'instant
+  du tap. 287 682 frames sur 6,52 s.
+- **Silence absolu jusqu'à la note** : RMS 0,00000 sur 0→2,00 s dans le flux (le moteur
+  synth stream son silence), puis **attaque à 2,10 s** — c4 a été pressée à 2,05 s dans le
+  flux (5,55 s invité), pic RMS à 2,20 s, décroissance 2,30→2,50 s. Une enveloppe de note.
+- **C'est un do** : Goertzel sur la fenêtre de la note — fondamentale 130,81 Hz dominante
+  (puissance 1 418), puis 261,6 (385), 392,4 (268), 523,2 (239) : la série harmonique
+  1×/2×/3×/4× d'un do à 130,8 Hz — le c4 joué une octave dessous (réglage d'octave du
+  préset synth d'usine). Pas du bruit : une note du moteur synth du firmware.
+
+La chaîne fonctionnelle complète est donc prouvée : boot → interface → touche → INT →
+écran synth → note → **audio sortant**. `emu/test-pc/note.wav` (575 364 échantillons,
+6,52 s) en garde l'écoute.
 
 ## Le correctif complet
 
