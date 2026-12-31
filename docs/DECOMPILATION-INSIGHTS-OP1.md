@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Quatorze dispatchs reconstruits
+## Seize dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -23,6 +23,14 @@ Le corps passe de 68 à 126 octets et le C expose un `switch(param_2)` à quatre
 cas. Les appels indirects internes aux blocs restent non résolus : retrouver
 le dispatch externe ne reconstitue pas automatiquement les fonctions
 appelées par chaque branche.
+
+Dans `0x19bddc0`, l’octet `[SP + 0x2c]` est borné `< 8` et réutilisé comme
+index d’une table de huit entrées. Plusieurs entrées rejoignent les mêmes
+blocs; le C montre la garde et la répartition des chemins.
+
+La fonction `0x19cbe48` réutilise aussi l’index borné `< 5` pour une seconde
+table à `0x18e1688`. J’ai limité la reconstruction à ses cinq entrées prouvées,
+même si d’autres pointeurs suivent immédiatement en mémoire.
 
 Dans `0x1978008`, le paramètre est borné sous `0x24`, puis son décalage de
 `3` est borné à neuf valeurs avant le dispatch. Les neuf cas sont visibles,

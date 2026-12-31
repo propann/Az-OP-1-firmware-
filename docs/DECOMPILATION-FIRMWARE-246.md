@@ -14,9 +14,9 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des quatorze dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des seize dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 936 810 octets de C et 559 697 instructions définies, dont 547 188 dans
+16 938 764 octets de C et 559 697 instructions définies, dont 547 188 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
@@ -32,8 +32,9 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Douze, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
-`0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38` et `0x1978132`, sont maintenant
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Quinze, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+`0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
+`0x191b606`, `0x19cc0c6` et `0x19bde3e`, sont maintenant
 bornés par l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
@@ -65,6 +66,23 @@ rangent dans le pointeur reçu, puis retournent. La fonction est maintenant
 nommée `shared_default_store`; le rôle métier du global demeure inconnu.
 Sa création augmente le nombre de fonctions de 4 885 à 4 886 sans modifier
 le code machine.
+
+### Dispatch `0x19bde3e`
+
+Dans `0x19bddc0`, un octet chargé depuis `[SP + 0x2c]` est comparé à `8`,
+puis cette même valeur est rechargée et utilisée pour indexer `0x18dfd40`.
+Les huit cibles sont dans le corps source; plusieurs indices partagent des
+blocs. Ghidra avait déjà six références et un `switch`; l’annotation fait
+apparaître la garde `< 8` autour des huit cas.
+
+### Dispatch `0x19cc0c6`
+
+Dans `0x19cbe48`, l’index calculé plus tôt est sauvegardé sur la pile et
+contrôlé `< 5` avant le premier dispatch. La seconde table `0x18e1688` recharge
+cette même valeur depuis la pile; ses cinq premiers indices concordent avec la
+borne et ses cibles sont dans le corps source. Les indices 0 à 4 sont visibles
+dans un second `switch`. Le balayage trouvait dix pointeurs contigus, mais
+seuls les cinq premiers sont inclus dans le plan, conformément à la borne.
 
 ### Dispatch `0x19cbf8e`
 
