@@ -14,16 +14,16 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des trois dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des six dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 934 047 octets de C et 559 697 instructions définies, dont 546 687 dans
+16 934 389 octets de C et 559 697 instructions définies, dont 547 041 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
 saut non récupérée et, pour 3 841, un saut indirect est traité comme appel.
 
 L’espace exécutable cartographié mesure 2 158 924 octets, dont 1 651 768
-définis en instructions et 507 156 indéfinis. Il reste 13 010 instructions
+définis en instructions et 507 156 indéfinis. Il reste 12 656 instructions
 définies hors des corps de fonction. L’export à 10 secondes avait échoué sur
 trois grandes fonctions; chacune a réussi à 60 secondes, sans échec ni
 exception dans l’export final. Les avertissements de décompilation restent
@@ -32,14 +32,15 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés
-sans borne automatique; un de ces cas, `0x1963598`, est maintenant borné par
-l’analyse du flot et documenté ci-dessus. Les autres restent à revue; 14 ont
-une base non résolue et un cas a des destinations
-invalides ou conflictuelles. Aucun de ces cas n’est attaché automatiquement
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été
+signalés sans borne automatique. Quatre, `0x1963598`,
+`0x19cbf8e`, `0x19e007c` et `0x19c8d74`, sont maintenant bornés par
+l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
+14 ont une base non résolue et un cas a des destinations invalides ou
+conflictuelles. Aucun de ces cas n’est attaché automatiquement
 sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
-rejoués dans le projet couvrent les tables bornées qui avaient été validées
-avant les deux réparations manuelles récentes.
+rejoués dans le projet couvrent les tables bornées qui avaient déjà été validées
+avant les réparations manuelles documentées ici.
 
 ### Dispatch `0x1a6c9dc`
 
@@ -66,6 +67,25 @@ nommée `shared_default_store`; le rôle métier du global demeure inconnu.
 Sa création augmente le nombre de fonctions de 4 885 à 4 886 sans modifier
 le code machine.
 
+### Dispatch `0x19cbf8e`
+
+La borne `R0 < 5` est suivie d’une sauvegarde de la même valeur, puis de sa
+relecture dans le registre d’index. Le plan contient cinq entrées vers cinq
+blocs; le corps de `0x19cbe48` passe de 1 480 à 2 076 octets. Les branches
+produisent un `switch` à cinq cas dans le C.
+
+### Dispatch `0x19e007c`
+
+Le code lit le champ à `P2 + 0x54`, contrôle cette valeur `< 5`, puis relit ce
+même champ comme index. Les cinq destinations exécutables donnent un
+`switch` à cinq cas. Le corps de `0x19dfecc` passe de 456 à 866 octets.
+
+### Dispatch `0x19c8d74`
+
+Le champ `[FP + 0x28]` est lu dans `R2`, contrôlé `< 4`, puis relu dans `P1`
+avant le calcul de la table. Les quatre indices ont trois destinations
+distinctes; le corps de `0x19c8d38` passe de 1 162 à 1 324 octets.
+
 ### Dispatch `0x1963598`
 
 Dans `0x196322c`, le dispatch utilise une table à `0x18d28c0`. Le flot autour
@@ -82,7 +102,7 @@ Ghidra; cela ne démontre pas que toutes les fonctions du firmware ont été
 trouvées ou que le C est fidèle dans chaque cas. Les 507 156 octets
 exécutables non définis peuvent inclure du remplissage, des données ou des
 zones qui ne se décodent pas comme du Blackfin. Un trou n’est donc pas
-automatiquement du code manquant. Les 13 010 instructions définies hors des
+automatiquement du code manquant. Les 12 656 instructions définies hors des
 corps de fonctions appellent aussi une revue ciblée.
 
 Pour avancer, les preuves utiles sont des symboles ou objets compatibles,

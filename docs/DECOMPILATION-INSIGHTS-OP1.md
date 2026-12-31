@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Trois dispatchs reconstruits
+## Six dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -29,6 +29,13 @@ le même flot. Ses 32 indices dirigent vers neuf blocs uniques et le C révèle
 des branches internes supplémentaires. Cela permet de suivre le contrôle sans
 modifier les octets du firmware; les appels indirects dans les blocs restent
 une limite distincte.
+
+Trois autres bornes ont été confirmées par le flot d’instructions :
+`0x19cbf8e` utilise une valeur vérifiée `< 5` et relue comme index;
+`0x19e007c` compare puis relit le même champ avec une borne de 5;
+`0x19c8d74` vérifie `< 4` sur le champ rechargé pour l’index. Les plans
+conservent leurs indices et leurs destinations; ces réparations font apparaître
+les branches dans le C et rattachent des blocs au bon corps.
 
 Un autre cas est un bloc partagé appelé neuf fois à `0x19b2604`, au milieu
 du corps Ghidra de `0x19b25d8`. Les octets font une opération simple : lire le
