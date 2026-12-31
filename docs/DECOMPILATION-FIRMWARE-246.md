@@ -14,9 +14,9 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des seize dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des dix-huit dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 938 764 octets de C et 559 697 instructions définies, dont 547 188 dans
+16 939 725 octets de C et 559 697 instructions définies, dont 547 188 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
@@ -32,9 +32,10 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Quinze, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Seize, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
-`0x191b606`, `0x19cc0c6` et `0x19bde3e`, sont maintenant
+`0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c` et
+`0x19db018`, sont maintenant
 bornés par l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
@@ -66,6 +67,18 @@ rangent dans le pointeur reçu, puis retournent. La fonction est maintenant
 nommée `shared_default_store`; le rôle métier du global demeure inconnu.
 Sa création augmente le nombre de fonctions de 4 885 à 4 886 sans modifier
 le code machine.
+
+### Dispatchs `0x19dac0c` et `0x19db018`
+
+Dans `0x19daa70`, le contenu d’un champ est contrôlé `< 4`, puis relu pour
+indexer la table `0x18e346c` à `0x19dac0c`. Les quatre cibles sont dans le
+corps source.
+
+Dans `0x19daf18`, une valeur chargée depuis `0x1aad644` est stockée dans
+`[P4]`, contrôlée `< 4`, puis rechargée pour indexer `0x18e34c0` à `0x19db018`.
+Les quatre cibles sont aussi dans le corps source. Les deux réparations
+confirment les gardes et les `switch`; elles n’ajoutent pas de références,
+car Ghidra avait déjà couvert les blocs.
 
 ### Dispatch `0x19bde3e`
 
