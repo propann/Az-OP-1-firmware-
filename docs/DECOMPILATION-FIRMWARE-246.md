@@ -14,9 +14,9 @@ Ces empreintes identifient les entrées; elles ne prouvent pas la justesse
 sémantique de la sortie.
 
 Après ajout des points d’entrée guidés, des 109 remplacements de tables
-validées, et des neuf dispatchs manuels documentés ci-dessous, l’export Ghidra
+validées, et des dix dispatchs manuels documentés ci-dessous, l’export Ghidra
 à 60 secondes par fonction a réussi pour les 4 886 fonctions. Il contient
-16 935 714 octets de C et 559 697 instructions définies, dont 547 169 dans
+16 935 836 octets de C et 559 697 instructions définies, dont 547 188 dans
 les corps. La validation structurelle confirme zéro instruction en section
 de données, zéro chevauchement et zéro instruction hors plage exécutable.
 Les fonctions avec avertissements sont 4 001; 3 832 ont encore une table de
@@ -32,9 +32,9 @@ nombreux.
 ## Tables vérifiées
 
 Le balayage a examiné 183 idiomes de saut indirect. Pour 119, base et bornes
-sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Sept, `0x1963598`, `0x19cbf8e`,
-`0x19e007c`, `0x19c8d74`, `0x1a0db1c`, `0x197159c` et `0x1a11224`, sont maintenant bornés par
-l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
+sont valides, mais les destinations étaient déjà couvertes. 49 cas ont été signalés sans borne automatique. Huit, `0x1963598`, `0x19cbf8e`, `0x19e007c`, `0x19c8d74`,
+`0x1a0db1c`, `0x197159c`, `0x1a11224` et `0x19edbec`, sont maintenant
+bornés par l’analyse du flot et documentés ci-dessous. Les autres restent à revue;
 14 ont une base non résolue et un cas a des destinations invalides ou
 conflictuelles. Aucun de ces cas n’est attaché automatiquement
 sur la seule base d’une séquence de pointeurs. Les 109 plans historiques
@@ -102,6 +102,15 @@ blocs distincts; le corps de `0x1970ee8` passe de 2 072 à 2 480 octets.
 La valeur de `[P3 + 0x18]` est chargée dans `R7` et contrôlée `< 4`, puis
 rechargée dans `P1` avant l’indexation. Quatre entrées produisent quatre
 références de saut; le corps de `0x1a11118` passe de 712 à 736 octets.
+
+### Dispatch `0x19edbec`
+
+Le champ `[P1 + 0xe4c]` est lu et contrôlé `< 4`, puis relu dans le registre
+utilisé pour indexer la table `0x18e6040`. Les quatre indices ont trois
+cibles distinctes; les indices 1 et 3 partagent une cible. Ghidra ajoute trois
+références de saut et étend le corps de `0x19edbb8` de 940 à 982 octets. Le C
+montre les branches distinctes pour les cas 0 et 2, les cas 1 et 3 rejoignant
+le même chemin.
 
 ### Dispatch `0x1963598`
 
