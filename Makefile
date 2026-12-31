@@ -15,8 +15,7 @@ test-tools:
 	python3 -m unittest tools/test_op1lab.py -v
 
 build:
-	./node_modules/.bin/tsc
-	./node_modules/.bin/vite build
+	npm run build   # tsc + vite, portable Windows/Linux (les scripts .bin ne le sont pas)
 
 check-tools:
 	./tools/check-study-tools.sh

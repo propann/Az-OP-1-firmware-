@@ -49,6 +49,11 @@ contextBridge.exposeInMainWorld('op1Desktop', {
     ipcRenderer.on('emulator:frame', listener);
     return () => ipcRenderer.removeListener('emulator:frame', listener);
   },
+  onEmulatorAudio: (handler) => {
+    const listener = (_event, audio) => handler(audio);
+    ipcRenderer.on('emulator:audio', listener);
+    return () => ipcRenderer.removeListener('emulator:audio', listener);
+  },
   onEmulatorState: (handler) => {
     const listener = (_event, state) => handler(state);
     ipcRenderer.on('emulator:state', listener);

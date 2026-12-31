@@ -929,6 +929,10 @@ app.whenReady().then(async () => {
   emulator.onFrame(frame => {
     if (!window.isDestroyed()) window.webContents.send('emulator:frame', frame);
   });
+  // Le SPORT du firmware (float32 stéréo) suit le même chemin que les frames.
+  emulator.onAudio(audio => {
+    if (!window.isDestroyed()) window.webContents.send('emulator:audio', audio);
+  });
 
   if (process.env.OP1_SMOKE === '1') {
     // mode verification automatisee : on charge, on rapporte, on quitte

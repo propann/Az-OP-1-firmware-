@@ -231,6 +231,12 @@ export interface EmulatorFrame {
   pixels: ArrayBuffer;
 }
 
+/** SPORT de l'émulateur : float32 stéréo en base64, ~100 ms invité par salve. */
+export interface EmulatorAudio {
+  frames: number;
+  pcm: string;
+}
+
 /** WAV écrit dans l'atelier (entrée ligne). */
 export interface RecordingSaved {
   relative: string;
@@ -276,6 +282,7 @@ export interface DesktopApi {
   emulatorStart(options?: { profileId?: string; dir?: string; ldr?: string }): Promise<{ ok: boolean; already?: boolean; reason?: string }>;
   emulatorProfiles(): Promise<EmulatorProfile[]>;
   onEmulatorFrame(handler: (frame: EmulatorFrame) => void): () => void;
+  onEmulatorAudio(handler: (audio: EmulatorAudio) => void): () => void;
   onEmulatorState(handler: (state: Partial<EmulatorStatus>) => void): () => void;
 }
 

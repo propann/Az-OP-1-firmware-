@@ -70,7 +70,11 @@ Deux surfaces, une seule base de code :
 | Fichier | Contenu |
 |---|---|
 | `README.md` | présentation et usage de la boîte à outils |
-| `docs/DESKTOP.md` | **l'application de bureau** : workspace, appareil, panneau, MIDI, crochets de capture |
+| `docs/DESKTOP.md` | **l'application de bureau** : parcours Source → Modifications → Contrôle / export, Avancé, workspace, appareil, panneau, MIDI, crochets de capture |
+| `docs/ATELIER-SIMPLE-2026-12-30.md` | **le parcours simple de l'atelier** (autre IA, fusionné) : chaque étape, ses limites, la recette navigateur |
+| `docs/ATELIER-PARCOURS-REEL-2026-12-31.md` | **import → extraction → remplacement → repack → relecture** (autre IA, fusionné) : ce qui est réellement branché, et les corrections de fond |
+| `docs/AUDIT-EMULATION-BF524-2026-12-30.md` | **audit de l'émulation BF524** (autre IA, fusionné) : chargeur LDR, FINAL/INIT/FILL, reset, causes classées P0/P1 |
+| `docs/COMPARATIF-EMULATEURS-OP1-2026-12-30.md` | les émulateurs OP-1 existants et leurs forks, comparés |
 | `docs/AUDIO-OP1.md` | **le son de l'appareil** : USB vs jack, doc officielle, endpoints Windows, spectre du bourdonnement, guetteur |
 | `docs/EMULATION-OP1EMU.md` | ce que l'émulateur fait vraiment, mesures et limites |
 | `docs/ETUDE-SONS-OP1.md` | **où sont les sons des kits** : 163 kits de la bibliothèque, 3 459 tranches, positions mesurées (outil `tools/op1drumstudy.py`) |
@@ -108,6 +112,11 @@ public/op1/panel.svg          panneau réel de l'OP-1 (op1emu, MIT) — voir §8
 tools/op1emu/boot.mjs        boot headless de l'émulateur, hors de l'app
 tools/verify_knl.py          un plugin kennel contre un lien bfin-elf-ld (à lancer là où la chaîne existe)
 tools/op1rhythms.py          la musique du plugin : 62 styles × 24 variations, engendre rythmes_bars.h
+src/studio/devupd.ts         l'installation d'un plugin par SysEx (trame, session, acquittements)
+src/editor/workspaceFlow.ts  les étapes du parcours simple, leurs conditions et leurs blocages
+electron/firmware-import.cjs l'import d'un .op1 dans le corpus, par lien exclusif, avec empreinte
+electron/study-files.cjs     la copie d'étude : lecture, remplacement, suppression, relecture
+tools/recipes/workspace_ui.py la recette navigateur (Playwright) : parcours web + IPC simulé
 ```
 
 ## 6. Convention des sons (batterie) — à respecter
@@ -141,6 +150,15 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
 **Fonctionne, avec preuves :**
 
 - App de bureau installée : `packaged: true`, workspace, corpus de firmwares, appareil.
+- **L'application se construit et démarre, mesuré le 2026-12-30** : `npm run build` (tsc + vite,
+  834,6 kB de JS, avertissement de taille non bloquant), `OP1_SMOKE=1 npx electron .` →
+  `{"smoke":"ok", electron 33.4.11, preload true, dist true}` **sans fenêtre**. `make test`
+  passe sur Windows : **285 tests TypeScript (31 fichiers)** + 11 + 17 + 16 + 12 tests Python.
+  La recette navigateur passe aussi : `python tools/recipes/workspace_ui.py --browser
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"` → `PASS WEB` + `PASS IPC
+  simulé`, source intacte. Deux corrections Windows ont été nécessaires : `make build` appelle
+  `npm run build` (les scripts `node_modules/.bin` ne s'exécutent pas en Git Bash) et la recette
+  lance vite par `node` et ne garde `--single-process/--no-zygote` que sous Linux.
 - OP-1 branché **en mode MIDI** (`USB\VID_2367&PID_0004&MI_00`, aucun volume disque) : Web MIDI
   opérationnel, port `OP-1` en entrée et en sortie, **120 BPM** déduits de l'horloge.
 - Panneau réel piloté : touches allumées, arcs d'encodeurs, écran du firmware dans la découpe

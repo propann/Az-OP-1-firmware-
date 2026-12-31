@@ -31,3 +31,26 @@ Les tests unitaires couvrent la lecture source, la relation rapport/source, les 
 - 228 tests TypeScript (25 fichiers) et 44 tests Python réussis ; build Vite/TypeScript réussi (avertissement non bloquant sur la taille du JS).
 - Chromium web : sélection/CRC/SHA, rapport concordant et divergent, filtre/pagination, sélection conservée et export du plan, édition d'écran avec conservation, import SVG, modification et export binaire exact, navigation et mode avancé ; captures à 390 px sans débordement horizontal.
 - Chromium avec IPC simulé : source et extraction, remplacement et filtrage de ressource, conservation de l'étude, invalidation de plan et blocage pendant une opération. Aucun transfert effectué, aucun appel réseau externe abouti, aucun `pageerror`.
+
+### Mesure sous Windows 11, le 2026-12-30 (GAMMA)
+
+La recette a d'abord échoué pour deux raisons de portabilité, corrigées depuis :
+
+- `node_modules/.bin/vite` est un script shell : `subprocess` le refuse (`WinError 193`). La recette
+  lance maintenant `node node_modules/vite/bin/vite.js`, et `make build` appelle `npm run build`
+  (même cause pour `./node_modules/.bin/tsc`).
+- `--single-process --no-zygote` font tomber Chromium/Edge au premier `goto`
+  (`TargetClosedError`) : ces deux drapeaux ne sont plus passés que sous Linux.
+
+Commande mesurée, avec le navigateur présent sur la machine :
+
+```sh
+python tools/recipes/workspace_ui.py \
+  --browser "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" \
+  --captures "$TEMP/op1-captures"
+# PASS WEB / PASS IPC simulé / PASS : ... aucun appel réseau externe abouti.
+```
+
+État du dépôt après fusion de ce lot : `make test` → **285 tests TypeScript (31 fichiers)** et
+44 tests Python ; `make build` OK ; `OP1_SMOKE=1 npx electron .` → `smoke: ok`, `preload: true`,
+`dist: true`, sans fenêtre.

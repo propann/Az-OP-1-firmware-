@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -267,7 +268,9 @@ def main():
             sock.bind(('127.0.0.1',0))
             port=sock.getsockname()[1]
         url=f'http://127.0.0.1:{port}/'
-        server=subprocess.Popen([str(ROOT/'node_modules/.bin/vite'),'preview','--host','127.0.0.1','--port',str(port),'--strictPort'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+        # Sous Windows, node_modules/.bin/vite est un script shell (WinError 193) : on passe par node.
+        vite=[shutil.which('node') or 'node',str(ROOT/'node_modules'/'vite'/'bin'/'vite.js')]
+        server=subprocess.Popen([*vite,'preview','--host','127.0.0.1','--port',str(port),'--strictPort'],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             for _ in range(50):
                 try:
@@ -276,7 +279,11 @@ def main():
             else: raise RuntimeError('Preview inaccessible')
             with sync_playwright() as p:
                 for recipe in (web_recipe,desktop_recipe):
-                    browser=p.chromium.launch(executable_path=args.browser,args=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--single-process','--no-zygote'])
+                    # Windows : --single-process/--no-zygote font tomber le navigateur au premier
+                    # chargement (TargetClosedError) ; on ne les garde que sous Linux.
+                    flags=['--no-sandbox','--disable-dev-shm-usage','--disable-gpu']
+                    if sys.platform.startswith('linux'): flags += ['--single-process','--no-zygote']
+                    browser=p.chromium.launch(executable_path=args.browser,args=flags)
                     try:
                         recipe(browser,url,work,source_hash,*([args.captures] if recipe==web_recipe else []))
                     finally: browser.close()

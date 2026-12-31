@@ -42,6 +42,22 @@ export const MachineScreenPanel: React.FC = () => {
   }, [api]);
 
   // Émulateur : on lit son état sans le démarrer, et on garde la dernière image reçue.
+  // Le SPORT (float32 stéréo du firmware) se joue par files : chaque salve est planifiée
+  // à la suite de la précédente ; tant que l'émulation est plus lente que le temps réel,
+  // la file se vide entre deux salves et on entend le son par tronçons — à vitesse réelle
+  // elle serait continue.
+  const audioOut = React.useRef<{ ctx: AudioContext | null; next: number }>({ ctx: null, next: 0 });
+  const ensureAudio = useCallback(() => {
+    if (!audioOut.current.ctx) {
+      const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (Ctor) audioOut.current.ctx = new Ctor({ sampleRate: 44100 });
+    }
+    if (audioOut.current.ctx && audioOut.current.ctx.state === 'suspended') {
+      void audioOut.current.ctx.resume();
+    }
+    return audioOut.current.ctx;
+  }, []);
+
   useEffect(() => {
     if (!api) return undefined;
     let alive = true;
@@ -51,8 +67,31 @@ export const MachineScreenPanel: React.FC = () => {
     const offState = api.onEmulatorState(partial => {
       setEmulator(previous => (previous ? { ...previous, ...partial } : (partial as EmulatorStatus)));
     });
-    return () => { alive = false; offFrame(); offState(); };
-  }, [api]);
+    const offAudio = api.onEmulatorAudio(salve => {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const bytes = Uint8Array.from(atob(salve.pcm), c => c.charCodeAt(0));
+      const interleaved = new Float32Array(bytes.buffer);
+      const frames = interleaved.length >> 1;
+      if (frames <= 0) return;
+      const buffer = ctx.createBuffer(2, frames, 44100);
+      const left = new Float32Array(frames);
+      const right = new Float32Array(frames);
+      for (let i = 0; i < frames; i += 1) {
+        left[i] = interleaved[i * 2];
+        right[i] = interleaved[i * 2 + 1];
+      }
+      buffer.copyToChannel(left, 0);
+      buffer.copyToChannel(right, 1);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      const at = Math.max(ctx.currentTime + 0.05, audioOut.current.next);
+      source.connect(ctx.destination);
+      source.start(at);
+      audioOut.current.next = at + buffer.duration;
+    });
+    return () => { alive = false; offFrame(); offState(); offAudio(); };
+  }, [api, ensureAudio]);
 
   const load = useCallback(async (path: string) => {
     if (!api || !path) return;
@@ -214,6 +253,7 @@ export const MachineScreenPanel: React.FC = () => {
             disabled={emulatorBusy || emulator?.running}
             onClick={() => {
               if (!api) return;
+              ensureAudio(); // le geste utilisateur autorise le contexte audio du panneau
               setEmulatorBusy(true);
               api.emulatorStart(selectedProfile ? { profileId: selectedProfile } : undefined)
                 .then(result => {

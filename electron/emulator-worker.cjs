@@ -120,7 +120,26 @@ async function start() {
   diag('createOp1 ok');
   const nand = op1.stringToNewUTF8('/store/nand.bin');
   const ldr = op1.stringToNewUTF8('/data/prog.ldr');
-  const started = op1._op1_start(nand, ldr, DETERMINISTIC | NAND_SNAPSHOT, 0, 0);
+  // Anneau audio de 20 ms : le firmware peut se bloquer sur un anneau que personne ne
+  // vide (voir boot.mjs de l'émulateur). onAudio accumule le SPORT float32 stéréo et
+  // l'expédie au panneau par salves (~100 ms invité) ; la consommation est rapportée
+  // au module pour que l'anneau tourne.
+  let audioTotal = 0;
+  let audioSalvo = [];
+  op1.onAudio = (pointer, count) => {
+    audioSalvo.push(new Float32Array(op1.HEAPU8.buffer, pointer, count * 2).slice());
+    audioTotal += count;
+    op1._op1_audio_report(audioTotal, 1);
+    if (audioSalvo.reduce((n, c) => n + c.length, 0) >= 4410 * 2) {
+      const floats = audioSalvo.reduce((n, c) => n + c.length, 0);
+      const pcm = new Float32Array(floats);
+      let off = 0;
+      for (const c of audioSalvo) { pcm.set(c, off); off += c.length; }
+      audioSalvo = [];
+      send('audio', { frames: audioTotal, pcm: Buffer.from(pcm.buffer).toString('base64') });
+    }
+  };
+  const started = op1._op1_start(nand, ldr, DETERMINISTIC | NAND_SNAPSHOT, 0, 20);
   op1._free(nand);
   op1._free(ldr);
   if (started !== 0) throw new Error("op1_start a échoué");

@@ -95,6 +95,7 @@ let runningInfo = null; // ce qui tourne vraiment (profil ou variables d'env)
 let state = { state: 'arrêté', frames: 0, guestSeconds: 0 };
 const listeners = new Set();
 const frameListeners = new Set();
+const audioListeners = new Set();
 
 /** Un message venant du processus fils : mêmes types que l'ancien fil d'exécution. */
 function handle(message) {
@@ -109,6 +110,11 @@ function handle(message) {
       try { listener({ width: message.width, height: message.height, pixels }); } catch { /* idem */ }
     }
     broadcast({ frames: (state.frames ?? 0) + 1 });
+  } else if (message.type === 'audio') {
+    // SPORT float32 stéréo en base64 : on transmet tel quel au panneau qui le joue.
+    for (const listener of audioListeners) {
+      try { listener({ frames: message.frames, pcm: message.pcm }); } catch { /* idem */ }
+    }
   } else if (message.type === 'status') {
     broadcast({ state: message.state, frames: message.frames ?? state.frames, guestSeconds: message.guestSeconds ?? state.guestSeconds });
   } else if (message.type === 'log') {
@@ -122,6 +128,12 @@ function handle(message) {
 function onFrame(listener) {
   frameListeners.add(listener);
   return () => frameListeners.delete(listener);
+}
+
+/** Abonnement au SPORT (float32 stéréo, base64) : le panneau le joue. */
+function onAudio(listener) {
+  audioListeners.add(listener);
+  return () => audioListeners.delete(listener);
 }
 
 function broadcast(event) {
@@ -238,4 +250,4 @@ function status() {
   return { ...state, running: Boolean(child), dir: info.dir, ldr: info.ldr, files: info.files, ready: info.ready };
 }
 
-module.exports = { start, stop, key, tap, status, onState, onFrame, emulatorFiles, emulatorDirectory, emulatorProfiles };
+module.exports = { start, stop, key, tap, status, onState, onFrame, onAudio, emulatorFiles, emulatorDirectory, emulatorProfiles };
