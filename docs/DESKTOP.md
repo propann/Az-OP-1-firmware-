@@ -215,6 +215,17 @@ OP1_EMU_LDR=boot245.ldr` (132 images mesurées sans fenêtre, écran final struc
 `docs/EMULATION-OP1EMU.md`). L'émulateur tourne dans un **processus Node fils** : le V8
 d'Electron crashe en natif sur le module recompilé, et le fils isole l'atelier d'un crash.
 
+### L'audio du firmware sort (preuve du 2026-12-30)
+
+Le SPORT du Blackfin est câblé jusqu'aux haut-parleurs du panneau : le worker relit la mémoire
+audio dans un anneau de 20 ms et pousse des salves float32 (~100 ms de temps invité) sur le canal
+`emulator:audio`, l'atelier les joue dans un AudioContext 44,1 kHz (repris au clic
+« démarrer »). Preuve de transport : `tools/test-worker-audio.mjs` mesure **11 salves,
+50 700 frames SPORT** en un run. L'état du panneau affiche le compteur « N salve(s) SPORT » et le
+rapport smoke remonte `audioSalves` / `audioFrames`. La note jouée sur le synth sort à la bonne
+hauteur mais **pas en temps réel** : régime établi mesuré à 1,38× (tier chaud), le son arrive par
+tronçons.
+
 ## MIDI : l'OP-1 branché pilote l'atelier
 
 L'OP-1 se présente à Windows comme **une interface MIDI**, pas comme un disque : `VID_2367`
@@ -289,13 +300,15 @@ Aucune confirmation ne remonte : les libellés disent « envoyé », jamais « j
 
 ### Ce que ce n'est pas
 
-Les messages ne font pas encore **sonner** l'émulateur : le son de la machine ne s'obtient pas par
-l'USB (voir la section suivante), il faut le jack. En revanche, ils **pilotent bien le cœur Blackfin
-émulé** : mesuré, `t1` (bank 3, pin 6) fait passer l'écran émulé de `TE-BOOT v2.28` à
-`=== Firmware Upload ===`. Le clavier du panneau, les notes MIDI et les impulsions d'encodeur
-arrivent tous par `op1_key(bank, pin, pressed, instantMs)` — le 4ᵉ argument est un **instant de temps
-invité en millisecondes**, pas un délai : passer `0` programme l'appui avant le menu, et rien ne
-semble se produire.
+Le son de la machine ne s'obtient pas par l'USB (voir la section suivante), il faut le jack —
+mais les messages **font bien sonner l'émulateur** désormais : le clavier du panneau, les notes
+MIDI et les impulsions d'encodeur arrivent tous par `op1_key(bank, pin, pressed, delayMs)`, la
+même voie que la preuve de touche (`t1` fait passer l'écran émulé de `TE-BOOT v2.28` à
+`=== Firmware Upload ===` ; sur le firmware 2.45, un tap synth déclenche la note c4, do
+130,8 Hz mesuré dans le SPORT — voir `docs/EMULATION-OP1EMU.md`). Le 4ᵉ argument est un
+**délai relatif en millisecondes** (« après le prochain regard du CPU »), pas un instant de
+temps invité : passer `0` presse la touche à la fois ; lui passer l'horloge invité repoussait
+l'appui après la fin du run — c'était notre bug d'harnais, corrigé le 2026-12-30.
 
 ## Le son de la machine
 

@@ -51,6 +51,7 @@ const createOp1 = (await import(pathToFileURL(path.join(here, 'op1emu-web.mjs'))
 
 let lastFrame = null;
 let frameCount = 0;
+let audioFrames = 0;
 
 const op1 = await createOp1({
   print: line => console.log(line),
@@ -93,12 +94,79 @@ console.log('[boot] existe ?', FS.analyzePath(nandPath).exists);
 
 const nand = op1.stringToNewUTF8(nandPath);
 const ldr = op1.stringToNewUTF8(ldrFile ? '/data/prog.ldr' : '');
-const started = op1._op1_start(nand, ldr, DETERMINISTIC | NAND_SNAPSHOT, 0, 0);
+// L'audio de l'émulateur : on le consomme et on le jette. Sans cela, le firmware peut se bloquer
+// sur un anneau audio que personne ne vide (voir web/worker.js d'op1emu).
+const audioMs = Number(options.audio ?? 20);
+if (audioMs > 0) {
+  op1.onAudio = (pointer, count) => {
+    audioFrames += count;
+    op1._op1_audio_report(audioFrames, 1);
+  };
+}
+const started = op1._op1_start(nand, ldr, DETERMINISTIC | NAND_SNAPSHOT, 0, audioMs > 0 ? audioMs : 0);
 op1._free(nand);
 op1._free(ldr);
 if (started !== 0) throw new Error("op1_start a échoué");
 op1._op1_accel(100, -100, 500);
 op1._op1_volume(128);
+// --tier N : activer le tier chaud (recompilation tier-1 des blocs demarres N fois)
+// + le pipeline leger. Desactive par defaut dans le module (seuil = UINT32_MAX).
+if (options.tier) {
+  op1._op1_tiering(Number(options.tier), 0);
+  op1._op1_light_tier1(1);
+  console.log(`[boot] tier chaud actif : seuil ${options.tier}, pipeline leger`);
+}
+
+// Une touche à envoyer, par son nom du panneau (t1, synth, c4…), à un instant donné du temps invité.
+let tap = null;
+if (options.tap) {
+  // gui/ui.json du clone amont : deploiement emu/test-XXX (deux etages) ou copie
+// versionnee labo-web/tools/op1emu (trois) — on prend le premier qui existe.
+const uiJsonUrl = ['../../repos/op1emu_op1emu/gui/ui.json', '../../../repos/op1emu_op1emu/gui/ui.json']
+  .map(candidate => new URL(candidate, import.meta.url))
+  .find(url => fs.existsSync(url));
+  const ui = JSON.parse(fs.readFileSync(uiJsonUrl, 'utf8'));
+  const entry = ui.buttons[options.tap];
+  if (!entry) throw new Error(`bouton inconnu : ${options.tap}`);
+  tap = { name: options.tap, bank: entry.gpio[0], pin: entry.gpio[1], at: Number(options['tap-at'] ?? 2) };
+}
+let tapDone = false;
+
+// Une séquence de touches, une image écrite après chacune : c'est ainsi qu'on identifie la touche
+// qu'un menu attend, sans deviner.
+const sequence = options.seq ? String(options.seq).split(',').map(name => name.trim()).filter(Boolean) : [];
+const sequenceUi = sequence.length > 0
+  ? JSON.parse(fs.readFileSync(uiJsonUrl, 'utf8')).buttons
+  : null;
+const seqState = { index: 0, nextAt: Number(options['seq-at'] ?? 3), releasedAt: 0, step: 0 };
+const seqGap = Number(options['seq-gap'] ?? 1.5);
+
+function runSequence(nowNs) {
+  const seconds = nowNs / 1e9;
+  if (seqState.index >= sequence.length) return;
+  const name = sequence[seqState.index];
+  const entry = sequenceUi[name];
+  if (!entry) throw new Error(`bouton inconnu : ${name}`);
+  const [bank, pin] = entry.gpio;
+
+  if (seqState.step === 0 && seconds >= seqState.nextAt) {
+    // op1_key(bank, pin, pressed, delayMs) : delayMs est RELATIF (« apres le prochain
+    // regard du CPU »). On est deja au bon instant invité (seconds >= nextAt) : presser
+    // maintenant, relacher 150 ms plus tard.
+    op1._op1_key(bank, pin, 1, 0);
+    op1._op1_key(bank, pin, 0, 150);
+    seqState.step = 1;
+    seqState.releasedAt = seconds + 0.05;
+    return;
+  }
+  if (seqState.step === 1 && seconds >= seqState.releasedAt + seqGap) {
+    if (lastFrame) writePng(path.join(here, `seq-${seqState.index + 1}-${name.replace('#', 'd')}.png`), lastFrame);
+    console.log(`[boot] seq ${seqState.index + 1}/${sequence.length} : ${name} (bank ${bank} pin ${pin})`);
+    seqState.index += 1;
+    seqState.step = 0;
+    seqState.nextAt = seqState.releasedAt + seqGap;
+  }
+}
 
 const begin = performance.now();
 let slices = 0;
@@ -107,11 +175,20 @@ while (op1._op1_frames() < framesWanted && op1._op1_guest_ns() < guestSeconds * 
     console.log('[boot] l\'émulation a rendu la main');
     break;
   }
+  runSequence(op1._op1_guest_ns());
+  if (tap && !tapDone && op1._op1_guest_ns() >= tap.at * 1e9) {
+    // op1_key(bank, pin, pressed, delayMs) : delayMs est RELATIF (« apres le prochain
+    // regard du CPU »), pas un horodatage invité. Presser maintenant, relacher 150 ms plus tard.
+    op1._op1_key(tap.bank, tap.pin, 1, 0);
+    op1._op1_key(tap.bank, tap.pin, 0, 150);
+    tapDone = true;
+    console.log(`[boot] touche ${tap.name} envoyee (bank ${tap.bank} pin ${tap.pin}) a ${tap.at} s`);
+  }
   slices += 1;
   if (slices % 200 === 0) {
     console.log('[boot] ... guest_s=' + (op1._op1_guest_ns() / 1e9).toFixed(1) +
                 ' frames=' + op1._op1_frames() + ' vues=' + frameCount +
-                ' packets=' + op1._op1_packets() +
+                ' packets=' + op1._op1_packets() + ' audio=' + audioFrames +
                 ' rss=' + Math.round(process.memoryUsage().rss / 1048576) + ' Mo');
   }
 }

@@ -12,9 +12,12 @@ Le projet fournit aujourd'hui un analyseur de formats, un petit émulateur CPU
 expérimental, et — depuis le 2026-12-30 — un **émulateur de machine** :
 `op1emu` (MIT, module WebAssembly) **boote le firmware OP-1 2.45 réel** avec
 son contenu d'usine et son interface dessinée (`docs/EMULATION-OP1EMU.md`).
-Les touches, elles, n'atteignent pas le firmware (chaîne INT des expanders à
-corriger dans op1emu). Le statut « émulateur OP-1 fonctionnel » au sens strict
-reste conditionné aux critères ci-dessous.
+Depuis la nuit du 2026-12-30 : **les touches atteignent le firmware** (trois
+défauts MCP23017 corrigés selon l'audit, temporisation des taps réparée), **le
+2.46 et Hundekraft atteignent leur UI**, et **le SPORT sort** — la note jouée
+est mesurée dans le flux (do 130,8 Hz, harmoniques 1×/2×/3×/4×), l'atelier la
+joue par ses haut-parleurs. Vitesse mesurée : boot ~2-4× ralenti, régime établi
+**1,38×** avec le tier chaud.
 
 ## Corrections issues de l’audit
 

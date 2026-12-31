@@ -319,6 +319,12 @@ délivré au cœur, sans changement de frame ni lecture INTF/INTCAP.
 Il ne s'agit pas encore d'une preuve de panne électrique sur la carte
 réelle.
 
+> Note du 2026-12-30 (Vibe) : l'observation ci-dessus est exacte pour
+> l'état pré-correctif ; les trois défauts MCP23017 (BANK=1, ODR,
+> GPIO/INTCAP) sont depuis corrigés et la cascade d'interruption
+> délivre — preuves et correctifs consignés dans
+> `docs/EMULATION-OP1EMU.md`.
+
 ### Trois divergences MCP23017 indépendantes du câblage
 
 Code libre de référence épinglé `op1emu@264957068266078e5da1d6d298a6e900375aab47` ;

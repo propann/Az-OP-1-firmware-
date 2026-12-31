@@ -277,15 +277,18 @@ ligne) et sont **sauvegardées avec le son** (format v3, les sauvegardes v1 et v
 
 **Ne fonctionne pas / pas prouvé :**
 
-- **Les touches n'atteignent pas le firmware** (2026-12-30 soir, expérience contrôlée A/B) :
-  `t1`/`tape` pressées 150-600 ms à ~5 s invité, run témoin sans touche — écran **identique**
-  dans tous les cas (`a9aa6ed5…`). Le firmware n'arme que les interruptions des expanders
-  (`0x21`-`0x26` jamais relus après l'init ; trace I2C mesurée) et ne lit aucun INTCAP/INTF
-  après le tap : la chaîne INT de `cpu.cpp` (INTA → porte OU → Port G0, câblage **FIXME deviné
-  en amont**) ne délivre pas. Le MIDI de l'app et le clavier jouable restent sans effet sur le
-  firmware jusqu'à correction — **ils marchent dans le menu te-boot** (preuve : le menu navigue).
+- ~~Les touches n'atteignent pas le firmware~~ **Corrigé le 2026-12-30 nuit** (voir
+  `docs/EMULATION-OP1EMU.md`) : les trois défauts MCP23017 de l'audit (BANK=1, ODR,
+  INTCAP) cassaient la cascade d'interruption, et nos harnais passaient l'horloge invité
+  comme délai à `op1_key` (le délai est **relatif**) — les taps atterrissaient après la
+  fin du run. Corrigé : l'ISR lit la touche (`0x23 : bf` = T1), l'écran change au tap
+  synth (dans l'app aussi, preuve smoke), et la note jouée sort dans le SPORT (do
+  130,8 Hz, harmoniques mesurés ; `note.wav`). Le MIDI suit la même voie `op1_key`.
 - L'identification fine des écrans du firmware (quel mode, quel menu) reste à faire : le
-  décodeur de police ne reconnaît pas tous les glyphes. L'audio émulé n'est pas prouvé.
+  décodeur de police ne reconnaît pas tous les glyphes. ~~L'audio émulé n'est pas prouvé~~
+  **prouvé le 2026-12-30** : le SPORT coule dès l'écran synth, la note c4 y est mesurée,
+  et l'atelier la joue (l'audio n'est **pas temps réel** : régime établi à 1,38×, la note
+  sort par tronçons à la bonne hauteur).
 - **Aucune écriture sur l'appareil** : pas de flash, pas de dépôt de plugin sans ordre explicite.
 - Le firmware **hybride 2.46** (`analysis/OP1_vdk_246_hybridL1.ldr`) crashe dans l'émulateur
   (`Data alignment fault` sur les tranches incertaines) — réservé à l'analyse, ne pas booter avec.
