@@ -35,9 +35,9 @@ joue par ses haut-parleurs. Vitesse mesurée : boot ~2-4× ralenti, régime éta
 ## Limites bloquant le démarrage d’un firmware réel
 
 > **État du 2026-12-30** : cette liste décrivait le cœur TypeScript et le port QEMU.
-> Pour `op1emu` (retenu comme émulateur de machine), le firmware 2.45 démarre
-> effectivement — limites restantes pour lui : intégration dans l’application,
-> identification fine des écrans, validation différentielle, audio non prouvé.
+> Pour `op1emu`, les preuves de boot, écran, clavier et audio sont consignées
+> dans `docs/EMULATION-OP1EMU.md`. Restent l’identification fine des écrans,
+> la validation différentielle et la reproductibilité sur plusieurs firmwares.
 
 Pour le cœur TypeScript et le port QEMU public :
 
@@ -46,7 +46,9 @@ Pour le cœur TypeScript et le port QEMU public :
 - Pas de modèle BF524 complet dans le port QEMU public étudié.
 - Cartographie OP-1 des périphériques non vérifiée par traces.
 - Pas de décompression LZMA/TAR embarquée dans le navigateur.
-- Pas de NAND, contrôleur clavier, audio codec, USB boot et écran fidèles.
+- Le cœur TypeScript simplifié ne modélise pas NAND, codec audio, USB boot ni écran fidèle.
+  Ces composants existent dans le backend machine `op1emu`, avec les limites détaillées
+  dans le rapport de preuve.
 - Pas de suite différentielle contre GNU Simulator ou matériel réel.
 
 ## Critères avant d’écrire « émulateur OP-1 fonctionnel »
@@ -61,13 +63,13 @@ Pour le cœur TypeScript et le port QEMU public :
   (`prov245.png`, recette reproductible au bit près).
 - L’audio et l’écran proviennent des sorties du firmware, pas d’une animation
   parallèle créée par l’interface. **Écran : fait** (framebuffer PPI ; le firmware
-  dessine, y compris dans l'atelier). **Touches : pas prouvées** — délivrées au cœur,
-  mais le firmware ne les voit pas (expérience contrôlée A/B, `tap1.png` repris :
-  cet écran était la progression du boot, pas l'effet de la touche). **Audio :
-  pas prouvé.**
+  dessine, y compris dans l’atelier). **Touches et audio : faits mesurés** dans op1emu
+  avec le firmware 2.45; voir les traces ISR, changement d’écran et analyse du flux SPORT
+  dans `docs/EMULATION-OP1EMU.md`. La comparaison différentielle au matériel reste à faire.
 - Trois versions de firmware fournies par l’utilisateur produisent des traces
-  de démarrage reproductibles. **Une version prouvée** (2.45) ; l’hybride 2.46
-  crashe (tranches L1 incertaines — analyse seulement, ne pas booter).
+  de démarrage reproductibles. **2.45, 2.46 déchiffré et Hundekraft démarrent**
+  selon les mesures consignées dans `docs/EMULATION-OP1EMU.md`. L’hybride 2.46
+  à tranches L1 incertaines crashe et reste réservé à l’analyse.
 
 ## Backend retenu
 
