@@ -55,6 +55,7 @@ export interface CorpusItem {
   format?: string | null;
   member_count?: number | null;
   crc32_valid?: boolean | null;
+  valid?: boolean | null;
   crc32?: string | null;
   error?: string | null;
 }
@@ -245,8 +246,9 @@ export interface DesktopApi {
   listWorkspace(): Promise<WorkspaceListing>;
   discoverFirmware(pageUrl: string): Promise<DiscoverResult>;
   fetchFirmware(url: string): Promise<FetchResult>;
+  importFirmware?(): Promise<(FetchResult & { member_count: number; already: boolean }) | null>;
   inspectArchive(filePath: string): Promise<PythonRun>;
-  unpackArchive(filePath: string, targetName: string): Promise<PythonRun>;
+  unpackArchive(filePath: string, targetName: string, expectedSha256: string): Promise<PythonRun>;
   repackArchive(studyName: string, outputName: string): Promise<PythonRun>;
   compareArchives(a: string, b: string): Promise<PythonRun>;
   importPlugins(): Promise<{ imported: string[] }>;
@@ -299,7 +301,8 @@ export function summarizeRun(run: PythonRun): string {
     const firstLine = run.stdout.trim().split('\n')[0] ?? '';
     return firstLine.slice(0, 240) || 'terminé';
   }
-  const errorLine = run.stderr.trim().split('\n').slice(-1)[0] ?? '';
+  const parsed = parseJsonStdout<{error?: string}>(run.stdout);
+  const errorLine = (typeof parsed?.error === 'string' ? parsed.error : run.stderr.trim().split('\n').slice(-1)[0]) || 'aucun détail fourni';
   return `échec (code ${run.code}) : ${errorLine.slice(0, 240)}`;
 }
 

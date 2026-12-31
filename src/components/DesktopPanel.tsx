@@ -13,7 +13,7 @@ import {
 } from '../studio/hundekraft';
 
 import { devicePlanKey, studyDirectoryName, type DesktopSection, type FirmwareSource } from '../editor/workspaceFlow';
-import { parseArchiveReport } from '../editor/archiveReport';
+
 import { classifyResource } from '../editor/resourceReport';
 
 interface DesktopPanelProps {
@@ -100,14 +100,19 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
   const [builds, setBuilds] = useState<WorkshopBuilds | null>(null);
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [failure, setFailure] = useState('');
+  const [corpusError, setCorpusError] = useState('');
+  const [rebuild, setRebuild] = useState<{name: string; sha256:string; size:number; crc32:string} | null>(null);
   const [showLog, setShowLog] = useState(false);
 
   const say = useCallback((line: string) => setLog(prev => [line, ...prev].slice(0, 60)), []);
   const volume = scan?.volumes.find(item => item.id === volumeId) ?? scan?.volumes[0] ?? null;
 
   const run = async (name: string, action: () => Promise<void>) => {
-    setBusy(name);
-    try { await action(); } catch (error) { say(`${name} : ${(error as Error).message}`); } finally { setBusy(null); }
+    setBusy(name); setFailure('');
+    try { await action(); } catch (error) {
+      const message = `${name} : ${(error as Error).message}`; setFailure(message); say(message);
+    } finally { setBusy(null); }
   };
 
   const refresh = useCallback(async () => {
@@ -159,12 +164,12 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
     api.firmwareCorpus()
       .then(result => {
         if (!alive) return;
-        setCorpus(result);
+        setCorpus(result); setCorpusError('');
         setDiffA(current => current || result.items[0]?.path || '');
         setDiffB(current => current || result.items[1]?.path || '');
         setHfFirmware(current => current || result.items[0]?.path || '');
       })
-      .catch(() => undefined);
+      .catch(error => { if (alive) setCorpusError(String(error.message || error)); });
     return () => { alive = false; };
   }, [api, listing]);
   useEffect(() => {
@@ -191,11 +196,12 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
 
   const choices = (corpus?.items ?? []).filter(item => /\.op1$/i.test(item.name));
   const sourceItem = choices.find(item => item.path === sourcePath);
+  const sourceValid = sourceItem?.crc32_valid === true && sourceItem.valid === true && sourceItem.code === 0 && /^[a-f0-9]{64}$/i.test(sourceItem.sha256);
   useEffect(() => {
     setCore(null); setInspection(null);
   }, [sourceItem?.path,sourceItem?.sha256]);
   useEffect(() => {
-    onSourceChange(sourceItem ? {
+    onSourceChange(sourceItem?.sha256 ? {
       name: sourceItem.name, bytes: sourceItem.bytes, sha256: sourceItem.sha256,
       crc32Valid: sourceItem.crc32_valid ?? null, origin: 'desktop',
     } : null);
@@ -236,6 +242,8 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
 
   return (
     <div className="space-y-5">
+      {busy && <p role="status" className="rounded-lg border border-cyan-900 bg-cyan-950/30 p-3 text-xs text-cyan-300">En cours : {busy}…</p>}
+      {failure && <div role="alert" className="rounded-lg border border-red-900 bg-red-950/30 p-3 text-sm text-red-200 break-words">{failure}</div>}
       {(section === 'appareil' || section === 'plugins' || section === 'ecran') && <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-zinc-900/60 px-3 py-2">
         <p className="text-sm text-zinc-200">Connexion / appareil · outils avancés</p>
         <div className="flex flex-wrap items-center gap-2 px-2">
@@ -358,7 +366,7 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
                     Le firmware lit ses plugins dans <span className="font-mono text-zinc-200">/yaffs2/plugins</span> et
                     <span className="font-mono text-zinc-200"> /yaffs2/content</span> : deux dossiers internes que ce montage
                     ne montre pas. Un <span className="font-mono">.knl</span> copié ici ne serait donc jamais chargé.
-                    L’envoi de plugins demande le chemin USB MIDI (SysEx), pas encore implémenté — ou un firmware qui
+                    Pour Hundekraft, utilisez la mise à jour USB MIDI du workshop officiel. L’envoi SysEx n’est pas raccordé à cet atelier. Pour la copie disque, il faut un firmware qui
                     expose l’arbre <span className="font-mono">content/</span>.
                   </p>
                 </Section>
@@ -372,7 +380,7 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
 
       {section === 'source' && (
         <div className="space-y-4">
-          <Section title="Firmware du dossier de travail" hint="Choisissez la copie .op1 déjà présente dans le corpus local. CRC et empreinte proviennent de l’inspection réelle de l’atelier.">
+          <Section title="Firmware du dossier de travail" hint="Importez votre fichier .op1 ou choisissez une copie existante. L’original n’est jamais modifié.">
             <label className="block">
               <span className={label}>Firmware source</span>
               <select aria-label="Firmware source du bureau" className={cx(input,'mt-1')} value={sourcePath} disabled={busy !== null} onChange={event => {
@@ -382,23 +390,45 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
                 {choices.map(item => <option key={item.path} value={item.path}>{item.name} · {humanBytes(item.bytes)}</option>)}
               </select>
             </label>
-            <p className="mt-2 text-xs text-zinc-400 break-all">Ajoutez vos fichiers personnels dans {listing ? listing.root + '/firmware' : 'le dossier firmware de l’atelier local'}, puis actualisez. Le fichier navigateur n’alimente pas ce corpus.</p>
-            <button className={cx(btn,'mt-2')} disabled={busy !== null} onClick={() => void run('corpus', async () => { await refresh(); const next = await api.firmwareCorpus(); setCorpus(next); say(`corpus : ${next.total} firmware(s)`); })}>Actualiser le corpus</button>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button className={btnPrimary} disabled={busy !== null || !api.importFirmware} onClick={() => void run('import firmware', async () => {
+                if (!api.importFirmware) return;
+                const result = await api.importFirmware();
+                if (!result) { say('Import annulé.'); return; }
+                await refresh();
+                const next = await api.firmwareCorpus();
+                setCorpus(next); setCorpusError('');
+                if (!next.items.some(item => item.path === result.path && item.sha256 === result.sha256))
+                  throw new Error('Copie importée mais absente du corpus : actualisez.');
+                setSourcePath(result.path); setHfFirmware(result.path); setHfResult(null);
+                say(result.already ? 'Copie déjà présente, identique.' : `Import vérifié : ${result.name}`);
+              })}>Importer un .op1…</button>
+              <button className={btn} disabled={busy !== null} onClick={() => void run('corpus', async () => {
+                await refresh(); const next = await api.firmwareCorpus(); setCorpus(next); setCorpusError(''); say(`corpus : ${next.total} firmware(s)`);
+              })}>Actualiser le corpus</button>
+            </div>
+            {!api.importFirmware && <p className="mt-2 text-xs text-amber-300">Mettez à jour l’application de bureau pour utiliser l’import direct.</p>}
+            {corpusError && <p role="alert" className="mt-2 text-xs text-red-300">Corpus : {corpusError}</p>}
+            <p className="mt-2 text-xs text-zinc-400 break-all">Copies locales : {listing ? listing.root + '/firmware' : 'dossier firmware de l’atelier'} · aucune transmission réseau.</p>
             {sourceItem && <div className="mt-3 space-y-3 rounded-lg border border-zinc-800 p-3">
               <p className="text-sm text-zinc-200 break-all">{sourceItem.name} · {humanBytes(sourceItem.bytes)}</p>
               <p className="text-xs font-mono break-all">SHA-256 : {sourceItem.sha256}</p>
-              <p className={cx('text-xs',sourceItem.crc32_valid === true ? 'text-emerald-300' : 'text-amber-300')}>CRC32 : {sourceItem.crc32_valid === true ? 'déclaré conforme par le corpus' : sourceItem.crc32_valid === false ? 'invalide' : 'non renseigné'} · {sourceItem.member_count ?? '—'} membres</p>
+              <p className={cx('text-xs',sourceValid ? 'text-emerald-300' : 'text-amber-300')}>{sourceValid ? 'Structure et CRC32 conformes' : 'Archive non qualifiée : extraction désactivée'} · {sourceItem.member_count ?? '—'} membres</p>
+              {sourceItem.error && <p role="alert" className="text-xs text-red-300 break-words">{sourceItem.error}</p>}
               <div className="flex flex-wrap gap-2">
                 <button className={btn} disabled={busy !== null} onClick={() => void run('inspection', async () => {
                   const result = await api.inspectArchive(sourceItem.path);
                   try {
-                    const report = parseArchiveReport(result.stdout);
-                    const match = report.sha256.toLowerCase() === sourceItem.sha256.toLowerCase() && report.size === sourceItem.bytes;
-                    const message = !match ? 'Le fichier a changé : actualisez le corpus.' : report.valid && result.code === 0
+                    const report = JSON.parse(result.stdout);
+                    const match = report.sha256 === sourceItem.sha256 && report.size === sourceItem.bytes;
+                    const valid = result.code === 0 && report.schema === 1 && report.format === 'op1-container'
+                      && report.valid === true && report.crc32_valid === true && Array.isArray(report.errors) && report.errors.length === 0
+                      && Number.isInteger(report.member_count);
+                    const message = !match ? 'Le fichier a changé : actualisez le corpus.' : valid
                       ? `Structure déclarée conforme · SHA-256 concordant · ${report.member_count} membres`
-                      : 'Rapport non valide : ' + report.errors.join(' · ');
+                      : 'Rapport non valide : ' + (Array.isArray(report.errors) ? report.errors.join(' · ') : 'structure non vérifiée');
                     setInspection(message); say(message);
-                  } catch { setInspection(summarizeRun(result)); say(summarizeRun(result)); }
+                  } catch { setInspection('Rapport d’inspection illisible ou incomplet.'); throw new Error('Rapport d’inspection illisible ou incomplet.'); }
                 })}>Inspecter la copie</button>
                 <button className={btn} disabled={busy !== null} onClick={() => void run('identité', async () => {
                   const identity = await api.firmwareCore(sourceItem.path); setCore(identity); say(`core : ${identity.known ?? identity.sha256.slice(0,16)}`);
@@ -408,11 +438,11 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
               <label className="block"><span className={label}>Nom du nouveau dossier d’étude</span>
                 <input aria-label="Nom de l’étude" className={cx(input,'mt-1')} value={studyName} disabled={busy !== null} onChange={event => setStudyName(event.target.value)} />
               </label>
-              <button className={btnPrimary} disabled={busy !== null || !studyName.trim() || sourceItem.crc32_valid === false} onClick={() => void run('extraction', async () => {
+              <button className={btnPrimary} disabled={busy !== null || !studyName.trim() || !sourceValid} onClick={() => void run('extraction', async () => {
                 const target = studyDirectoryName(studyName, sourceItem.name);
-                const result = await api.unpackArchive(sourceItem.path, target);
+                const result = await api.unpackArchive(sourceItem.path, target, sourceItem.sha256);
                 say(`extraction : ${summarizeRun(result)}`);
-                if (result.code !== 0) return;
+                if (result.code !== 0) throw new Error(summarizeRun(result));
                 await refresh();
                 setStudy(target); setTree(null); onNavigate('study');
               })}>Extraire une copie d’étude</button>
@@ -574,6 +604,7 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
                   <li key={entry.path} className="flex items-center gap-2 py-1.5 text-[11px] font-mono">
                     <span className="flex-1 truncate text-zinc-400" title={entry.path}>{entry.path}</span>
                     <span className="text-zinc-600">{humanBytes(entry.bytes)}</span>
+                    {entry.path.split('/').some(part => /^(?:te-boot\.ldr|otp(?:[._-].*)?)$/i.test(part)) ? <Pill tone="warn">Protégé</Pill> : <>
                     <button className={btnGhost} disabled={busy !== null} onClick={() => void run('remplacement', async () => {
                       const result = await api.replaceStudyFile(study, entry.path);
                       say(result.replaced ? `remplacé ${result.replaced}` : 'aucun fichier choisi');
@@ -584,7 +615,7 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
                       const result = await api.deleteStudyFile(study, entry.path);
                       say(`supprimé ${result.removed}`);
                       setTree(await api.studyTree(study));
-                    })}>suppr.</button>
+                    })}>suppr.</button></>}
                   </li>
                 ))}
                 {visibleStudyEntries.length === 0 && <li className="py-2 text-xs text-zinc-500">Aucun fichier correspondant</li>}
@@ -607,13 +638,31 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
             <div className="flex flex-wrap items-end gap-2">
               <label className="flex-1 min-w-[14rem]">
                 <span className={label}>nom de sortie</span>
-                <input className={cx(input, 'mt-1')} value={output} onChange={event => setOutput(event.target.value)} />
+                <input className={cx(input, 'mt-1')} aria-label="Nom de l’archive reconstruite" value={output} disabled={busy !== null} onChange={event => { setOutput(event.target.value); setRebuild(null); }} />
               </label>
-              <button className={btnPrimary} disabled={busy !== null || !study} onClick={() => void run('repack', async () => {
-                say(`reconstruction ${output} : ${summarizeRun(await api.repackArchive(study, output))}`);
+              <button className={btnPrimary} disabled={busy !== null || !study || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,74}\.op1$/i.test(output) || output.includes('..')} onClick={() => void run('repack', async () => {
+                setRebuild(null);
+                const result = await api.repackArchive(study, output);
+                if (result.code !== 0) throw new Error(summarizeRun(result));
+                const report = JSON.parse(result.stdout);
+                if (!/^[a-f0-9]{64}$/i.test(report.sha256) || !Number.isInteger(report.size) || !/^[a-f0-9]{8}$/i.test(report.crc32))
+                  throw new Error('Rapport de reconstruction illisible.');
+                const checked = await api.inspectArchive(`study/${output}`);
+                const inspection = JSON.parse(checked.stdout);
+                if (checked.code !== 0 || inspection.schema !== 1 || inspection.format !== 'op1-container'
+                    || inspection.valid !== true || inspection.crc32_valid !== true
+                    || inspection.sha256 !== report.sha256 || inspection.size !== report.size
+                    || String(inspection.stored_crc32).toUpperCase() !== report.crc32.toUpperCase())
+                  throw new Error('Archive produite mais relecture non conforme : ne pas installer.');
+                setRebuild({name:output, sha256:report.sha256, size:report.size, crc32:report.crc32});
+                say(`Reconstruction relue : ${output}`);
                 await refresh();
               })}>reconstruire</button>
             </div>
+            <p className="mt-2 text-xs text-zinc-500">Nom unique, extension .op1, lettres/chiffres et tirets uniquement (points simples autorisés).</p>
+            {rebuild && <div role="status" className="mt-3 rounded-lg border border-emerald-900 bg-emerald-950/20 p-3 text-xs text-emerald-200 break-all">
+              Archive relue : {rebuild.name} · {humanBytes(rebuild.size)} · CRC32 {rebuild.crc32}<br/>SHA-256 : {rebuild.sha256}<br/>Structure vérifiée, pas de qualification matérielle.
+            </div>}
           </Section>
           <Section title="Comparer deux firmwares" hint="Différence réelle des fichiers de deux copies locales.">
             <div className="mt-4 flex flex-wrap items-end gap-2">
@@ -793,7 +842,7 @@ export const DesktopPanel: React.FC<DesktopPanelProps> = ({ section, onNavigate,
         </div>
       )}
 
-      {log.length > 0 && <p role="status" className="rounded-lg border border-zinc-800 p-3 text-xs text-zinc-300 break-all">{busy ? 'En cours : ' + busy : log[0]}</p>}
+      {!busy && log.length > 0 && <p role="status" className="rounded-lg border border-zinc-800 p-3 text-xs text-zinc-300 break-all">{busy ? 'En cours : ' + busy : log[0]}</p>}
       <div className="rounded-2xl border border-zinc-800 bg-zinc-900/40">
         <button
           onClick={() => setShowLog(open => !open)}

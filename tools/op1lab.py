@@ -235,24 +235,29 @@ def parse_op1(raw: bytes, include_members: bool = True) -> dict[str, Any]:
     return _decode_op1(raw, include_members)[0]
 
 
-def inspect_path(path: Path) -> dict[str, Any]:
+def inspect_path(path: Path, summary: bool = False) -> dict[str, Any]:
     raw = _bounded_read(path)
     suffix = path.suffix.lower()
     if suffix == ".op1" or (len(raw) >= 5 and raw[4] in (0x5D, 0x66)):
-        report = parse_op1(raw)
+        report = parse_op1(raw, include_members=not summary)
     elif suffix == ".ldr" or (len(raw) >= 4 and struct.unpack_from("<I", raw)[0] & SIGNATURE_MASK == SIGNATURE):
         report = parse_ldr(raw)
     else:
         report = {"format": "unknown", "size": len(raw), "sha256": sha256(raw),
                   "valid": False, "errors": ["format non reconnu"]}
+    if summary:
+        report.pop("members", None)
+        report.pop("blocks", None)
     report["path"] = str(path)
     return report
 
 
-def unpack_op1(source: Path, output: Path) -> dict[str, Any]:
+def unpack_op1(source: Path, output: Path, expected_sha256: str | None = None) -> dict[str, Any]:
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"destination déjà existante: {output}")
     raw = _bounded_read(source)
+    if expected_sha256 is not None and sha256(raw) != expected_sha256.lower():
+        raise ValueError("la source a changé depuis sa sélection")
     report, archive = _decode_op1(raw)
     if not report["valid"] or archive is None:
         raise ValueError("; ".join(report["errors"]))
@@ -376,9 +381,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
     inspect = sub.add_parser("inspect", help="identifier et valider un .op1 ou .ldr")
     inspect.add_argument("input", type=Path)
+    inspect.add_argument("--summary", action="store_true", help="rapport compact sans inventaire des membres/blocs")
     unpack = sub.add_parser("unpack", help="extraire sûrement tout le contenu d'un .op1")
     unpack.add_argument("input", type=Path)
     unpack.add_argument("--output", "-o", type=Path, required=True)
+    unpack.add_argument("--expected-sha256")
     repack = sub.add_parser("repack", help="reconstruire un .op1 d'étude et le revalider")
     repack.add_argument("input", type=Path)
     repack.add_argument("--output", "-o", type=Path, required=True)
@@ -395,9 +402,9 @@ def main() -> int:
     args = build_parser().parse_args()
     try:
         if args.command == "inspect":
-            report = inspect_path(args.input)
+            report = inspect_path(args.input, summary=args.summary)
         elif args.command == "unpack":
-            report = unpack_op1(args.input, args.output)
+            report = unpack_op1(args.input, args.output, args.expected_sha256)
         elif args.command == "repack":
             report = repack_op1(args.input, args.output)
         elif args.command == "compare":

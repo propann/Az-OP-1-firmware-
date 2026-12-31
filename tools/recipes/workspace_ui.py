@@ -155,6 +155,11 @@ def desktop_recipe(browser,url,work,source_hash):
         const now = '2026-12-30T00:00:00.000Z';
         let studies = ['etude-initiale'];
         let size = 8;
+        let imports = 0;
+        let built = false;
+        const imported = {name:'import.op1',path:'firmware/import.op1',bytes:fixture.bytes,sha256:fixture.sha,modified:now,code:0,valid:true,format:'op1-container',member_count:fixture.report.member_count,crc32_valid:true};
+        const first = {...imported,name:'source.op1',path:'firmware/source.op1'};
+        const invalid = {...imported,name:'invalid.op1',path:'firmware/invalid.op1',valid:false,error:'Structure TAR invalide'};
         const root = 'synthetic-volume';
         const volume = {id:root,root,label:'Fixture IPC',layout:'firmware',canSendPlugins:true,writable:true,plugins:[],firmware:[],signature:{isOp1:true,layout:'firmware',contentDir:'synthetic',userDirs:[],reasons:[]}};
         const state = {...volume,space:null,totals:{files:0,folders:0,bytes:0},folders:[],newest:[],scannedAt:now,userDirs:[],reasons:[],pluginDir:'synthetic/plugins'};
@@ -162,8 +167,10 @@ def desktop_recipe(browser,url,work,source_hash):
         window.op1Desktop = {
           version:1,
           info:mark('info',{platform:'test',versions:{electron:'mock',node:'mock',chrome:'mock'},workspace:'synthetic-workspace',python:'mock',op1lab:'mock',packaged:false}),
-          listWorkspace:async()=>({root:'synthetic-workspace',firmware:[{name:'source.op1',bytes:fixture.bytes,modified:now}],plugins:[{name:'a.knl',bytes:128,modified:now,kind:'kennel'},{name:'b.knl',bytes:256,modified:now,kind:'kennel'}],study:[...studies],built:[]}),
-          firmwareCorpus:mark('corpus',{items:[{name:'source.op1',path:'firmware/source.op1',bytes:fixture.bytes,sha256:fixture.sha,modified:now,code:0,format:'op1-container',member_count:fixture.report.member_count,crc32_valid:true}],total:1}),
+          listWorkspace:async()=>({root:'synthetic-workspace',firmware:[{name:'source.op1',bytes:fixture.bytes,modified:now}],plugins:[{name:'a.knl',bytes:128,modified:now,kind:'kennel'},{name:'b.knl',bytes:256,modified:now,kind:'kennel'}],study:[...studies],built:built?[{name:'essai.op1',path:'study/essai.op1',bytes:fixture.bytes,modified:now}]:[]}),
+          firmwareCorpus:async()=>({items:imports>=2?[first,imported,invalid]:[first,invalid],total:imports>=2?3:2}),
+          importFirmware:async()=>{calls.push(['import']); imports++; if(imports===1) return null; if(imports===3) throw Error('CRC32 invalide'); return {...imported,already:false};},
+          repackArchive:async (...args)=>{calls.push(['repack',...args]);built=true;return {code:0,stdout:JSON.stringify({sha256:fixture.sha,size:fixture.bytes,crc32:fixture.report.stored_crc32}),stderr:''}},
           hundekraftBuilds:mark('builds',{total:0,builds:[]}),
           inspectArchive:mark('inspect',{code:0,stdout:JSON.stringify(fixture.report),stderr:''}),
           unpackArchive:async (...args)=>{calls.push(['unpack',...args]);studies.push(args[1]);return {code:0,stdout:'fixture only',stderr:''}},
@@ -185,8 +192,19 @@ def desktop_recipe(browser,url,work,source_hash):
     page.goto(url)
     expect(stage(page,"01 · Source")).to_have_attribute('aria-current','step')
     select=page.get_by_label("Firmware source du bureau")
-    expect(select.locator('option')).to_have_count(2)
+    expect(select.locator('option')).to_have_count(3)
+    select.select_option('firmware/invalid.op1')
+    expect(button(page,'Extraire une copie d’étude')).to_be_disabled()
+    expect(page.get_by_text('Archive non qualifiée : extraction désactivée',exact=False)).to_be_visible()
+    select.select_option('')
     assert not any(c[0]=='scan' for c in page.evaluate('window.__mockCalls')), 'scan appareil lancé sur Source'
+    button(page,"Importer un .op1…").click()
+    expect(page.get_by_text("Import annulé.",exact=True)).to_be_visible()
+    button(page,"Importer un .op1…").click()
+    expect(select).to_have_value('firmware/import.op1')
+    button(page,"Importer un .op1…").click()
+    expect(page.get_by_role('alert').filter(has_text="CRC32 invalide")).to_be_visible()
+    expect(select).to_have_value('firmware/import.op1')
     select.select_option('firmware/source.op1')
     expect(page.get_by_text("SHA-256 : " + source_hash, exact=True)).to_be_visible()
     button(page,"Inspecter la copie").click()
@@ -195,6 +213,7 @@ def desktop_recipe(browser,url,work,source_hash):
     button(page,"Extraire une copie d’étude").click()
     expect(stage(page,"02 · Modifications")).to_have_attribute('aria-current','step')
     expect(page.get_by_label("Étude locale")).to_have_value('essai-source')
+    assert ['unpack','firmware/source.op1','essai-source',source_hash] in page.evaluate('window.__mockCalls')
     page.get_by_label("Type de ressource de l’étude").select_option('audio')
     expect(page.get_by_text("content/audio/test.aif",exact=True)).to_be_visible()
     expect(page.get_by_text("content/display/test.svg",exact=True)).not_to_be_visible()
@@ -202,6 +221,11 @@ def desktop_recipe(browser,url,work,source_hash):
     expect(page.get_by_text("16 o",exact=False).first).to_be_visible()
     stage(page,"03 · Contrôle").click()
     expect(page.get_by_label("Étude à reconstruire")).to_have_value('essai-source')
+    page.get_by_label("Nom de l’archive reconstruite").fill("sans-extension")
+    expect(button(page,"reconstruire")).to_be_disabled()
+    page.get_by_label("Nom de l’archive reconstruite").fill("essai.op1")
+    button(page,"reconstruire").click()
+    expect(page.get_by_text("Archive relue : essai.op1",exact=False)).to_be_visible()
     stage(page,"Avancé").click()
     button(page,"Plugins locaux / envoi").click()
     expect(button(page,"préparer l’envoi")).to_be_disabled()

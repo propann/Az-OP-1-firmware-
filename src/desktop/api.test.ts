@@ -20,6 +20,10 @@ describe('summarizeRun', () => {
     expect(message).toContain('ValueError: bad crc');
   });
 
+  it('affiche l’erreur JSON de op1lab même si stderr est vide', () => {
+    expect(summarizeRun(run({code:2,stdout:'{"error":"sortie existante"}'}))).toContain('sortie existante');
+  });
+
   it('tronque les messages trop longs', () => {
     const message = summarizeRun(run({ code: 1, stderr: 'x'.repeat(1000) }));
     expect(message.length).toBeLessThan(300);
