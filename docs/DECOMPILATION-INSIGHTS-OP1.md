@@ -111,6 +111,20 @@ des blocs partagés, des sélecteurs en tables et des appels indirects. Ils ne
 prouvent pas que le firmware entier est reconstruit. Voir le bilan chiffré
 dans [DECOMPILATION-FIRMWARE-246.md](DECOMPILATION-FIRMWARE-246.md).
 
+## Trier les avertissements de sauts indirects
+
+La passe globale récente compte 3 833 fonctions avec un avertissement de
+table non récupérée, mais cet indicateur inclut des retours compilés comme
+`JUMP(P0)` ou `JUMP(P1)`. Dans les C exportés par cette passe (4 905 succès,
+une fonction en échec), j’ai recensé 8 115 avertissements à des instructions
+de saut calculé. Pour 6 418 d’entre eux, le saut suit immédiatement `UNLINK`
+et le registre cible est chargé depuis `[FP + 4]` dans les cinq instructions
+précédentes : c’est la signature d’un retour standard. Un motif un peu plus
+large couvre 7 839 avertissements. Le compteur de fonctions avec avertissements
+ne représente donc pas le nombre de tables de dispatch manquantes. La revue
+suivante doit prioriser les sites qui ne ressemblent pas à un retour de
+fonction.
+
 ## Comment cela peut améliorer la machine
 
 La décompilation seule ne rend pas l’OP-1 physique plus rapide et ne prouve
