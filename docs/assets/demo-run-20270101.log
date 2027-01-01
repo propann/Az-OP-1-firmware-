@@ -1,0 +1,65 @@
+[2027-01-01 23:49:50.941] [info] Headless mode: commands from script.txt
+[2027-01-01 23:49:51.067] [error] MT29F4G08: Failed to open snapshot storage file: missing.nand
+[2027-01-01 23:49:51.067] [info] NAND flash image opened read-only (snapshot mode; guest writes will be discarded)
+a3
+a3#
+a4
+a4#
+b3
+b4
+c4
+c4#
+c5
+c5#
+d4
+d4#
+d5
+d5#
+drop
+drum
+e4
+e5
+enc1
+enc2
+enc3
+enc4
+f3
+f3#
+f4
+f4#
+g3
+g3#
+g4
+g4#
+help
+left
+lift
+mic
+mixer
+play
+rec
+right
+s1
+s2
+s3
+s4
+s5
+s6
+s7
+s8
+seq
+shift
+split
+stop
+synth
+t1
+t2
+t3
+t4
+tape
+tempo
+usb
+[2027-01-01 23:49:51.067] [info] Start executing DXE
+[2027-01-01 23:49:52.580] [error] Headless input: No complete frame yet; use wait-frames first
+[2027-01-01 23:49:52.580] [info] Stopping CPU thread...
+[2027-01-01 23:49:52.581] [info] CPU thread exiting
