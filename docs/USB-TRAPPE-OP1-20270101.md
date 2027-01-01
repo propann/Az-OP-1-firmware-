@@ -17,3 +17,6 @@ Idée : au lieu d’un slot interne, utiliser **la porte/trappe USB existante** 
 - Si `ID` n’est pas câblé ou si VBUS ne peut pas fournir assez de courant → abandonner la trappe USB, rester sur SD interne.
 - Toujours teste avec limite de courant (alim labo 5 V/500 mA sur VBUS via adaptateur de test) avant de brancher une vraie clef.
 - Ne jamais toucher `VPPOTP`/OTP/JTAG.
+
+## Confirmé par les notes Drive (2027-01-01)
+Les notes `OP-1 v1 - Inventaire des Mods Firmware & Étude Stockage` confirment un chemin USB fonctionnel : firmware mod **OPUS 2 beta 5** débloque l’USB Host OTG du BF524 ; adaptateur **Mini-USB mâle → USB-A femelle OTG avec broche 4 (ID) à GND**, `menu > usb` affiche `adapter in`, stockage **FAT32**, **500 mA max**, **pas de hub**, clef USB nano ou lecteur microSD-USB. Voir `docs/ANALYSE-NOTES-DRIVE-OP1-20270101.md`.
