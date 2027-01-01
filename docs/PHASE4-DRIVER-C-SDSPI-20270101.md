@@ -24,3 +24,9 @@ Objectif : avoir un **code C testable sur hôte** avant de toucher le Blackfin. 
 - `firmware/sdspi/sdspi_bfin.[ch]` : `BFIN_SPI0_BASE=0xFFC00400`, offsets `CTL/FLG/STAT/TDBR/RDBR/BAUD`, `bfin_spi_init` (`BAUD`, `CTL=MSTR|SPE`), `bfin_spi_xfer` (écrit `TDBR`, poll `STAT.RXS|SPIF`, lit `RDBR`).
 - Test hôte registre : `gcc -std=c99 -Wall -Wextra -I firmware/sdspi tools/test_sdspi_bfin_host.c firmware/sdspi/sdspi.c firmware/sdspi/sdspi_bfin.c firmware/sdspi/storage_policy.c -o /tmp/test_sdspi_bfin_host && /tmp/test_sdspi_bfin_host` → **`sdspi_bfin_host_test OK`** (CMD0 via registres → R1=0x01, CTL/BAUD OK).
 - Sur cible Blackfin : `BfinSpi.regs = (volatile uint32_t*)BFIN_SPI0_BASE`, `card = NULL` (le matériel fait le transfert), puis `sd_*` pilotent la carte via `bfin_spi_xfer`.
+
+## Couche stockage OP-1 (phase 4C)
+
+- `firmware/sdspi/op1_storage.[ch]` : `op1_storage_init` (SD présente ou non), `op1_storage_record_begin` → `policy_route_recording` (`/sd/recordings/take_XXXX.wav`), renvoie “pas de SD” si absente.
+- Test hôte bout-en-bloc : `gcc -std=c99 -Wall -Wextra -I firmware/sdspi tools/test_op1_storage_host.c firmware/sdspi/sdspi.c firmware/sdspi/storage_policy.c firmware/sdspi/op1_storage.c -o /tmp/test_op1_storage_host && /tmp/test_op1_storage_host` → **`op1_storage_host_test OK`** (boot sector `55 AA` lu, bloc 8 écrit/relu identique, `record_begin` OK avec SD et refusé sans SD).
+- Intégration firmware réelle : monter le FS via `src/bf/fs_front.c` + FatFs (`f_mount`/`f_open` vus dans le dump) en passant nos callbacks bloc `sd_read_block/sd_write_block` sur `/sd` ; `REC` appelle `op1_storage_record_begin`.
