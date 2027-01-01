@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Quarante et un dispatchs reconstruits
+## Quarante-deux dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -203,10 +203,10 @@ n’améliorerait l’inventaire sans gain de couverture.
 Le dernier scan local, relancé après les overrides documentés ici, compte 184
 sites candidats : 118 ont déjà base, borne et destinations couvertes; 50
 restent sans borne automatique; 14 ont une base non résolue et deux des cibles
-invalides ou conflictuelles. Vingt et un dispatchs restent hors de la validation
+invalides ou conflictuelles. Vingt-deux dispatchs restent hors de la validation
 automatique : `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`,
 `0x19ab308`, `0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`,
-`0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470` et `0x19e3232`. Ces cas demandent un suivi manuel
+`0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232` et `0x1a4c2e8`. Ces cas demandent un suivi manuel
 des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne valide pas non plus le candidat `0x19da38c` : le lien
 entre le contrôle proche et l’index chargé depuis `[P3 + 0x18]` reste à
@@ -246,6 +246,10 @@ le C.
 À `0x19e3232`, la valeur de `[P5]` est masquée par `0x0f` avant l’indexation.
 Cela prouve 16 cas, même si cinq mots de code suivent dans l’ELF. Le plan ne
 les rattache pas au dispatch; dix destinations sont visibles dans le C.
+
+À `0x1a4c2e8`, l’index `R5 - 0x6f` est borné sous 10. Les dix cas se
+répartissent entre trois blocs et le pseudo-code rend leurs répétitions
+visibles. Les mots ASCII qui suivent ne sont pas inclus dans le plan.
 
 ## Comment cela peut améliorer la machine
 
