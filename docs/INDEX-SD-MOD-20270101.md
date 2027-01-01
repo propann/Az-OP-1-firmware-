@@ -17,3 +17,6 @@ Commande unique : `tools/run_sd_tests.sh` (Python + tests C hôte + simu WAV) �
 
 ## USB host (émulation acquise, hardware “dur”)
 Voir `docs/USB-HOST-OP1-PLAN-20270101.md` : op1emu a déjà USB host/MSC/FatFs (`op1-usb-storage-test` 1/1 en copie patchée) ; hardware nécessite VBUS/ID/OTG + stack host + 5 V limités — gate de décision avant soudure. Chemin `/usb/recordings` déjà routé en plan B.
+
+## USB via trappe latérale
+Voir `docs/USB-TRAPPE-OP1-20270101.md` : adaptateur OTG → USB-A + hub auto-alimenté si besoin, VBUS 5 V fourni par l’OP-1 (`USB_VBUS` AB20), ID à tirer à la masse côté host ; test ému 100% (`op1-usb-record-test`), code `/usb` OK, hardware gate = ID/VBUS/courant.
