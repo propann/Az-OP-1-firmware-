@@ -1,0 +1,11 @@
+ref,quantity,value,footprint,part,note
+J1,1,microSD socket 9p push-push,SMD microSD socket,ex. Molex/TE 5033981891 or equivalent,verify footprint before fab
+J2,1,pin header 2x4 2.54mm or JST PH 8p,conn vers OP-1,3V3 GND SCK MOSI MISO CS CD GND
+R1,1,10k,0603,pull-up CS,vers 3V3
+R2,1,10k,0603,pull-up MOSI,vers 3V3
+R3,1,10k,0603,pull-up MISO,vers 3V3
+R4,1,22R,0603,serie SCK,vers OP-1
+R5,1,22R,0603,serie MOSI,vers OP-1
+R6,1,22R,0603,serie CS,vers OP-1
+C1,1,100nF,0603,decouplage SD,au plus pres de J1
+C2,1,10uF,0805,bulk 3V3,au plus pres de J1

@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Cinquante-cinq dispatchs reconstruits
+## Cinquante-huit dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -209,6 +209,12 @@ quatre entrées; elles partagent une frontière adjacente nette et ont chacune
 quatre références déjà reconnues par Ghidra. Les switches sont maintenant
 explicites dans le C, sans gain de couverture machine.
 
+Dans `0x196d1be`, deux tables adjacentes de 10 et 18 entrées sont indexées
+par `R3 - 0x64` et `R3 - 0x48`, avec les bornes correspondantes `< 10` et
+`< 18`. Dans `0x1996530`, une table de six entrées à `0x18da260` est gardée
+par `R6 < 6`. Ghidra avait déjà les destinations uniques de ces tables; les
+overrides rendent les switches explicites et confirment les frontières.
+
 Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
 dans son corps, mais Ghidra avait déjà six références calculées vers elles.
 Le warning y persiste donc sans manquer ces cibles; ajouter le même plan
@@ -225,9 +231,10 @@ des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne suit pas encore ces
 liaisons inter-instructions; les trois dispatchs `0x19da…` sont validés
 manuellement grâce au sélecteur global partagé borné à 0..3.
-Deux des 14 bases statiquement non résolues ont aussi été reconstruites
-manuellement dans `0x1a11b48`; les plans correspondants sont documentés dans
-le rapport principal.
+Cinq des 14 bases statiquement non résolues ont aussi été reconstruites
+manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be` et une dans
+`0x1996530`. Les plans correspondants sont documentés dans le rapport
+principal.
 
 
 À `0x19893b8`, le champ `[P1 + 0x24]` est comparé à 4 puis relu pour

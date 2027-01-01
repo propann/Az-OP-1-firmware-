@@ -47,8 +47,8 @@ ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
 Ce classement statique ne connaît pas les plans validés manuellement. Parmi
 les 50 sites sans borne automatique, 49 ont maintenant un plan versionné; le
 dernier, `0x1a71698`, a déjà ses six références dans Ghidra.
-Le rapport statique compte encore 14 bases non résolues; deux sont maintenant
-résolues manuellement dans `0x1a11b48` et documentées plus bas.
+Le rapport statique compte encore 14 bases non résolues; cinq d’entre elles
+sont maintenant résolues manuellement et documentées plus bas.
 
 Le scanner ne marque pas comme validés trente-deux dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
@@ -598,6 +598,28 @@ quatre références pour chacun des sauts; les overrides structurent le C en
 deux switches sans étendre les tables. Plans :
 `tools/ghidra/plans/dispatch-1a129f4.tsv` et
 `tools/ghidra/plans/dispatch-1a12a1a.tsv`.
+
+Dans `0x196d1be`, deux autres index sont bornés puis diminués avant le saut.
+À `0x196d264`, `R3 - 0x64 < 10` garde l’index de `0x196d26e`, sur la table
+`0x18d3a20`. Ses indices 0 à 9 ciblent
+`[0x196d79e, 0x196d270, 0x196d78a, 0x196d270, 0x196d270, 0x196d270,
+0x196d794, 0x196d270, 0x196d270, 0x196d79e]`. La table suivante commence
+exactement à `0x18d3a48`. Puis `R3 - 0x48 < 18` à `0x196d2b8` garde
+`0x196d2c2`, qui indexe cette seconde table de 18 entrées. Ses cibles sont
+`[0x196d79e, 0x196d7a8, 0x196d27c, 0x196d7b4, 0x196d7c0, 0x196d79e,
+0x196d7cc, 0x196d7d8, 0x196d7e4, 0x196d7f0, 0x196d7fc, 0x196d79e,
+0x196d808, 0x196d814, 0x196d820, 0x196d79e, 0x196d82c, 0x196d838]`;
+le mot suivant commence la chaîne ASCII `curr`. Ghidra connaissait déjà
+respectivement quatre et quinze destinations distinctes; les corps restent
+à 2 700 octets. Plans : `dispatch-196d26e.tsv` et `dispatch-196d2c2.tsv`.
+
+Dans `0x1996530`, `P4 = 0x18da260` à `0x1996772`. Le champ haut de `R4` est
+copié dans `R6` à `0x19967e2`; la garde `R6 < 6` à `0x19967d6` et la copie
+`P1 = R6` à `0x19967dc` établissent l’index de `0x19967ec`. Les six cibles
+sont `[0x1996dc6, 0x1996dcc, 0x1996dd2, 0x1996dd4, 0x1996dc6,
+0x1996dde]`. Le mot suivant vaut `0x735c2e2e` (début de chaîne ASCII), ce
+qui borne la table. Ghidra avait déjà cinq références distinctes; le corps
+reste à 2 212 octets. Plan : `tools/ghidra/plans/dispatch-19967ec.tsv`.
 
 Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
 bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à
