@@ -175,7 +175,7 @@ Le scan d’idiomes archivé après les réparations `0x19dab18` et `0x1a1b618`
 trouve 184 sites candidats : 118
 ont déjà base, borne et destinations couvertes; 50 restent sans borne
 automatique; 14 ont une base non résolue et deux des cibles invalides ou
-conflictuelles. Les nouveaux dispatchs `0x19df548` et `0x19df1a0` ont été
+conflictuelles. Les dispatchs `0x19df548`, `0x19df1a0` et `0x19edcd2` ont été
 validés manuellement après cet export et n’y figurent donc pas comme résolus.
 Le premier garde son sélecteur depuis un bloc précédent; le deuxième copie le
 sélecteur borné de `R0` vers `P1` avant l’indexation; le troisième relit un
