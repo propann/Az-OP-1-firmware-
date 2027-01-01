@@ -32,6 +32,10 @@ echo '== C host: policy multi chemin SD puis USB =='
 $CC $CFLAGS tools/test_policy_multi_host.c firmware/sdspi/storage_policy.c -o /tmp/test_policy_multi_host
 /tmp/test_policy_multi_host
 
+echo '== C host: USB MSC -> /usb =='
+$CC $CFLAGS -I firmware/usbmsc tools/test_op1_usb_fs_host.c firmware/usbmsc/op1_usb_fs.c firmware/sdspi/storage_policy.c -o /tmp/test_op1_usb_fs_host
+/tmp/test_op1_usb_fs_host
+
 echo '== Patch op1emu présent =='
 ls -l patches/op1emu-spi-sd-20270101*.patch
 
