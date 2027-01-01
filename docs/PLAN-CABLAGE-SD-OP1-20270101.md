@@ -46,6 +46,6 @@ Voir `docs/MODULES-MICROSD-PREFAITS-20270101.md` : préférer un breakout **3,3 
 
 ## Sous le cache plastique (2027-01-01)
 
-- Démontage (iFixit OP-1) : 底板/vis cruciformes #00, débrancher **batterie 3,7 V 1800 mAh** avant la DSP board ; DSP board (BF524) tenue par 2 vis, connector board par 3 vis ; ne pas perdre la rondelle.
+- Démontage (iFixit OP-1) : fond / vis cruciformes #00, débrancher **batterie 3,7 V 1800 mAh** avant la DSP board ; DSP board (BF524) tenue par 2 vis, connector board par 3 vis ; ne pas perdre la rondelle.
 - Image `docs/pcb-images/Tolsi__TE-OP1-board-useful-pins.jpg` (dessous carte E/S) montre : `USB_VBUS (AB20)`, `VPPOTP` (**ne jamais alimenter/toucher : OTP**), `VODINT (F5)`, pads JTAG `EMU/GND/SCL/SDA/VCC/TMS/TCK/TRST/TDI/TDO`, `CPU7 resistor`.
 - Implantation conseillée : support microSD dans l’espace libre près de la carte connecteur / bord de cavité batterie, câbles courts vers les pads SPI du BF524 sur la DSP board ; éloigner de `VPPOTP` et des pads JTAG. USB host : `USB_VBUS` existe (AB20) mais il faudra ID/OTG + 5 V limité (voir plan USB).
