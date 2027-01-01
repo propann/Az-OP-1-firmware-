@@ -20,3 +20,8 @@ Voir `docs/USB-HOST-OP1-PLAN-20270101.md` : op1emu a déjà USB host/MSC/FatFs (
 
 ## USB via trappe latérale
 Voir `docs/USB-TRAPPE-OP1-20270101.md` : adaptateur OTG → USB-A + hub auto-alimenté si besoin, VBUS 5 V fourni par l’OP-1 (`USB_VBUS` AB20), ID à tirer à la masse côté host ; test ému 100% (`op1-usb-record-test`), code `/usb` OK, hardware gate = ID/VBUS/courant.
+
+## Mise à jour 2027-01-01 (soir)
+- Clé USB **vierge** par défaut : `tools/prepare_usb_key.sh` (option `--dirs`) + `docs/PREPARE-USB-KEY-20270101.md` ; image `op1-workbench-20270101/usb-op1.img` (512M FAT32 OP1USB, fsck RC=0).
+- Inventaire global de tous les projets/firmwares locaux : `docs/ETUDE-PROJETS-FIRMWARES-20270101.md`.
+- Synthèse état du chantier (vérifié vs hypothèse) : `docs/ETAT-CHANTIER-20270101.md`.
