@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Vingt-quatre dispatchs reconstruits
+## Vingt-cinq dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -77,6 +77,13 @@ concrète que déduire le comportement depuis le nom d’une fonction.
 Le site `0x19edbec` vérifie puis réutilise `[P1 + 0xe4c]` comme index, avec
 quatre indices et trois cibles. Les indices 1 et 3 aboutissent au même chemin;
 le C expose les cas 0 et 2 séparément.
+
+Dans la même fonction, `0x19edcd2` réutilise le sélecteur borné `< 4` pour la
+table `0x18e6030`, juste avant la table distincte `0x18e6040`. Les quatre
+cibles sont reconnues; Ghidra ajoute quatre références et agrandit le corps
+de 268 octets. Le C reconstruit un second `switch` à quatre cas dans cette
+routine. Le scan antérieur manquait le lien entre le champ sauvegardé et son
+rechargement dans `P0`.
 
 Le dispatch `0x1963598` est borné par le contrôle `uVar2 < 0x20` placé dans
 le même flot. Ses 32 indices dirigent vers neuf blocs uniques et le C révèle
@@ -170,8 +177,9 @@ ont déjà base, borne et destinations couvertes; 50 restent sans borne
 automatique; 14 ont une base non résolue et deux des cibles invalides ou
 conflictuelles. Les nouveaux dispatchs `0x19df548` et `0x19df1a0` ont été
 validés manuellement après cet export et n’y figurent donc pas comme résolus.
-Le premier garde son sélecteur depuis un bloc précédent; le second copie le
-sélecteur borné de `R0` vers `P1` avant l’indexation. Ces formes montrent les
+Le premier garde son sélecteur depuis un bloc précédent; le deuxième copie le
+sélecteur borné de `R0` vers `P1` avant l’indexation; le troisième relit un
+champ sauvegardé avant l’indexation via `P0`. Ces formes montrent les
 limites actuelles du suivi de flot et justifient de distinguer les preuves
 manuelles des résultats du scan.
 
