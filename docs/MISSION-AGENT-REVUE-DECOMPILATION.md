@@ -24,20 +24,19 @@ rapport du scan :
 - Désassemblage Blackfin :
   `/home/azoth/Work/op1-decompile-official/disasm/official-flow-bcore.txt`
 - Résultat du scan :
-  `/home/azoth/Work/op1-decompile-official/notes/jump-recovery-after-1a98822.json`
+  `/home/azoth/Work/op1-decompile-official/notes/jump-recovery-after-1a41ada.json`
 - Image ELF et segments :
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf` et
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf.json`
 
-État actualisé : 46 plans de dispatch sont versionnés. Parmi les 50 candidats
-`review_only_no_explicit_bound`, 43 ont un plan. Les sites sans plan sont
-`0x19c5e78`, `0x19da38c`, `0x19da4fe`, `0x19da5d8`, `0x1a41ada`,
+État actualisé : 48 plans de dispatch sont versionnés. Parmi les 50 candidats
+`review_only_no_explicit_bound`, 45 ont un plan. Les sites sans plan sont
+`0x19da38c`, `0x19da4fe`, `0x19da5d8`,
 `0x1a58eee` et `0x1a71698`; ce dernier a déjà ses six références calculées
 dans Ghidra. La documentation précise maintenant pourquoi les contrôles
 proches ne prouvent pas de borne pour `0x19da38c`, `0x19da4fe`, `0x19da5d8`
-et `0x1a58eee`. `0x19c5e78` et `0x1a41ada` ont aussi été examinés et
-restent sans borne démontrée. Les six candidats sont documentés comme
-ouverts, sans attacher de cibles non prouvées.
+et `0x1a58eee`. `0x19c5e78` et `0x1a41ada` sont désormais reconstruits et
+vérifiés dans Ghidra. Quatre candidats restent ouverts sans cibles ajoutées.
 
 ## Travail demandé
 
