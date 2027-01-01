@@ -14,3 +14,6 @@ Commande unique : `tools/run_sd_tests.sh` (Python + tests C hôte + simu WAV) �
 2. Copie jetable d’op1emu + patch working-tree → build + ctest.
 3. Confirmer pins BF524/3V3 sur PCB (images + HRM + multimètre) avant toute soudure.
 4. Porter `firmware/sdspi` sur `SPI0` + FatFs `/sd`, compiler `bfin-elf-gcc`, tester `OP1EMU_SD_IMAGE` puis hardware lecture seule d’abord.
+
+## USB host (émulation acquise, hardware “dur”)
+Voir `docs/USB-HOST-OP1-PLAN-20270101.md` : op1emu a déjà USB host/MSC/FatFs (`op1-usb-storage-test` 1/1 en copie patchée) ; hardware nécessite VBUS/ID/OTG + stack host + 5 V limités — gate de décision avant soudure. Chemin `/usb/recordings` déjà routé en plan B.
