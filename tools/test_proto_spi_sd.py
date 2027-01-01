@@ -61,3 +61,18 @@ class StoragePolicyTests(unittest.TestCase):
             card = SpiSdCard(img)
             card.init_spi()
             assert card.read_block(0)[510:512] == b"\x55\xaa"
+
+
+class Fat16SubdirTests(unittest.TestCase):
+    def test_recordings_subdir_write_read(self):
+        from tools.proto_spi_sd import Fat16, make_sd_image_layout
+        with tempfile.TemporaryDirectory() as d:
+            img = os.path.join(d, "sd.img")
+            make_sd_image_layout(img, 16)
+            fat = Fat16(img)
+            payload = b"RIFF" + bytes(range(200)) + b"WAVEfmt " * 4
+            fat.write_file_path("/recordings/take_0001.wav", payload)
+            assert fat.read_file_path("/recordings/take_0001.wav") == payload
+            # le fichier n'est pas à la racine
+            with self.assertRaises(FileNotFoundError):
+                fat.read_file("TAKE_0001.WAV")

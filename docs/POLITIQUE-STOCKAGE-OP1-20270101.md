@@ -32,3 +32,7 @@ Règle produit : **la machine (NAND interne) est réservée au système et aux s
 1. Boot R246 émulé avec image SD `make_sd_image_layout`, monter `/sd`, créer/lire `/sd/recordings/take_0001.wav`.
 2. Porter `StoragePolicy` en C dans le firmware : détection SD, montage optionnel, bouton REC routé vers `/sd`, import sons vers `/disk`.
 3. UI minimale : indicateur SD, message “insérer une SD pour enregistrer”, export vers USB depuis `/sd`.
+
+## Mise à jour FAT16 (2027-01-01, phase 8)
+
+Le prototype FAT16 gère maintenant de vrais sous-répertoires : `make_sd_image_layout()` crée `/recordings` et `/exports`, et `Fat16.write_file_path()` / `read_file_path()` lisent/écrivent `/recordings/take_0001.wav` (entrée de répertoire + cluster chaîné), pas un faux nom à la racine. Tests : `python3 -m unittest tools.test_proto_spi_sd -v` → **4/4 OK**.

@@ -263,3 +263,177 @@ def make_sd_image_layout(path: str, size_mb: int = 32) -> None:
         b"exports    -> /exports\n"
         b"NAND interne reservee aux sons/systeme.\n",
     )
+
+# ---------- FAT16 avec sous-répertoires (1 niveau suffisant pour /recordings) ----------
+
+def _fat_root_find(self, want83: bytes):
+    img = self._img()
+    for off in range(self.root_off, self.root_off + self.root_entries * 32, 32):
+        if img[off] in (0x00, 0xE5):
+            continue
+        if bytes(img[off:off+11]) == want83:
+            attr = img[off + 11]
+            cluster = struct.unpack_from("<H", img, off + 26)[0]
+            return off, attr, cluster
+    return None
+Fat16._root_find = _fat_root_find
+
+def _fat_alloc_zero_cluster(self, img):
+    c = self._alloc_cluster(img)
+    start = self.data_off + (c - 2) * self.cluster_size
+    img[start:start + self.cluster_size] = b"\x00" * self.cluster_size
+    return c
+Fat16._alloc_zero_cluster = _fat_alloc_zero_cluster
+
+def _fat_dir_free_slot(self, img, cluster: int):
+    start = self.data_off + (cluster - 2) * self.cluster_size
+    for off in range(start, start + self.cluster_size, 32):
+        if img[off] in (0x00, 0xE5):
+            return off
+    raise RuntimeError("sous-répertoire plein")
+Fat16._dir_free_slot = _fat_dir_free_slot
+
+def _fat_mkdir(self, path: str):
+    parts = [p for p in path.split("/") if p]
+    assert len(parts) == 1, "seulement /nom ici"
+    name = parts[0]
+    want = self._name83(name)
+    if self._root_find(want):
+        return
+    img = self._img()
+    c = self._alloc_zero_cluster(img)
+    # entrées . et ..
+    start = self.data_off + (c - 2) * self.cluster_size
+    dot = bytearray(32); dot[0:11] = b".          "; dot[11] = 0x10; struct.pack_into("<H", dot, 26, c)
+    dotdot = bytearray(32); dotdot[0:11] = b"..         "; dotdot[11] = 0x10; struct.pack_into("<H", dotdot, 26, 0)
+    img[start:start+32] = dot
+    img[start+32:start+64] = dotdot
+    root_end = self.root_off + self.root_entries * 32
+    slot = None
+    for off in range(self.root_off, root_end, 32):
+        if img[off] in (0x00, 0xE5):
+            slot = off
+            break
+    assert slot is not None, "racine pleine"
+    entry = bytearray(32)
+    entry[0:11] = want
+    entry[11] = 0x10
+    struct.pack_into("<H", entry, 26, c)
+    img[slot:slot+32] = entry
+    self._save(img)
+Fat16.mkdir = _fat_mkdir
+
+def _fat_resolve_parent(self, parts):
+    cluster = 0
+    for name in parts:
+        want = self._name83(name)
+        found = self._root_find(want) if cluster == 0 else None
+        if cluster != 0:
+            # scan dir cluster
+            img = self._img()
+            start = self.data_off + (cluster - 2) * self.cluster_size
+            for off in range(start, start + self.cluster_size, 32):
+                if img[off] in (0x00, 0xE5): continue
+                if bytes(img[off:off+11]) == want:
+                    found = (off, img[off+11], struct.unpack_from("<H", img, off+26)[0])
+                    break
+        assert found and (found[1] & 0x10), f"dossier introuvable: {name}"
+        cluster = found[2]
+    return cluster
+Fat16._resolve_parent = _fat_resolve_parent
+
+def _fat_write_chain(self, img, content: bytes) -> int:
+    clusters = []
+    remaining = len(content)
+    while remaining > 0:
+        clusters.append(self._alloc_cluster(img))
+        remaining -= self.cluster_size
+    for a, b in zip(clusters, clusters[1:]):
+        self._set_fat(img, a, b)
+    for i, c in enumerate(clusters):
+        chunk = content[i*self.cluster_size:(i+1)*self.cluster_size]
+        start = self.data_off + (c - 2) * self.cluster_size
+        img[start:start+len(chunk)] = chunk
+    return clusters[0]
+Fat16._write_chain = _fat_write_chain
+
+def _fat_write_file_path(self, path: str, content: bytes):
+    parts = [p for p in path.split("/") if p]
+    assert parts, "chemin vide"
+    img = self._img()
+    first = self._write_chain(img, content)
+    if len(parts) == 1:
+        # racine
+        root_end = self.root_off + self.root_entries * 32
+        slot = None
+        for off in range(self.root_off, root_end, 32):
+            if img[off] in (0x00, 0xE5):
+                slot = off
+                break
+        assert slot is not None, "racine pleine"
+        entry = bytearray(32)
+        entry[0:11] = self._name83(parts[0])
+        entry[11] = 0x20
+        struct.pack_into("<H", entry, 26, first)
+        struct.pack_into("<I", entry, 28, len(content))
+        img[slot:slot+32] = entry
+    else:
+        parent = self._resolve_parent(parts[:-1])
+        slot = self._dir_free_slot(img, parent)
+        entry = bytearray(32)
+        entry[0:11] = self._name83(parts[-1])
+        entry[11] = 0x20
+        struct.pack_into("<H", entry, 26, first)
+        struct.pack_into("<I", entry, 28, len(content))
+        img[slot:slot+32] = entry
+    self._save(img)
+Fat16.write_file_path = _fat_write_file_path
+
+def _fat_read_file_path(self, path: str) -> bytes:
+    parts = [p for p in path.split("/") if p]
+    assert parts
+    img = self._img()
+    if len(parts) == 1:
+        want = self._name83(parts[0])
+        for off in range(self.root_off, self.root_off + self.root_entries * 32, 32):
+            if bytes(img[off:off+11]) == want:
+                cluster = struct.unpack_from("<H", img, off+26)[0]
+                size = struct.unpack_from("<I", img, off+28)[0]
+                out = bytearray()
+                while 2 <= cluster < 0xFFF8:
+                    start = self.data_off + (cluster-2)*self.cluster_size
+                    out += img[start:start+self.cluster_size]
+                    cluster = self._fat_entry(img, cluster)
+                return bytes(out[:size])
+        raise FileNotFoundError(path)
+    parent = self._resolve_parent(parts[:-1])
+    want = self._name83(parts[-1])
+    start = self.data_off + (parent-2)*self.cluster_size
+    for off in range(start, start+self.cluster_size, 32):
+        if img[off] in (0x00, 0xE5): continue
+        if bytes(img[off:off+11]) == want and not (img[off+11] & 0x10):
+            cluster = struct.unpack_from("<H", img, off+26)[0]
+            size = struct.unpack_from("<I", img, off+28)[0]
+            out = bytearray()
+            while 2 <= cluster < 0xFFF8:
+                s = self.data_off + (cluster-2)*self.cluster_size
+                out += img[s:s+self.cluster_size]
+                cluster = self._fat_entry(img, cluster)
+            return bytes(out[:size])
+    raise FileNotFoundError(path)
+Fat16.read_file_path = _fat_read_file_path
+
+
+def make_sd_image_layout(path: str, size_mb: int = 32) -> None:
+    """Image SD prête : FAT16 + /recordings + /exports + README racine."""
+    make_fat16_image(path, size_mb)
+    fat = Fat16(path)
+    fat.mkdir("/recordings")
+    fat.mkdir("/exports")
+    fat.write_file(
+        "README.TXT",
+        b"OP-1 SD card\n"
+        b"recordings -> /recordings/take_XXXX.wav\n"
+        b"exports    -> /exports\n"
+        b"NAND interne reservee aux sons/systeme.\n",
+    )
