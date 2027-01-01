@@ -1,4 +1,21 @@
-site	selector_guard	table_base	entries	known_computed_targets	status
-1964718	R7-0x10 < 5	18d2a30	5	1964656,1964d0a,1964d0e,1964d12,1964d16	plan exists; code outside function
-198e1a0	R0-0x97 < 4	18d7620	4	198e1a6,198e1a8	partial references; do not promote
-1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	11	1aa18ae,1aa18fe,1aa190e	partial references; do not promote
+site	selector_guard	table_base	index	target	status
+1964718	R7-0x10 < 5	18d2a30	0	1964656	plan exists; code outside function
+1964718	R7-0x10 < 5	18d2a30	1	1964d0a	plan exists; code outside function
+1964718	R7-0x10 < 5	18d2a30	2	1964d0e	plan exists; code outside function
+1964718	R7-0x10 < 5	18d2a30	3	1964d12	plan exists; code outside function
+1964718	R7-0x10 < 5	18d2a30	4	1964d16	plan exists; code outside function
+198e1a0	R0-0x97 < 4	18d7620	0	198e1a6	verified table word
+198e1a0	R0-0x97 < 4	18d7620	1	198e1a8	verified table word
+198e1a0	R0-0x97 < 4	18d7620	2	198e1a8	verified table word
+198e1a0	R0-0x97 < 4	18d7620	3	198e1a8	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	0	1aa18fe	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	1	1aa18fe	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	2	1aa18ae	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	3	1aa18fe	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	4	1aa18fe	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	5	1aa18ae	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	6	1aa190e	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	7	1aa190e	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	8	1aa190e	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	9	1aa190e	verified table word
+1aa18ec	(R0 & R2)-0x23 < 11	190e4b0	10	1aa190e	verified table word
