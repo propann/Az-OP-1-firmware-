@@ -21,7 +21,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, quatre dispatchs ont été
+mort du processus décompilateur. Depuis cet export, cinq dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -45,13 +45,13 @@ champ mémoire dans un autre registre. Pour le second, la constante de borne
 est juste avant le point d’entrée Ghidra. Ces deux cas demandent une preuve de
 flot manuelle, décrite ci-dessous.
 
-Parmi les cas signalés sans borne automatique, vingt dispatchs manuels :
+Parmi les cas signalés sans borne automatique, vingt-et-un dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
-`0x19d5c6c`, `0x1a6b9b0`, `0x19dab18` et `0x1a1b618` sont justifiés par le flot
-ou les appels connus et documentés ci-dessous. Les autres restent à revue :
+`0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618` et `0x19df548` sont
+justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
 tables bornées qui avaient déjà été validées avant les réparations manuelles
@@ -131,6 +131,25 @@ retour `[FP + 4]` après `UNLINK`, pas sur cette table.
 
 Le plan versionné est `tools/ghidra/plans/dispatch-1a1b618.tsv`; la
 décompilation et le rapport de Ghidra restent dans l’atelier local.
+
+### Dispatch `0x19df548`
+
+Dans la branche 3 de la fonction `0x19df22c`, le helper appelé à `0x19df528`
+renvoie un sélecteur. Le flot vérifie ce résultat `< 4` avant le saut indirect
+à `0x19df548`. La base `0x18e40d0` avait été chargée à `0x19df264` et reste
+disponible dans cette branche après le dispatch externe. Les quatre mots ELF
+sont `0x19df54a`, `0x19df56c`, `0x19df574` et `0x19df57c`; le mot suivant
+commence le texte ASCII `what`, ce qui concorde avec la garde à quatre.
+
+Ghidra n’avait aucune référence calculée à ce site. L’override ajoute quatre
+références et rattache 20 octets au corps de `0x19df22c` (888 à 908 octets).
+Le pseudo-code obtenu contient un `switch` sur la valeur de la table
+`ppuVar9[uVar6]`, donc sur les adresses de destination, avec les cas
+`0x19df56c`, `0x19df574` et `0x19df57c`; le cas par défaut correspond à
+`0x19df54a`. Un second `switch(uVar6)` dans le même bloc exprime les quatre
+branches par indice. Le plan reproductible est
+`tools/ghidra/plans/dispatch-19df548.tsv`; les exports C et le rapport restent
+dans l’atelier local.
 
 ### Dispatch `0x19d5c6c`
 

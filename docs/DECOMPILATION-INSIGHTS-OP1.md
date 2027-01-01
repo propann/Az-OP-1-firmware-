@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Vingt-deux dispatchs reconstruits
+## Vingt-trois dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -140,6 +140,15 @@ références augmente le corps Ghidra de 150 octets (68 à 218) et expose les
 huit branches sous forme de `switch`. Les avertissements de sauts indirects
 qui subsistent à l’intérieur des branches sont les retours de fonction après
 `UNLINK`, ce qui illustre pourquoi il faut classer les warnings par site.
+
+Dans la branche 3 de `0x19df22c`, le résultat d’un helper est vérifié `< 4`
+avant le saut de `0x19df548`. La base `0x18e40d0`, chargée plus tôt dans la
+fonction, contient quatre destinations de code (`0x19df54a`, `0x19df56c`,
+`0x19df574`, `0x19df57c`); le mot suivant est le texte ASCII `what`. L’override
+ajoute quatre références et étend le corps de 888 à 908 octets. Le C indique
+un `switch` sur les adresses de destination de la table, puis un autre sur
+l’indice, qui expose les quatre chemins. Cela documente la structure de
+contrôle sans attribuer de signification métier aux indices.
 
 Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
 dans son corps, mais Ghidra avait déjà six références calculées vers elles.
