@@ -14,7 +14,8 @@ Lance dans l'ordre :
 2. tests C hôte (gcc) : `test_sdspi_host`, `test_sdspi_bfin_host` (glue registres SPI0),
    `test_op1_storage_host`, `test_op1_record_host`, `op1_fw_sim` (WAV 2 s sur image SD,
    crc `9e545b90`), `test_policy_multi_host` (SD puis USB), `test_op1_usb_fs_host`
-   (USB MSC → `/usb`) ;
+   (USB MSC → `/usb`), `test_op1_aiff_host` + `tools/test_op1_aiff_parse.py`
+   (writer AIFF 44,1 kHz/16 bits vérifié par parseur indépendant) ;
 3. vérifie la présence des patches op1emu.
 → doit finir par **`ALL SD TESTS OK`**.
 

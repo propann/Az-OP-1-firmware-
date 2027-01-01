@@ -36,6 +36,11 @@ echo '== C host: USB MSC -> /usb =='
 $CC $CFLAGS -I firmware/usbmsc tools/test_op1_usb_fs_host.c firmware/usbmsc/op1_usb_fs.c firmware/sdspi/storage_policy.c -o /tmp/test_op1_usb_fs_host
 /tmp/test_op1_usb_fs_host
 
+echo '== C host: writer AIFF (spec OP-1 .aif 44,1kHz/16b) =='
+$CC $CFLAGS tools/test_op1_aiff_host.c firmware/sdspi/op1_aiff.c -lm -o /tmp/test_op1_aiff_host
+/tmp/test_op1_aiff_host
+python3 tools/test_op1_aiff_parse.py /tmp/test_op1_aiff.aif
+
 echo '== Patch op1emu présent =='
 ls -l patches/op1emu-spi-sd-20270101*.patch
 

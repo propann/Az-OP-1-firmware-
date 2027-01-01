@@ -16,10 +16,11 @@ host-check:
 	$(CC) $(CFLAGS) $(ROOT)/tools/test_op1_sd_fs_host.c sdspi.c storage_policy.c op1_storage.c op1_record.c op1_sd_fs.c -o /tmp/test_op1_sd_fs_host && /tmp/test_op1_sd_fs_host
 	$(CC) $(CFLAGS) -I ../usbmsc $(ROOT)/tools/test_op1_usb_fs_host.c ../usbmsc/op1_usb_fs.c storage_policy.c -o /tmp/test_op1_usb_fs_host && /tmp/test_op1_usb_fs_host
 	$(CC) $(CFLAGS) $(ROOT)/tools/test_policy_multi_host.c storage_policy.c -o /tmp/test_policy_multi_host && /tmp/test_policy_multi_host
+	$(CC) $(CFLAGS) $(ROOT)/tools/test_op1_aiff_host.c op1_aiff.c -lm -o /tmp/test_op1_aiff_host && /tmp/test_op1_aiff_host
 
 target-check:
 	$(CC) -std=c99 -fsyntax-only -DSDSPI_TARGET_BFIN -I . sdspi_bfin_hw.c
 	$(CC) -std=c99 -fsyntax-only -I . sdspi_bfin_hw.c
 
 clean:
-	rm -f /tmp/test_sdspi_host /tmp/test_sdspi_bfin_host /tmp/test_op1_storage_host /tmp/test_op1_record_host /tmp/test_op1_sd_fs_host /tmp/test_op1_usb_fs_host /tmp/test_policy_multi_host
+	rm -f /tmp/test_op1_aiff_host /tmp/test_sdspi_host /tmp/test_sdspi_bfin_host /tmp/test_op1_storage_host /tmp/test_op1_record_host /tmp/test_op1_sd_fs_host /tmp/test_op1_usb_fs_host /tmp/test_policy_multi_host

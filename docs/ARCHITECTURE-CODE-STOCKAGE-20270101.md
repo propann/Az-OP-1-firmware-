@@ -1,7 +1,7 @@
 # Architecture du code de stockage OP-1 (SD SPI + USB MSC) — 2027-01-01
 
 Tout le code est hôte-testable (gcc) et portable cible Blackfin (`SDSPI_TARGET_BFIN`).
-441 lignes C au total dans `firmware/`.
+~490 lignes C au total dans `firmware/` (dont writer AIFF `op1_aiff.[ch]`).
 
 ## Couches (bas → haut)
 
@@ -33,6 +33,7 @@ Tout le code est hôte-testable (gcc) et portable cible Blackfin (`SDSPI_TARGET_
 | `firmware/sdspi/storage_policy.h/.c` | `policy_sound_logical` → `/yaffs2/user/audio/<name>` ; `policy_record_logical` → `/sd/recordings/take_%04u.wav` ; `policy_route_recording(sd_present, take)` ; `policy_route_recording_multi(sd, usb, take)` → `/sd` puis `/usb` puis rien | **politique de stockage** |
 | `firmware/sdspi/op1_storage.h/.c` | `op1_storage_init(st, card, sd_present)`, `op1_storage_record_begin(st, path, n)` | init + nommage du take |
 | `firmware/sdspi/op1_record.h/.c` | `rec_begin(r, st, start_lba)`, `rec_write(r, data, n)` (bufferise, écrit des blocs 512), `rec_close(r, &bytes)` (pad dernier bloc à 512) | enregistreur bloc-à-bloc |
+| `firmware/sdspi/op1_aiff.h/.c` | `op1_aiff_header(out, frames, channels)` (54 o), `op1_aiff_rate_extended` (80-bit), `op1_aiff_put_sample` (BE), `op1_aiff_data_bytes` | **writer AIFF** conforme spec OP-1 (.aif, 44,1 kHz, 16 bits, mono/stéréo) |
 | `firmware/sdspi/op1_sd_fs.h/.c` | `op1_sd_fs_bind(card)`, `sd_disk_status/initialize/read/write/ioctl(pdrv=1)`, `op1_fs_mount_sd(card, fs)` → `f_mount("/sd")` | FatFs sur SD |
 | `firmware/usbmsc/op1_usb_fs.h/.c` | `UsbDisk{read_sectors,write_sectors,sector_count,ctx}`, `op1_usb_fs_bind`, `usb_disk_*(pdrv=2)`, `op1_fs_mount_usb(disk, fs)` → `f_mount("/usb")` | FatFs sur clef USB MSC |
 
