@@ -686,17 +686,20 @@ sûre. Aucun plan n’est ajouté.
 À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`, mais sa
 base vient du pointeur `[SP + 0x38]` à `0x19966bc`. Ce pointeur est construit
 vers `FP + 0x1c` à `0x19966ca–0x19966d2`, puis transmis aux helpers
-`0x0195ac74` et `0x019961ec` avant le saut. Le contenu des six mots est donc
-un état local construit à l’exécution; l’ELF ne fournit pas six cibles fixes
-à attacher comme plan.
+`0x0195ac74` et `0x019961ec` avant le saut. Le flot établit donc un buffer
+local préparé à l’exécution; les exports Ghidra montrent aussi des sauts
+indirects non résolus dans `0x019961ec`. Ils ne permettent pas d’attribuer
+avec sûreté les six mots du buffer à six cibles fixes de l’ELF. Aucun plan
+statique n’est ajouté.
 
-À `0x1a9f532`, le nombre d’éléments est lu dans `[P0++]` à `0x1a9f506`;
-`P4` est dérivé de cette valeur et de la base d’argument à `0x1a9f50a`.
-Le corps effectue une recherche binaire dans les éléments, peut produire
-l’indice sentinelle `-1` à `0x1a9f52a`, puis lit la cible à
-`P4 + (P3 << 2)` avant `0x1a9f532`. La base et le nombre dépendent de
-l’appelant; sans connaître son tableau à l’exécution, il n’existe pas de
-liste fixe de cibles démontrable. Aucun plan n’est ajouté.
+À `0x1a9f532`, `FUN_01a9f504` reçoit en `P0` un tableau structuré ainsi :
+le nombre `n` en mot zéro, `n` clés triées dans les mots `1…n`, puis les
+handlers dans les mots `n+1…2n+1`. La fonction cherche la clé dans
+`[P0+4, P0+4*(n+1)]`; si elle ne la trouve pas, l’indice `-1` sélectionne
+le handler de repli en mot `n+1`. La cible est chargée indirectement juste
+avant le saut. Comme `n` et le tableau sont fournis à l’exécution par
+l’appelant, cette structure décrit le format du dispatch, mais ne démontre
+pas une liste fixe de cibles dans l’ELF. Aucun plan statique n’est ajouté.
 
 Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
 bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à
