@@ -47,7 +47,7 @@ ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
 Ce classement statique ne connaît pas les plans validés manuellement. Parmi
 les 50 sites sans borne automatique, 49 ont maintenant un plan versionné; le
 dernier, `0x1a71698`, a déjà ses six références dans Ghidra.
-Le rapport statique compte encore 14 bases non résolues; cinq d’entre elles
+Le rapport statique compte encore 14 bases non résolues; onze d’entre elles
 sont maintenant résolues manuellement et documentées plus bas.
 
 Le scanner ne marque pas comme validés trente-deux dispatchs justifiés par le flot :
@@ -620,6 +620,52 @@ sont `[0x1996dc6, 0x1996dcc, 0x1996dd2, 0x1996dd4, 0x1996dc6,
 0x1996dde]`. Le mot suivant vaut `0x735c2e2e` (début de chaîne ASCII), ce
 qui borne la table. Ghidra avait déjà cinq références distinctes; le corps
 reste à 2 212 octets. Plan : `tools/ghidra/plans/dispatch-19967ec.tsv`.
+
+À `0x19bcc3a`, l’octet lu dans `R0` à `0x19bcc0e` est diminué de `0x6e`,
+puis gardé `< 8` à `0x19bcc2a`. Le global `P3 = 0x18dfb98` est chargé à
+`0x19bcbde`; les huit cibles sont `0x19bcda4`, `0x19bcc3c`, `0x19bcdaa`,
+`0x19bcdac`, `0x19bcdae`, `0x19bcdba`, `0x19bcdbc` et `0x19bcdc8`.
+Le mot suivant commence la chaîne ASCII `Synt`. Ghidra avait huit références;
+le corps reste à 1 038 octets. Plan : `dispatch-19bcc3a.tsv`.
+
+À `0x1a25296`, le sélecteur `[P3 + 0x18]` est décrémenté puis gardé `< 4`
+aux adresses `0x1a2527e–0x1a25286`. La base `0x18f5ddc`, sauvegardée à
+`0x1a25278`, donne les cibles `0x1a25298`, `0x1a252f6`, `0x1a25344` et
+`0x1a2539c`; le mot suivant commence une chaîne ASCII. Ghidra garde ses
+quatre références et le corps de 454 octets. Plan : `dispatch-1a25296.tsv`.
+
+À `0x1a5e018`, `[FP + 8] - 1` est gardé `< 4` à `0x1a5e00e–0x1a5e010`.
+`P3 = 0x18fcac4` a été chargé à `0x1a5dfa6`. Les indices 0, 1 et 2 ciblent
+`0x1a5e1a8`; l’indice 3 cible `0x1a5e1d4`. Le mot suivant commence une
+chaîne ASCII. Ghidra avait deux références uniques; le corps reste à
+760 octets. Plan : `dispatch-1a5e018.tsv`.
+
+À `0x19da108`, `R2 = [P0]` est gardé `< 4` à `0x19da0fc`; le même mot est
+rechargé dans `P0` à `0x19da0fe`. La base `0x18e335c` est placée dans
+`[SP + 0x1c]` à `0x19da0c0`, puis relue à `0x19da102`. Les quatre cibles
+sont `0x19da18c`, `0x19da19e`, `0x19da1b0` et `0x19da1c2`. Le mot suivant
+est `0x19da3a0`, début d’une table distincte; la garde limite celle-ci à
+quatre entrées. Ghidra avait les quatre références et le corps reste à
+708 octets. Plan : `dispatch-19da108.tsv`.
+
+À `0x19df548`, le résultat de l’appel à `0x19df532` est gardé `< 4` à
+`0x19df536`. Le pointeur de base `0x18e40d0` est chargé dans `P0` à
+`0x19df264`; le chemin atteint `0x19df528` sans réécrire ce registre avant
+le calcul d’index à `0x19df542`. Les quatre cibles sont `0x19df54a`,
+`0x19df56c`, `0x19df574` et `0x19df57c`; le mot suivant est ASCII (`what`).
+Ghidra avait déjà les quatre références et le corps reste à 908 octets.
+Plan : `dispatch-19df548.tsv`.
+
+Dans `0x1a4c0f0`, `P1 = 0x18faf7c` est établi à `0x1a4c130–0x1a4c134`.
+Le caractère `[P4++]` lu à `0x1a4c15a` est diminué de `0x20` puis gardé
+`< 0x11` à `0x1a4c160–0x1a4c166`; `0x1a4c170` indexe donc 17 entrées.
+Les indices 0 à 16 ciblent `0x1a4ccaa`, `0x1a4ccac`, `0x1a4ccb0`,
+`0x1a4ccb2`, `0x1a4ccb6`, `0x1a4ccb8`, `0x1a4ccba`, `0x1a4ccbc`,
+`0x1a4ccbe`, `0x1a4ccc0`, `0x1a4ccc2`, `0x1a4ccc4`, `0x1a4ccca`,
+`0x1a4cccc`, `0x1a4ccd0`, `0x1a4ccac` et `0x1a4ccd2`. Le mot 17 vaut
+`0x1a4c5e8`; il reste hors de la table car la garde autorise seulement 0..16.
+Ghidra avait 16 références uniques; le corps reste à 3 022 octets.
+Plan : `dispatch-1a4c170.tsv`.
 
 Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
 bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à

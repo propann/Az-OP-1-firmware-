@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Cinquante-huit dispatchs reconstruits
+## Soixante-trois dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -202,6 +202,14 @@ les quatre écritures directes trouvées dans `0x19db7c4` fixent les valeurs
 `0x18e337c`, `0x18e338c` et `0x18e339c`. Le C reconstruit les trois switches;
 les plans et les adresses de cibles sont détaillés dans le rapport principal.
 
+Dans `0x19bcc3a`, `0x1a25296` et `0x1a5e018`, des sélecteurs soustraits de
+`0x6e` ou `1` sont gardés avant des tables de huit, quatre et quatre entrées.
+`0x19da108` utilise une valeur rechargée sur la pile, bornée `< 4`, et
+`0x19df548` réutilise la base `0x18e40d0` dans un second switch gardé `< 4`.
+`0x1a4c170` traite les 17 indices permis par `(caractère - 0x20) < 0x11`.
+Dans ces six cas, Ghidra connaissait déjà les cibles uniques; les tables
+reconstruites rendent leurs limites et leurs branches explicites.
+
 Dans `0x1a11b48`, deux autres tables imbriquées sont gardées par
 `(octet - 6) < 4`. Leurs bases `0x18f40b8` et `0x18f40a8` sont conservées
 sur la pile avant les sauts `0x1a129f4` et `0x1a12a1a`. Chaque table contient
@@ -231,10 +239,12 @@ des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne suit pas encore ces
 liaisons inter-instructions; les trois dispatchs `0x19da…` sont validés
 manuellement grâce au sélecteur global partagé borné à 0..3.
-Cinq des 14 bases statiquement non résolues ont aussi été reconstruites
-manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be` et une dans
-`0x1996530`. Les plans correspondants sont documentés dans le rapport
-principal.
+Onze des 14 bases statiquement non résolues ont aussi été reconstruites
+manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be`, une dans
+`0x1996530`, une dans `0x19bcb98`, une dans `0x19d9ff4`, une dans
+`0x19df22c`, une dans `0x1a25240`, une dans `0x1a5dedc` et une dans
+`0x1a4c0f0`. Trois candidats restent sans preuve de table statique sûre :
+`0x196d666`, `0x19966c4` et `0x1a9f532`.
 
 
 À `0x19893b8`, le champ `[P1 + 0x24]` est comparé à 4 puis relu pour

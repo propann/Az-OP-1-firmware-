@@ -29,7 +29,7 @@ rapport du scan :
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf` et
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf.json`
 
-État actualisé : 57 plans de dispatch sont versionnés. Parmi les 50 candidats
+État actualisé : 62 plans de dispatch sont versionnés. Parmi les 50 candidats
 `review_only_no_explicit_bound`, 49 ont un plan. Le seul site sans plan,
 `0x1a71698`, a déjà ses six références calculées dans Ghidra. Les dispatchs
 `0x19da38c`, `0x19da4fe` et `0x19da5d8` sont maintenant confirmés : ils
@@ -37,11 +37,11 @@ réutilisent le global `0x1aad5f0`, initialisé à zéro et écrit avec les
 valeurs 0 à 3 dans `0x19db7c4`. Leurs trois tables de quatre entrées ont des
 plans reproductibles. Aucun des quatre candidats autrefois sans plan ne
 reste à traiter.
-Cinq des 14 bases que le scanner classe comme non résolues ont maintenant un
-plan manuel : deux tables dans `0x1a11b48`, deux dans `0x196d1be` et une dans
-`0x1996530`. Ghidra confirme leurs bornes, destinations et frontières;
-les références étaient déjà présentes, donc ces reconstructions rendent
-la structure du pseudo-code explicite sans ajouter de couverture machine.
+Onze des 14 bases que le scanner classe comme non résolues ont maintenant un
+plan manuel. Les trois restantes (`0x196d666`, `0x19966c4` et `0x1a9f532`)
+semblent employer des bases ou des sélecteurs construits à l’exécution; aucune
+table statique sûre n’est établie pour elles. Les références aux destinations
+des onze tables confirmées existaient déjà dans Ghidra.
 
 ## Travail demandé
 
