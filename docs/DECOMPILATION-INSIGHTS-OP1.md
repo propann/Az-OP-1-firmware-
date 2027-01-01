@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Vingt-trois dispatchs reconstruits
+## Vingt-quatre dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -150,20 +150,30 @@ un `switch` sur les adresses de destination de la table, puis un autre sur
 l’indice, qui expose les quatre chemins. Cela documente la structure de
 contrôle sans attribuer de signification métier aux indices.
 
+Dans `0x19df128`, le résultat calculé à `0x19df138` est borné `< 4` avant le
+dispatch de `0x19df1a0`. La base `0x18e4090` contient quatre destinations,
+immédiatement suivies de la table distincte `0x18e40a0`. L’ajout des quatre
+références rend les cas visibles dans le C; trois destinations sont hors du
+corps Ghidra initial, si bien que son extension reste de deux octets. Les
+indices 1 à 3 enchaînent des blocs d’initialisation, tandis que l’indice 0
+rejoint directement le contrôle commun. Cette structure est observable, mais
+ne suffit pas à nommer la signification métier des choix.
+
 Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
 dans son corps, mais Ghidra avait déjà six références calculées vers elles.
 Le warning y persiste donc sans manquer ces cibles; ajouter le même plan
 n’améliorerait l’inventaire sans gain de couverture.
 
-Le scan d’idiomes relancé après les réparations `0x19dab18` et `0x1a1b618`
+Le scan d’idiomes archivé après les réparations `0x19dab18` et `0x1a1b618`
 trouve 184 sites candidats : 118
 ont déjà base, borne et destinations couvertes; 50 restent sans borne
 automatique; 14 ont une base non résolue et deux des cibles invalides ou
-conflictuelles. Les deux réparations manuelles ne figurent pas dans les
-candidats validés automatiquement. Pour `0x19dab18`, le même champ mémoire est
-relu dans deux registres; pour `0x1a1b618`, la constante de borne précède le
-point d’entrée Ghidra. Ces formes montrent les limites actuelles du suivi de
-flot et justifient de distinguer les preuves manuelles des résultats du scan.
+conflictuelles. Les nouveaux dispatchs `0x19df548` et `0x19df1a0` ont été
+validés manuellement après cet export et n’y figurent donc pas comme résolus.
+Le premier garde son sélecteur depuis un bloc précédent; le second copie le
+sélecteur borné de `R0` vers `P1` avant l’indexation. Ces formes montrent les
+limites actuelles du suivi de flot et justifient de distinguer les preuves
+manuelles des résultats du scan.
 
 ## Comment cela peut améliorer la machine
 

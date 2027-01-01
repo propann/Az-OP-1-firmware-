@@ -21,7 +21,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, cinq dispatchs ont été
+mort du processus décompilateur. Depuis cet export, six dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -35,22 +35,28 @@ nombreux.
 
 ## Tables vérifiées
 
-Le balayage a été relancé après les réparations de `0x19dab18` et `0x1a1b618`.
+Le balayage d’idiomes archivé a été relancé après les réparations de
+`0x19dab18` et `0x1a1b618`.
 Il examine maintenant 184 idiomes : pour 118, base et borne sont valides, mais les
 destinations étaient déjà couvertes; 50 restent signalés sans borne
 automatique; 14 ont une base non résolue et deux ont des cibles invalides ou
-conflictuelles. Le scan ne marque pas comme validés les deux dispatchs
-`0x19dab18` et `0x1a1b618`. Pour le premier, l’index est relu depuis le même
-champ mémoire dans un autre registre. Pour le second, la constante de borne
-est juste avant le point d’entrée Ghidra. Ces deux cas demandent une preuve de
-flot manuelle, décrite ci-dessous.
+conflictuelles. Cet export du scan ne marque pas comme validés les quatre
+dispatchs manuels `0x19dab18`, `0x1a1b618`, `0x19df548` et `0x19df1a0`.
+Le premier relit l’index depuis le même champ mémoire dans un autre registre;
+pour le second, la constante de borne précède l’entrée Ghidra. Au troisième,
+la base est définie plus tôt dans la fonction et la borne se trouve avant
+l’entrée de son bloc Ghidra; au quatrième, le sélecteur passe de `R0` à `P1`
+avant l’indexation. Ces cas demandent une preuve de flot manuelle, décrite
+ci-dessous. Les deux nouveaux dispatchs ont été ajoutés après la génération de
+cet export, sans relancer le balayage complet.
 
-Parmi les cas signalés sans borne automatique, vingt-et-un dispatchs manuels :
+Parmi les cas signalés sans borne automatique, vingt-deux dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
-`0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618` et `0x19df548` sont
+`0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618`, `0x19df548` et
+`0x19df1a0` sont
 justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
@@ -150,6 +156,24 @@ Le pseudo-code obtenu contient un `switch` sur la valeur de la table
 branches par indice. Le plan reproductible est
 `tools/ghidra/plans/dispatch-19df548.tsv`; les exports C et le rapport restent
 dans l’atelier local.
+
+### Dispatch `0x19df1a0`
+
+Dans la fonction `0x19df128`, le résultat du helper à `0x19df138` est contrôlé
+`< 4` à `0x19df13c`; le chemin invalide saute au bloc `0x19df170`. Sur le chemin
+valide, `R0` est copié dans `P1`, puis `P1` indexe la base `0x18e4090` avant le
+saut calculé. Les quatre premiers mots ELF pointent vers `0x19df210`,
+`0x19df234`, `0x19df23c` et `0x19df244`; ils sont suivis immédiatement par la
+table distincte `0x18e40a0` utilisée au dispatch `0x19df150`.
+
+Avant l’override, le site n’avait aucune référence calculée. L’ajout des
+quatre références fait apparaître un `switch` sur `uVar2`, suivi d’un `switch`
+sur les adresses de destination. Les chemins 1 à 3 ont des entrées en cascade
+aux blocs `0x19df234`, `0x19df23c` et `0x19df244`; le chemin 0 rejoint le bloc
+`0x19df210`. Trois cibles étaient hors du corps Ghidra initial : les
+références passent de 0 à 4, mais le corps n’augmente que de 196 à 198 octets.
+Le plan versionné est `tools/ghidra/plans/dispatch-19df1a0.tsv`; les exports C
+et le rapport restent dans l’atelier local.
 
 ### Dispatch `0x19d5c6c`
 
