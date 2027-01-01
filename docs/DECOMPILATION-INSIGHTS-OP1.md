@@ -243,14 +243,14 @@ Onze des 14 bases statiquement non résolues ont aussi été reconstruites
 manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be`, une dans
 `0x1996530`, une dans `0x19bcb98`, une dans `0x19d9ff4`, une dans
 `0x19df22c`, une dans `0x1a25240`, une dans `0x1a5dedc` et une dans
-`0x1a4c0f0`. Trois candidats restent sans preuve de table statique sûre :
-`0x196d666`, `0x19966c4` et `0x1a9f532`.
-Le premier dépend d’un registre base non prouvé après plusieurs appels, le
-deuxième lit un buffer local préparé à l’exécution, et le troisième applique
-une recherche binaire à un tableau fourni par l’appelant : en-tête `n`, clés
-triées, puis handlers avec une entrée de repli. Le rapport principal détaille
-les indices et l’absence de preuve permettant de dresser une liste statique
-des cibles.
+`0x1a4c0f0`. Deux sauts restent sans destinations établies :
+`0x196d666` et `0x19966c4`. Le premier a un registre base non prouvé après
+plusieurs appels; le deuxième lit un buffer local préparé à l’exécution.
+Le site `0x1a9f532` est résolu par contexte d’appel : les six appels directs
+fournissent six bases constantes;
+les 65 entrées de handlers sont relevées par contexte et toutes coïncident
+avec des débuts d’instruction. Le site reste un saut calculé à l’exécution,
+mais ses destinations sont établies pour les appelants directs connus.
 
 
 À `0x19893b8`, le champ `[P1 + 0x24]` est comparé à 4 puis relu pour

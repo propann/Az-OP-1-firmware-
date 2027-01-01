@@ -667,11 +667,13 @@ Les indices 0 à 16 ciblent `0x1a4ccaa`, `0x1a4ccac`, `0x1a4ccb0`,
 Ghidra avait 16 références uniques; le corps reste à 3 022 octets.
 Plan : `dispatch-1a4c170.tsv`.
 
-## Bases encore non résolues
+## Sauts indirects à résolution contextuelle
 
-Le rapport statique en comptait 14; onze ont maintenant une base, une borne
-et des entrées vérifiées. Les trois autres ne justifient pas de plan statique
-avec les éléments présents.
+Le rapport statique initial classait 14 bases comme non résolues; onze ont
+maintenant une base, une borne et des entrées vérifiées. Deux sauts restent
+sans destinations établies. Le troisième, `0x1a9f532`, dépend d’une table
+choisie par l’appelant et ses destinations sont documentées ci-dessous par
+contexte d’appel.
 
 À `0x196d666`, l’index est calculé par `R0 = R2 + 3` à `0x196d652` puis
 gardé par `R0 < P4` à `0x196d654`. Le registre `P0`, utilisé comme base à
@@ -693,13 +695,19 @@ avec sûreté les six mots du buffer à six cibles fixes de l’ELF. Aucun plan
 statique n’est ajouté.
 
 À `0x1a9f532`, `FUN_01a9f504` reçoit en `P0` un tableau structuré ainsi :
-le nombre `n` en mot zéro, `n` clés triées dans les mots `1…n`, puis les
-handlers dans les mots `n+1…2n+1`. La fonction cherche la clé dans
-`[P0+4, P0+4*(n+1)]`; si elle ne la trouve pas, l’indice `-1` sélectionne
-le handler de repli en mot `n+1`. La cible est chargée indirectement juste
-avant le saut. Comme `n` et le tableau sont fournis à l’exécution par
-l’appelant, cette structure décrit le format du dispatch, mais ne démontre
-pas une liste fixe de cibles dans l’ELF. Aucun plan statique n’est ajouté.
+le nombre `n` en mot zéro, `n` clés triées dans les mots `1…n`, puis un
+handler de repli au mot `n+1` et les handlers associés aux clés dans les
+mots `n+2…2n+1`. La recherche porte sur les clés; l’indice `-1` sélectionne
+le handler de repli. La cible est chargée indirectement juste avant le saut.
+Le suivi des six appels directs montre que chacun fournit l’une de ces bases
+constantes : `0x018d3df0`, `0x0190d83c`,
+`0x0190d81c`, `0x0190d980`, `0x0190d9fc` et `0x0190db20`. Le relevé par
+appelant et par clé est dans
+`tools/ghidra/dispatch-evidence/1a9f532-call-contexts.tsv`; les 65 entrées
+de handlers y pointent toutes vers des débuts d’instruction présents dans
+l’image. Les destinations de ce site sont donc récupérées pour tous ses
+appelants directs connus. Aucun plan `AttachJumpTable` unique n’est ajouté,
+car le même site reçoit six bases différentes selon le chemin d’appel.
 
 Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
 bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à

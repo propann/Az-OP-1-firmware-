@@ -38,11 +38,13 @@ valeurs 0 à 3 dans `0x19db7c4`. Leurs trois tables de quatre entrées ont des
 plans reproductibles. Aucun des quatre candidats autrefois sans plan ne
 reste à traiter.
 Onze des 14 bases que le scanner classe comme non résolues ont maintenant un
-plan manuel. Les trois restantes (`0x196d666`, `0x19966c4` et `0x1a9f532`)
-ont maintenant une revue documentée : base registre non prouvée après appels,
-table locale construite à l’exécution et tableau fourni par l’appelant. Aucune
-liste statique sûre n’est démontrée pour ces sites. Les onze tables confirmées
-ont déjà leurs destinations référencées dans Ghidra.
+plan manuel. Sur les trois autres, `0x196d666` garde un registre base non
+prouvé après appels et `0x19966c4` lit un buffer local préparé à l’exécution.
+Le site `0x1a9f532` est maintenant résolu par contexte : ses six appelants
+directs fournissent six tableaux constants, dont les 65 entrées de handlers
+sont des débuts d’instruction. Le site conserve un saut calculé à l’exécution,
+donc il n’a pas un plan Ghidra unique. Le détail est dans
+`tools/ghidra/dispatch-evidence/1a9f532-call-contexts.tsv`.
 
 ## Travail demandé
 
