@@ -1,0 +1,19 @@
+new_entry	old_entry	reason
+1970d14	1970d16	callback data-reference target precedes existing LINK entry by two bytes
+197e016	197e018	callback data-reference target precedes existing LINK entry by two bytes
+1989c00	1989c02	callback data-reference target precedes existing LINK entry by two bytes
+19929de	19929e0	callback data-reference target precedes existing LINK entry by two bytes
+1992cf6	1992cf8	callback data-reference target precedes existing LINK entry by two bytes
+19a2196	19a2198	callback data-reference target precedes existing LINK entry by two bytes
+19a6140	19a6142	callback data-reference target precedes existing LINK entry by two bytes
+19b9992	19b9994	callback data-reference target precedes existing LINK entry by two bytes
+19d9a0e	19d9a10	callback data-reference target precedes existing LINK entry by two bytes
+19e6098	19e609a	callback data-reference target precedes existing LINK entry by two bytes
+19e77a0	19e77a2	callback data-reference target precedes existing LINK entry by two bytes
+1a0bbd2	1a0bbd4	callback data-reference target precedes existing LINK entry by two bytes
+1a32628	1a3262a	callback data-reference target precedes existing LINK entry by two bytes
+1a32668	1a3266a	callback data-reference target precedes existing LINK entry by two bytes
+1a3e64e	1a3e650	callback data-reference target precedes existing LINK entry by two bytes
+1a4eef6	1a4eef8	callback data-reference target precedes existing LINK entry by two bytes
+1a54062	1a54064	callback data-reference target precedes existing LINK entry by two bytes
+19d64e6	19d64f4	function pointer stored in object field 0x194; valid entry prefix precedes LINK by five instructions

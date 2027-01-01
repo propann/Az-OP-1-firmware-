@@ -61,3 +61,4 @@ entry	data_references	referring_functions	initializer	bytes_to_rts
 1a84388	1	1	0x01aa3862	8
 1a843b8	1	1	0x01aa3862	16
 1a9c130	1	1	0x01aa3862	8
+ffa0a9c4	1	1	CALL (P1) to 0x1aa3862	8

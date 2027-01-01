@@ -1,0 +1,10 @@
+entry	data_references	observed_use	body_bytes
+198e158	6	callback passed to tree walker 0x1a880d8; writes field 0xc to zero and returns status 2	10
+198e162	6	callback passed to tree walker 0x1a880d8; checks node status and clears field 0xc on the selected path	28
+1a3c0a8	6	callback passed to recursive walker 0x1a886b4; returns zero	4
+1aa2bea	1	returned as a function pointer by 0x1aa2c08; stores R1 at object offset 0x14	6
+1aa2bf0	1	returned as a function pointer by 0x1aa2bf8; stores R1 byte at object offset 0x30	8
+19d64e6	1	address stored by 0x19d6630 at object offset 0x194; entry rebased five instructions before LINK	66
+ffa00094	1	interrupt vector pointer installed by 0xffa00000; saves RETI and tail-jumps to handler body	52
+ffa035ac	3	Blackfin TWI request handler pointer used by 0x1a69118	192
+ffa0a9c4	1	fourth argument to computed call 0x1aa3862; writes object self-pointers	8

@@ -23,18 +23,18 @@ section de données, zéro chevauchement et zéro instruction hors plage
 exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global de référence (`expand-finalize-clean-after-dispatch-final`)
-compte 4 788 fonctions, toutes décompilées, sans échec ni exception. La revue
-ciblée a ensuite confirmé deux callbacks sans entrée Ghidra reconnue et une
-table de consultation prise en partie pour du code. Le projet Ghidra canonique
-local `finalize-clean` applique ces trois corrections puis réussit l’export
-strict complet : 4 790 fonctions décompilées, 520 243 instructions définies,
-dont 505 967 dans les corps et 14 276 hors corps. Il produit 15 117 220 octets
+compte 4 788 fonctions, toutes décompilées, sans échec ni exception. La revue ciblée a ensuite confirmé des callbacks sans entrée Ghidra reconnue
+et une table de consultation prise en partie pour du code. Le projet Ghidra
+canonique local `finalize-clean` applique ces corrections, 72 entrées de
+fonctions revues et la classification de la table, puis réussit l’export
+strict complet : 4 860 fonctions décompilées, 520 243 instructions définies,
+dont 506 438 dans les corps et 13 805 hors corps. Il produit 15 134 018 octets
 de C, sans échec ni exception, avec un délai de 60 secondes par fonction.
 
 L’espace exécutable cartographié mesure 2 158 924 octets. Dans l’export de
 revue, 1 523 978 octets sont définis en instructions et 634 946 restent
-indéfinis; 39 994 octets d’instructions définies restent hors des fonctions.
-L’export contient des avertissements dans 3 932 fonctions, dont 3 777 avec un
+indéfinis; 38 912 octets d’instructions définies restent hors des fonctions.
+L’export contient des avertissements dans 3 933 fonctions, dont 3 777 avec un
 avertissement de table de saut non récupérée et 3 786 où un saut indirect est
 traité comme appel. Ces nombres décrivent l’analyse Ghidra, pas une validation
 sémantique de chaque fonction.
@@ -869,12 +869,12 @@ plus récent, qui décompile toutes les fonctions reconnues.
 
 ## Ce que les chiffres autorisent à conclure
 
-Les 4 790 fonctions reconnues dans le projet de revue produisent toutes du C
+Les 4 860 fonctions reconnues dans le projet de revue produisent toutes du C
 après extension du délai Ghidra; cela ne démontre pas que toutes les fonctions du firmware ont été
 trouvées ou que le C est fidèle dans chaque cas. Les 634 946 octets exécutables
 non définis peuvent inclure du remplissage, des données ou des zones qui ne se
 décodent pas comme du Blackfin. Un trou n’est donc pas automatiquement du code
-manquant. Les 14 276 instructions définies hors des corps de fonctions
+manquant. Les 13 805 instructions définies hors des corps de fonctions
 appellent aussi une revue ciblée.
 
 Pour avancer, les preuves utiles sont des symboles ou objets compatibles,
@@ -886,19 +886,32 @@ dans [DECOMPILATION-INSIGHTS-OP1.md](DECOMPILATION-INSIGHTS-OP1.md).
 
 Le balayage croisé de l’export final a relevé trois instructions `JUMP (P*)` dont les sites sont hors de toute fonction Ghidra : `0x1964718`, `0x198e1a0` et `0x1aa18ec`. Les bornes visibles dans le flot sont respectivement 5, 4 et 11 entrées. Le site `0x1964718` est déjà couvert par `dispatch-1964718.tsv`. Pour les deux autres, l’inspection directe des mots de table dans Ghidra confirme les quatre entrées à `0x198e1a0` (deux destinations distinctes) et les onze entrées à `0x1aa18ec` (trois destinations distinctes). Les références de flot existantes couvraient chaque destination unique; elles ne signalaient donc pas des entrées manquantes. Les valeurs par index, gardes et bases sont consignées dans `tools/ghidra/dispatch-evidence/orphan-computed-jumps.tsv`. Les cibles sont exécutables et décodées, mais ces îlots restent hors fonction faute de preuve d’un point d’entrée de fonction.
 
-Les 14 276 instructions hors fonction forment 443 plages contiguës dans l’export. Aucune ne contient de prologue `LINK`; 82 contiennent au moins un `UNLINK` et 216 au moins un `RTS`. Les 564 références de contrôle vers ces plages proviennent toutes d’instructions elles-mêmes hors fonction; aucune ne vient du corps d’une fonction reconnue. Le relevé par plage est dans `tools/ghidra/dispatch-evidence/orphan-range-census.tsv`. Ces mesures décrivent la base Ghidra actuelle; elles ne prouvent pas l’inaccessibilité à l’exécution, notamment pour les callbacks, tables indirectes et points d’entrée externes.
+Les 13 805 instructions hors fonction forment 366 plages contiguës dans
+l’export. Aucune ne contient un prologue `LINK`; 82 contiennent au moins un
+`UNLINK` et 158 au moins un `RTS`. Les 543 références de contrôle vers ces
+plages proviennent toutes d’instructions elles-mêmes hors fonction; aucune ne
+vient du corps d’une fonction reconnue. Le relevé par plage est dans
+`tools/ghidra/dispatch-evidence/orphan-range-census.tsv`. Ces mesures décrivent
+la base Ghidra actuelle; elles ne prouvent pas l’inaccessibilité à l’exécution,
+notamment pour les callbacks, tables indirectes et points d’entrée externes.
 
 ### Callbacks orphelins reconnus comme fonctions
 
-Deux petites fonctions sans appel direct étaient référencées comme callbacks
-par l’initialisation de tableaux de `0x1967fcc`. `0x19674e6` écrit zéro sur
-16 bits à l’adresse reçue dans `R0`; `0x19674f0` écrit zéro sur 32 bits. Le
-wrapper `0x1aa3862` transmet les arguments à `0x1aa37c4`, dont le C récupéré
-appelle le callback pour chaque élément. Cette preuve de passage indirect
-justifie leurs entrées de fonction. Chacune couvre quatre instructions, pour
-10 et 8 octets respectivement. Les adresses de seed sont dans
-`tools/ghidra/plans/reviewed-orphan-function-entries.txt`; les observations
-sont dans `tools/ghidra/dispatch-evidence/orphan-callback-leaves.tsv`.
+La revue des références de données a confirmé 62 cibles de callback passées
+aux initialiseurs de tableaux `0x1aa3862` et `0x1aa3748`, via 179 références
+depuis 96 fonctions. Les wrappers appellent chaque cible pour chaque élément;
+les corps ciblés sont terminés par `RTS` et n’empiètent sur aucune fonction
+existante. Dix-sept entrées ont été déplacées de deux octets avant le `LINK`
+quand la référence désignait le début réel du callback; une autre, `0x19d64e6`,
+commence cinq instructions avant son ancien `LINK`. Cinq autres callbacks
+revus sont utilisés par des parcours d’arbre ou retournés par des fabriques
+de setters. Trois entrées Blackfin supplémentaires couvrent un vecteur
+d’interruption (`0xffa00094`), un gestionnaire TWI (`0xffa035ac`) et un
+callback d’initialisation d’objet (`0xffa0a9c4`). Les 72 seeds et les 18
+rebasages sont listés dans `tools/ghidra/plans/`; les preuves complémentaires
+sont dans `tools/ghidra/dispatch-evidence/additional-callback-targets.tsv`.
+Les trois références de données restantes vers `0x18f812c`, `0xffa0367c` et
+`0xffa0524c` restent ambiguës et ne sont pas promues en fonctions.
 
 ### Table d’octets décodée comme code
 
