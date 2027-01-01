@@ -262,8 +262,11 @@ manquantes.
 
 Le dernier scan local, relancé après les overrides documentés ici, compte 184
 sites candidats : 118 ont déjà base, borne et destinations couvertes; 50
-restent sans borne automatique; 14 ont une base non résolue et deux des cibles
-invalides ou conflictuelles. Trente-deux dispatchs restent hors de la validation
+restent sans borne automatique; 13 n’ont pas de base inférée et un autre
+(`0x1a4c170`) contient un changement de flot entre les calculs de base et le
+saut. Ces quatorze cas sont résolus par treize plans et une analyse de contexte
+d’appel. Les deux alertes de destinations invalides sont des surlectures
+confirmées, détaillées dans le rapport principal. Trente-deux dispatchs restent hors de la validation
 automatique : `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`,
 `0x19ab308`, `0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`,
 `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0x1a58eee`, `0x19da38c`, `0x19da4fe`, `0x19da5d8`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822`. Ces cas demandent un suivi manuel

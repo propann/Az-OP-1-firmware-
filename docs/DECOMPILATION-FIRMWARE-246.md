@@ -52,8 +52,11 @@ sites sans borne automatique ont maintenant un plan versionné. Pour
 `0x1a71698`, la garde `R0 < 6` se trouve à `0x1a7167c`, juste avant l’entrée
 de fonction reconnue par Ghidra à `0x1a7167e`; le scanner ne rattache pas cette
 instruction précédente au dispatch.
-Le rapport statique compte encore 14 bases non résolues; treize sont résolues
-par plan manuel et `0x1a9f532` par contexte d’appel, comme détaillé plus bas.
+Le rapport statique compte 13 bases `unresolved` et un cas où un changement de
+flot empêche l’inférence automatique de la base (`0x1a4c170`). Les treize
+premières ont un plan manuel, dont `0x196d666`; `0x1a9f532` est résolu par
+contexte d’appel. Aucune destination de ces cas ne reste sans résolution
+documentée.
 
 Les deux alertes de cibles invalides sont des faux positifs de borne. À
 `0x19b67a6`, le flot décrémente le sélecteur puis impose `< 8`; la table
