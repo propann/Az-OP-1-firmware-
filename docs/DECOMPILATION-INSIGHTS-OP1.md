@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Trente dispatchs reconstruits
+## Trente-et-un dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -104,6 +104,11 @@ pour la table `0x190c9b8`. Les deux tables étaient déjà couvertes dans Ghidra
 les overrides rendent explicites les cas et les cibles partagées (indices 0
 et 5 pour le second dispatch).
 
+À `0x1a6d99c`, l’argument décrémenté est borné `< 7` avant la table
+`0x18ff69c`. Les indices 0, 1, 3, 4, 5 et 6 partagent une cible; l’indice 2
+prend l’autre chemin. Ghidra connaissait déjà ces deux destinations; le
+switch à sept indices clarifie leur répartition.
+
 Le dispatch `0x1963598` est borné par le contrôle `uVar2 < 0x20` placé dans
 le même flot. Ses 32 indices dirigent vers neuf blocs uniques et le C révèle
 des branches internes supplémentaires. Cela permet de suivre le contrôle sans
@@ -194,15 +199,16 @@ Le scan d’idiomes archivé après les réparations `0x19dab18` et `0x1a1b618`
 trouve 184 sites candidats : 118
 ont déjà base, borne et destinations couvertes; 50 restent sans borne
 automatique; 14 ont une base non résolue et deux des cibles invalides ou
-conflictuelles. Huit dispatchs ajoutés après cet export (`0x19df548`,
+conflictuelles. Neuf dispatchs ajoutés après cet export (`0x19df548`,
 `0x19df1a0`, `0x19edcd2`, `0x19ab308`, `0x19ac774`, `0x19acbd8`,
-`0x1a944fa` et `0x1a97348`) ont été validés manuellement et n’y figurent donc
-pas comme résolus.
+`0x1a944fa`, `0x1a97348` et `0x1a6d99c`) ont été validés manuellement et n’y
+figurent donc pas comme résolus.
 Le premier garde son sélecteur depuis un bloc précédent; le deuxième copie le
 sélecteur borné de `R0` vers `P1` avant l’indexation; le troisième relit un
 champ sauvegardé avant l’indexation via `P0`; le quatrième borne un global
 avant son chargement dans `P1`; les deux suivants comparent puis relisent
-`[P5]`; les deux derniers décrémentent ou relisent le champ borné. Ces formes montrent les
+`[P5]`; les deux suivants décrémentent ou relisent un champ; le dernier
+décrémente l’argument avant la borne. Ces formes montrent les
 limites actuelles du suivi de flot et justifient de distinguer les preuves
 manuelles des résultats du scan.
 
