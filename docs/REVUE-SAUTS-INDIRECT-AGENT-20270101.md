@@ -57,7 +57,7 @@ Plans déjà versionnés exclus de la revue : `tools/ghidra/plans/dispatch-*.tsv
 ## Ambiguïtés et corrections
 
 - **`0x19da38c` — ambigu / rejeté pour attachement** : la comparaison `0x19da362 CC = R0 <= 0x3` porte sur `R0 = [P1]` chargé à `0x19da344`, pas sur `[P3 + 0x18]` chargé à `0x19da322`, recopié dans `P2` à `0x19da366` puis indexé à `0x19da386`. Le lien de flot n’est pas établi. De plus, `0x18e337c`, `0x18e338c`, `0x18e339c` forment trois tables adjacentes de 4 entrées suivies d’ASCII à `+0x30` : ne pas lire 12 entrées à `0x18e337c`.
-- **`0x19e3232` — ambigu** : `& 0xf` à `0x19e3222` borne ce site à 16, mais ELF contient 21 mots code avant ASCII ; ne pas étendre ce site à 21.
+- **`0x19e3232` — confirmé par vérification ultérieure** : le sélecteur `[P5]` est masqué par `0x0f` aux adresses `0x19e3222–0x19e3224`, donc seuls les indices 0 à 15 sont accessibles. Cinq mots de code supplémentaires restent hors du plan; le plan et le C décompilé sont dans `tools/ghidra/plans/dispatch-19e3232.tsv` et `DECOMPILATION-FIRMWARE-246.md`.
 - **`0x1a6b470` — confirmé par vérification ultérieure** : `W[P5 + 0x10] & 3` borne exactement quatre cibles à `0x18ff4d8`. Les mots suivants forment la table séparée `0x18ff4e8` du dispatch `0x1a6b9b0`. L’agent principal a appliqué le plan et Ghidra expose `switch((ushort)param_2[4] & 3)`; voir `DECOMPILATION-FIRMWARE-246.md` et `tools/ghidra/plans/dispatch-1a6b470.tsv`.
 - **`0x1a41ada` — ambigu** : 4 cibles puis ASCII à `0x18fa5f0+0x10`, mais pas de garde explicite proche du site dans la fenêtre inspectée.
 
