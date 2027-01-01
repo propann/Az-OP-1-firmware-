@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Vingt et un dispatchs reconstruits
+## Vingt-deux dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -130,18 +130,31 @@ début d’une table distincte à `0x18e346c`. Après ajout des quatre référen
 le corps de `0x19daa70` gagne 190 octets et le C montre un `switch` à quatre
 cas. C’est une réparation de couverture, pas seulement une annotation.
 
+À `0x1a1b618`, `R1` vaut 8 juste avant l’entrée Ghidra `0x1a1b5f2`, et le
+contrôle `R0 < R1` précède la table `0x18f5910`. Ses huit destinations sont
+des blocs de la même séquence de fonction. Chacune appelle un moteur d’effet,
+puis restaure le cadre et retourne; la cible 0 appelle `0x197d880`, la cible
+1 `0x19af25c`, puis les cibles 2 à 7 appellent `0x19e61bc`, `0x1a1c144`,
+`0x1a32f94`, `0x19e784c`, `0x19a6200` et `0x194425c`. L’ajout de huit
+références augmente le corps Ghidra de 150 octets (68 à 218) et expose les
+huit branches sous forme de `switch`. Les avertissements de sauts indirects
+qui subsistent à l’intérieur des branches sont les retours de fonction après
+`UNLINK`, ce qui illustre pourquoi il faut classer les warnings par site.
+
 Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
 dans son corps, mais Ghidra avait déjà six références calculées vers elles.
 Le warning y persiste donc sans manquer ces cibles; ajouter le même plan
 n’améliorerait l’inventaire sans gain de couverture.
 
-Le scan d’idiomes relancé après `0x19dab18` trouve 184 sites candidats : 118
+Le scan d’idiomes relancé après les réparations `0x19dab18` et `0x1a1b618`
+trouve 184 sites candidats : 118
 ont déjà base, borne et destinations couvertes; 50 restent sans borne
 automatique; 14 ont une base non résolue et deux des cibles invalides ou
-conflictuelles. Le cas `0x19dab18` illustre une limite de l’analyse actuelle :
-elle ne relie pas les deux lectures du même champ mémoire vers des registres
-différents. Cette limite justifie de garder la preuve manuelle séparée des
-résultats automatiques.
+conflictuelles. Les deux réparations manuelles ne figurent pas dans les
+candidats validés automatiquement. Pour `0x19dab18`, le même champ mémoire est
+relu dans deux registres; pour `0x1a1b618`, la constante de borne précède le
+point d’entrée Ghidra. Ces formes montrent les limites actuelles du suivi de
+flot et justifient de distinguer les preuves manuelles des résultats du scan.
 
 ## Comment cela peut améliorer la machine
 

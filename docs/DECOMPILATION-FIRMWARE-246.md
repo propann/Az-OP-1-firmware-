@@ -21,7 +21,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, trois dispatchs ont été
+mort du processus décompilateur. Depuis cet export, quatre dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -35,25 +35,27 @@ nombreux.
 
 ## Tables vérifiées
 
-Le balayage a été relancé après la réparation de `0x19dab18`. Il examine
-maintenant 184 idiomes : pour 118, base et borne sont valides, mais les
+Le balayage a été relancé après les réparations de `0x19dab18` et `0x1a1b618`.
+Il examine maintenant 184 idiomes : pour 118, base et borne sont valides, mais les
 destinations étaient déjà couvertes; 50 restent signalés sans borne
 automatique; 14 ont une base non résolue et deux ont des cibles invalides ou
-conflictuelles. Ce bilan automatique ne compte pas le cas `0x19dab18` comme
-table bornée : l’index est relu depuis le même champ mémoire dans un autre
-registre, ce que l’analyse de flot actuelle ne relie pas. La preuve manuelle
-de ce cas est décrite ci-dessous.
+conflictuelles. Le scan ne marque pas comme validés les deux dispatchs
+`0x19dab18` et `0x1a1b618`. Pour le premier, l’index est relu depuis le même
+champ mémoire dans un autre registre. Pour le second, la constante de borne
+est juste avant le point d’entrée Ghidra. Ces deux cas demandent une preuve de
+flot manuelle, décrite ci-dessous.
 
-Dix-neuf dispatchs manuels, `0x1963598`, `0x19cbf8e`,
+Parmi les cas signalés sans borne automatique, vingt dispatchs manuels :
+`0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
-`0x19d5c6c`, `0x1a6b9b0` et `0x19dab18` sont justifiés par le flot ou les appels connus et
-documentés ci-dessous. Les autres restent à revue :
+`0x19d5c6c`, `0x1a6b9b0`, `0x19dab18` et `0x1a1b618` sont justifiés par le flot
+ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
-pointeurs. Les 109 plans historiques
-rejoués dans le projet couvrent les tables bornées qui avaient déjà été validées
-avant les réparations manuelles documentées ici.
+pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
+tables bornées qui avaient déjà été validées avant les réparations manuelles
+documentées ici.
 
 ### Dispatch `0x1a6c9dc`
 
@@ -109,6 +111,26 @@ au corps de `0x19daa70` (998 à 1 188 octets). La décompilation seule expose
 maintenant `switch(uVar9)` avec les cas 0 à 3. Le plan reproductible est
 `tools/ghidra/plans/dispatch-19dab18.tsv`; le rapport local est conservé dans
 l’atelier Ghidra, pas dans Git.
+
+### Dispatch `0x1a1b618`
+
+À `0x1a1b5f0`, `R1` reçoit la constante 8; l’entrée Ghidra de la fonction est
+`0x1a1b5f2`, puis `R0 < R1` garde l’accès à la table. Le calcul à
+`0x1a1b618` utilise l’index `R0` et la base `0x18f5910`. Les huit mots ELF
+donnent, dans l’ordre, `0x1a1b638`, `0x1a1b64c`, `0x1a1b662`, `0x1a1b672`,
+`0x1a1b688`, `0x1a1b698`, `0x1a1b6a8` et `0x1a1b6b8`. Le mot suivant commence
+la chaîne `..\\src`, ce qui borne la table à huit entrées.
+
+Chaque cible appelle un moteur différent (`0x197d880`, `0x19af25c`,
+`0x19e61bc`, `0x1a1c144`, `0x1a32f94`, `0x19e784c`, `0x19a6200` et
+`0x194425c`), restaure le cadre et retourne à l’appelant. Ghidra avait zéro
+référence calculée au dispatch; l’override en ajoute huit et étend le corps de
+68 à 218 octets. La décompilation seule montre désormais un `switch` à huit
+cas. Les avertissements qui restent dans ces branches sont sur leurs sauts de
+retour `[FP + 4]` après `UNLINK`, pas sur cette table.
+
+Le plan versionné est `tools/ghidra/plans/dispatch-1a1b618.tsv`; la
+décompilation et le rapport de Ghidra restent dans l’atelier local.
 
 ### Dispatch `0x19d5c6c`
 
