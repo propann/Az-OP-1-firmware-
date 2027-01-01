@@ -879,3 +879,9 @@ Pour avancer, les preuves utiles sont des symboles ou objets compatibles,
 des traces d’exécution locales et l’association entre appels indirects et
 états observés. Le détail des implications pour l’émulation et la machine est
 dans [DECOMPILATION-INSIGHTS-OP1.md](DECOMPILATION-INSIGHTS-OP1.md).
+
+### Contrôle des sauts calculés dans le code hors fonction
+
+Le balayage croisé de l’export final a relevé trois instructions `JUMP (P*)` dont les sites sont hors de toute fonction Ghidra : `0x1964718`, `0x198e1a0` et `0x1aa18ec`. Les bornes visibles dans le flot sont respectivement 5, 4 et 11 entrées. Le site `0x1964718` est déjà couvert par `dispatch-1964718.tsv`. Pour les deux autres, Ghidra ne possède que deux références de cible pour quatre entrées à `0x198e1a0`, et trois pour onze entrées à `0x1aa18ec`. Ces références partielles ne suffisent pas à fabriquer des fonctions ou à certifier les tables; les sélecteurs et bases sont consignés dans `tools/ghidra/dispatch-evidence/orphan-computed-jumps.tsv` pour reprise ciblée.
+
+Aucune référence de saut direct ou calculé depuis le corps d’une fonction reconnue ne cible les 14 292 instructions hors fonction. Les références de contrôle observées vers ces plages proviennent d’instructions elles-mêmes hors fonction. Cette mesure décrit la base Ghidra actuelle; elle ne prouve pas l’inaccessibilité à l’exécution, notamment pour les callbacks, tables indirectes et points d’entrée externes.
