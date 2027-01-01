@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo '== Python: proto SD/SPI + FAT16 + policy =='
+python3 -m unittest tools.test_proto_spi_sd -v
+
+CC=${CC:-gcc}
+CFLAGS='-std=c99 -O2 -Wall -Wextra -I firmware/sdspi'
+FW='firmware/sdspi/sdspi.c firmware/sdspi/storage_policy.c firmware/sdspi/op1_storage.c firmware/sdspi/op1_record.c'
+
+echo '== C host: driver SD/SPI =='
+$CC $CFLAGS tools/test_sdspi_host.c firmware/sdspi/sdspi.c firmware/sdspi/storage_policy.c -o /tmp/test_sdspi_host
+/tmp/test_sdspi_host
+
+echo '== C host: glue registres Blackfin SPI0 =='
+$CC $CFLAGS tools/test_sdspi_bfin_host.c firmware/sdspi/sdspi.c firmware/sdspi/sdspi_bfin.c firmware/sdspi/storage_policy.c -o /tmp/test_sdspi_bfin_host
+/tmp/test_sdspi_bfin_host
+
+echo '== C host: storage policy / record =='
+$CC $CFLAGS tools/test_op1_storage_host.c $FW -o /tmp/test_op1_storage_host
+/tmp/test_op1_storage_host
+$CC $CFLAGS tools/test_op1_record_host.c $FW -o /tmp/test_op1_record_host
+/tmp/test_op1_record_host
+
+echo '== C host: simulateur firmware adapté (WAV 2 s sur image SD) =='
+$CC $CFLAGS tools/op1_fw_sim.c $FW -lm -o /tmp/op1_fw_sim
+rm -f /tmp/op1_fw_sim_sd.img
+/tmp/op1_fw_sim /tmp/op1_fw_sim_sd.img 2
+
+echo '== Patch op1emu présent =='
+ls -l patches/op1emu-spi-sd-20270101*.patch
+
+echo 'ALL SD TESTS OK'
