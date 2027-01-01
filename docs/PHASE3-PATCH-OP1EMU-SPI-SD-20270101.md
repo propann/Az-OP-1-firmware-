@@ -27,3 +27,14 @@ Objectif : brancher le prototype SD/SPI dans l’émulateur **sans modifier l’
 1. Copier `op1emu` HEAD ailleurs, `git apply` le patch, lancer `ctest -R op1-spi-sd-test` puis le build complet.
 2. Boot R246 émulé avec `OP1EMU_SD_IMAGE` pointant vers une image FAT16 créée par `tools/proto_spi_sd.py`, monter `/sd`, lire un fichier.
 3. Porter le driver en C/Blackfin côté firmware ( branche d’étude ), tests unitaires, revue, puis seulement exploration hardware.
+
+## Phase 3B — zéro conflit avec l’état courant d’`op1emu` (2027-01-01)
+
+Le patch initial était généré contre `op1emu` HEAD pristine. Pour éviter tout conflit avec les modifications locales courantes (`dtest`, etc.), un second patch a été régénéré contre un **snapshot de l’arbre de travail courant** d’`op1emu` :
+
+- `patches/op1emu-spi-sd-20270101.working-tree.patch` : s’applique avec `git apply --check` sur un snapshot frais de l’état courant d’`op1emu` → **OK, aucun conflit** (les ajouts `dtest` et `SPI/SD` coexistent).
+- Build réel dans une copie jetable `/tmp/op1emu-run` (upstream inchangé) :
+  - `cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DOP1_BUILD_HEADLESS_TESTS=ON -DOP1_BUILD_DMA_TESTS=OFF -DOP1_MIMALLOC=ON -DLLVM_DIR=/usr/lib/cmake/llvm -DFETCHCONTENT_BASE_DIR=/tmp/op1emu-fetchdeps -DFETCHCONTENT_FULLY_DISCONNECTED=ON`
+  - `cmake --build build --target op1-spi-sd-test op1-register-test op1-dtest-test -j4` → **OK**
+  - `ctest --test-dir build -R 'op1-spi-sd-test|op1-register-test|op1-dtest-test' --output-on-failure` → **100% tests passed out of 3** (`op1-spi-sd-test`, `op1-register-test`, `op1-dtest-test`).
+- Conclusion : le patch SPI/SD ne casse pas les tests existants dans la copie; à appliquer uniquement dans une copie jetable, jamais dans l’upstream.

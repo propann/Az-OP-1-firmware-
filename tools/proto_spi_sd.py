@@ -215,3 +215,51 @@ class Fat16:
                     cluster = self._fat_entry(img, cluster)
                 return bytes(out[:size])
         raise FileNotFoundError(name)
+
+
+# ---------- politique d'usage : NAND interne = sons, SD = enregistrements ----------
+
+@dataclass
+class StoragePolicy:
+    """Routage simple, testable hors firmware.
+
+    Logique produit visée :
+    - NAND interne (`/disk`) : système + sons/samples (`/disk/content/audio`), presets ;
+    - carte SD (`/sd`) : enregistrements (`/sd/recordings/take_XXXX.wav`) et exports.
+    Si pas de SD, `route_recording()` renvoie None : on ne remplit pas la NAND
+    avec des prises (la machine reste réservée aux sons).
+    """
+
+    internal_root: str = "/disk"
+    sd_root: str = "/sd"
+
+    def internal_sound_logical(self, name: str) -> str:
+        return f"{self.internal_root}/content/audio/{name}"
+
+    def internal_sound_file83(self, name: str) -> str:
+        base = name.upper().split(".")[0][:6] or "SND"
+        return f"S_{base}.AIF"
+
+    def sd_record_logical(self, take: int) -> str:
+        return f"{self.sd_root}/recordings/take_{take:04d}.wav"
+
+    def sd_record_file83(self, take: int) -> str:
+        # Nom 8.3 à la racine dans le prototype FAT16 ; le vrai firmware montera
+        # /sd et créera le sous-répertoire /recordings.
+        return f"R{take:05d}.WAV"
+
+    def route_recording(self, sd_present: bool, take: int) -> str | None:
+        return self.sd_record_logical(take) if sd_present else None
+
+
+def make_sd_image_layout(path: str, size_mb: int = 32) -> None:
+    """Image SD prête à l'emploi pour le prototype : FAT16 + README racine."""
+    make_fat16_image(path, size_mb)
+    fat = Fat16(path)
+    fat.write_file(
+        "README.TXT",
+        b"OP-1 SD card\n"
+        b"recordings -> /recordings (prototype: Rxxxxx.WAV a la racine)\n"
+        b"exports    -> /exports\n"
+        b"NAND interne reservee aux sons/systeme.\n",
+    )

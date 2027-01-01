@@ -1,0 +1,34 @@
+# Politique de stockage OP-1 — NAND interne pour les sons, SD pour les enregistrements (2027-01-01)
+
+Règle produit : **la machine (NAND interne) est réservée au système et aux sons** (samples, kits, presets, `content/audio`). **La carte SD sert aux enregistrements** et aux exports. On ne laisse pas les prises remplir la NAND.
+
+## Montage / chemins
+
+| Zone | Montage | Rôle | Exemples |
+|---|---|---|---|
+| NAND interne | `/disk` | système, sons, presets, ressources usine | `/disk/content/audio/kick.aif`, presets |
+| Carte SD (si présente) | `/sd` | enregistrements + exports | `/sd/recordings/take_0001.wav`, `/sd/exports/...` |
+
+- SD détectée → icône SD, `REC` écrit dans `/sd/recordings/take_XXXX.wav` (numérotation auto).
+- Pas de SD → enregistrement désactivé ou proposé en “export différé” ; **pas d’écriture de prises dans `/disk`** pour réserver la machine aux sons.
+- Import de samples/presets → toujours vers `/disk` (interne), jamais vers `/sd`.
+
+## Côté prototype (testé)
+
+- `tools/proto_spi_sd.py` : `StoragePolicy` + `make_sd_image_layout()`.
+  - `internal_sound_logical('kick.aif')` → `/disk/content/audio/kick.aif`
+  - `sd_record_logical(1)` → `/sd/recordings/take_0001.wav`
+  - `route_recording(sd_present=False, ...)` → `None` (refus plutôt que polluer la NAND)
+  - prototype FAT16 racine : les prises SD sont `Rxxxxx.WAV` à la racine (le vrai firmware montera `/sd` et utilisera `/recordings`).
+- Tests : `python3 -m unittest tools.test_proto_spi_sd -v` → **3/3 OK**, dont `StoragePolicyTests` : écriture/lecture d’une prise sur SD, aucun son interne sur la SD, bloc SD lisible via SPI.
+
+## Côté émulateur
+
+- `OP1EMU_SD_IMAGE=/chemin/sd.img` branche la SD virtuelle (patch `patches/op1emu-spi-sd-20270101.working-tree.patch`, zéro conflit, ctest 3/3 OK en copie jetable).
+- Le montage `/sd` et le routage `REC → /sd/recordings` restent à implémenter dans le firmware C/Blackfin ; l’émulateur fournit déjà le périphérique SPI + image FAT.
+
+## Prochaines étapes
+
+1. Boot R246 émulé avec image SD `make_sd_image_layout`, monter `/sd`, créer/lire `/sd/recordings/take_0001.wav`.
+2. Porter `StoragePolicy` en C dans le firmware : détection SD, montage optionnel, bouton REC routé vers `/sd`, import sons vers `/disk`.
+3. UI minimale : indicateur SD, message “insérer une SD pour enregistrer”, export vers USB depuis `/sd`.

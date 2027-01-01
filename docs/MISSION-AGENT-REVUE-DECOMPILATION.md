@@ -33,7 +33,11 @@ rapport du scan :
 `review_only_no_explicit_bound`, 43 ont un plan. Les sites sans plan sont
 `0x19c5e78`, `0x19da38c`, `0x19da4fe`, `0x19da5d8`, `0x1a41ada`,
 `0x1a58eee` et `0x1a71698`; ce dernier a déjà ses six références calculées
-dans Ghidra.
+dans Ghidra. La documentation précise maintenant pourquoi les contrôles
+proches ne prouvent pas de borne pour `0x19da38c`, `0x19da4fe`, `0x19da5d8`
+et `0x1a58eee`. `0x19c5e78` et `0x1a41ada` ont aussi été examinés et
+restent sans borne démontrée. Les six candidats sont documentés comme
+ouverts, sans attacher de cibles non prouvées.
 
 ## Travail demandé
 

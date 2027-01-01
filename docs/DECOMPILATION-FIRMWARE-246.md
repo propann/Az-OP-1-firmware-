@@ -47,8 +47,15 @@ Ce classement statique ne connaît pas les plans validés manuellement. Parmi
 les 50 sites sans borne automatique, 43 ont maintenant un plan versionné; les
 sept autres sont `0x19c5e78`, `0x19da38c`, `0x19da4fe`, `0x19da5d8`,
 `0x1a41ada`, `0x1a58eee` et `0x1a71698`. Le dernier a déjà ses six références
-dans Ghidra; les six autres restent à examiner, avec `0x19da38c` toujours
-ambigu sur le lien entre son contrôle proche et l’index réellement chargé.
+dans Ghidra; les six autres n’ont toujours pas de plan validé. La revue
+confirme que `0x19da38c`, `0x19da4fe`, `0x19da5d8` et `0x1a58eee` ne peuvent
+pas être bornés par les contrôles proches identifiés. Les deux autres sites
+ont été examinés : à `0x19c5e78`, l’index est l’argument `R1` sauvegardé dans
+`R4` (`0x19c5e32`) et sert à indexer `0x18e1078` (`0x19c5e3e`–`0x19c5e78`),
+sans borne locale démontrée. À `0x1a41ada`, l’index `P5` provient de `R5`
+(`0x1a41ac2`) et sélectionne dans `0x18fa5f0`; la comparaison voisine
+`R4 == 1` (`0x1a41acc`) ne borne pas `P5`. Les six restent donc ouverts faute
+de borne prouvée; aucune cible supplémentaire n’a été attachée.
 
 Le scanner ne marque pas comme validés vingt-sept dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
@@ -531,6 +538,22 @@ pas à lui seul que cette valeur est celle de `P2`, utilisé ensuite comme
 index. Un override exploratoire existe dans le projet Ghidra local, mais il
 n’est pas inclus dans le compte des dispatchs reconstruits ni dans les plans
 reproductibles tant que ce lien de flot n’est pas établi.
+
+Les deux sauts voisins du même corps restent eux aussi sans plan. À
+`0x19da4fe`, l’index provient de `[P3 + 0x18]` (`0x19da4e2`), puis la base
+`0x18e338c` est indexée par cette valeur (`0x19da4e6`–`0x19da4fe`). La
+comparaison précédente à `0x19da4de` vérifie l’égalité avec une autre valeur;
+elle ne donne pas de borne numérique. À `0x19da5d8`, `[P3 + 0x18]` est de
+nouveau l’index de la table `0x18e339c` (`0x19da5c0`–`0x19da5d8`), tandis que
+`R5 <= 3` à `0x19da5ca` teste le paramètre initial recopié dans `R5` à
+`0x19da2c4`. Aucun lien prouvé ne rend cette garde applicable à l’index.
+
+Le candidat `0x1a58eee` a aussi été revu : son index est `[P2]`, chargé à
+`0x1a58ed6`, et sa table commence à `0x18fc10c`. Le plan exploratoire de onze
+entrées a été rejeté : la borne `< 11` à `0x1a58ebe` précède le saut distinct
+`0x1a58ed4`, tandis que la comparaison locale à `0x1a58eda` porte sur `R5`.
+Ni l’une ni l’autre ne borne `[P2]` à `0x1a58eee`. Ce plan n’est donc pas
+appliqué et ses cibles ne sont pas comptées comme validées.
 
 ### Dispatch `0x1963598`
 

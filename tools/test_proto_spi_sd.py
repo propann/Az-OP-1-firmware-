@@ -33,3 +33,31 @@ class ProtoSpiSdTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StoragePolicyTests(unittest.TestCase):
+    def test_sd_for_recordings_internal_for_sounds(self):
+        from tools.proto_spi_sd import StoragePolicy, make_sd_image_layout
+        with tempfile.TemporaryDirectory() as d:
+            img = os.path.join(d, "sd.img")
+            make_sd_image_layout(img, 16)
+            pol = StoragePolicy()
+
+            # la machine garde les sons en interne
+            assert pol.internal_sound_logical("kick.aif") == "/disk/content/audio/kick.aif"
+            assert pol.internal_sound_file83("kick.aif").startswith("S_")
+            # la SD ne recoit que des enregistrements
+            assert pol.route_recording(True, 1) == "/sd/recordings/take_0001.wav"
+            assert pol.route_recording(False, 1) is None
+
+            fat = Fat16(img)
+            payload = b"RIFF" + bytes(range(252)) + b"WAVEfmt " * 8
+            fat.write_file(pol.sd_record_file83(1), payload)
+            assert fat.read_file(pol.sd_record_file83(1)) == payload
+            # aucun son interne ne fuite sur la SD dans ce routage
+            with self.assertRaises(FileNotFoundError):
+                fat.read_file(pol.internal_sound_file83("kick.aif"))
+            # la SD reste lisible au niveau bloc via le modèle SPI
+            card = SpiSdCard(img)
+            card.init_spi()
+            assert card.read_block(0)[510:512] == b"\x55\xaa"
