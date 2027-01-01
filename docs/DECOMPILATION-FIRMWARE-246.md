@@ -44,11 +44,13 @@ Le rapport `jump-recovery-after-19da.json` reste dans l’atelier Ghidra.
 Il examine 184 idiomes : 118 ont une base et une borne valides, mais leurs
 destinations étaient déjà couvertes; 50 restent sans borne automatique; 14
 ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
-Ce classement statique ne connaît pas les plans validés manuellement. Parmi
-les 50 sites sans borne automatique, 49 ont maintenant un plan versionné; le
-dernier, `0x1a71698`, a déjà ses six références dans Ghidra.
-Le rapport statique compte encore 14 bases non résolues; onze d’entre elles
-sont maintenant résolues manuellement et documentées plus bas.
+Ce classement statique ne connaît pas les plans validés manuellement. Les 50
+sites sans borne automatique ont maintenant un plan versionné. Pour
+`0x1a71698`, la garde `R0 < 6` se trouve à `0x1a7167c`, juste avant l’entrée
+de fonction reconnue par Ghidra à `0x1a7167e`; le scanner ne rattache pas cette
+instruction précédente au dispatch.
+Le rapport statique compte encore 14 bases non résolues; treize sont résolues
+par plan manuel et `0x1a9f532` par contexte d’appel, comme détaillé plus bas.
 
 Le scanner ne marque pas comme validés trente-deux dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
@@ -745,12 +747,13 @@ ou décrire un appel indirect.
 
 Le site `0x19dab18` est le nouveau cas validé dans cette passe et n’est pas
 reconnu par l’analyse automatique actuelle, qui ne suit pas les deux lectures
-du même champ mémoire. `0x1a71698`
-reste un exemple différent : sa table de six mots à `0x18ffd04` est confirmée
-par les mots ELF et la valeur suivante commence les données, mais l’export
-Ghidra avait déjà six références calculées pour ses six destinations. Son
-avertissement seul ne justifie donc pas une nouvelle réparation. Les autres
-sites marqués par le script restent à examiner individuellement.
+du même champ mémoire. `0x1a71698` a sa garde à `0x1a7167c`, son index borné
+à 0..5 et sa table de six mots à `0x18ffd04`. Le plan
+`tools/ghidra/plans/dispatch-1a71698.tsv` confirme les destinations. Ghidra
+avait déjà les six références calculées; le corps reste à 142 octets et le
+nombre de fonctions à 4 788. L’avertissement persiste parce que la garde
+précède l’entrée de fonction reconnue. Les autres sites marqués par le script
+restent à examiner individuellement.
 
 Commande utilisée avec les artefacts locaux :
 

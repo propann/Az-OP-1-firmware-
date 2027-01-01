@@ -29,9 +29,10 @@ rapport du scan :
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf` et
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf.json`
 
-État actualisé : 64 plans de dispatch sont versionnés. Parmi les 50 candidats
-`review_only_no_explicit_bound`, 49 ont un plan. Le seul site sans plan,
-`0x1a71698`, a déjà ses six références calculées dans Ghidra. Les dispatchs
+État actualisé : 65 plans de dispatch sont versionnés. Parmi les 50 candidats
+`review_only_no_explicit_bound`, les 50 ont maintenant un plan manuel. Pour
+`0x1a71698`, la borne `R0 < 6` précède de deux octets l’entrée de fonction
+Ghidra; ses six références existaient déjà. Les dispatchs
 `0x19da38c`, `0x19da4fe` et `0x19da5d8` sont maintenant confirmés : ils
 réutilisent le global `0x1aad5f0`, initialisé à zéro et écrit avec les
 valeurs 0 à 3 dans `0x19db7c4`. Leurs trois tables de quatre entrées ont des

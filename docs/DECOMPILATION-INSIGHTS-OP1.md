@@ -223,10 +223,13 @@ par `R3 - 0x64` et `R3 - 0x48`, avec les bornes correspondantes `< 10` et
 par `R6 < 6`. Ghidra avait déjà les destinations uniques de ces tables; les
 overrides rendent les switches explicites et confirment les frontières.
 
-Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
-dans son corps, mais Ghidra avait déjà six références calculées vers elles.
-Le warning y persiste donc sans manquer ces cibles; ajouter le même plan
-n’améliorerait l’inventaire sans gain de couverture.
+Autre cas vérifié : à `0x1a71698`, la garde `R0 < 6` est à `0x1a7167c`, juste
+avant l’entrée de fonction `0x1a7167e` reconnue par Ghidra. Elle borne l’index
+de la table à `0x18ffd04` aux valeurs 0 à 5. Le plan
+`tools/ghidra/plans/dispatch-1a71698.tsv` consigne les six handlers. Ghidra
+avait déjà leurs six références; le corps reste à 142 octets. Son warning
+vient de la séparation entre la garde et l’entrée de fonction, pas de cibles
+manquantes.
 
 Le dernier scan local, relancé après les overrides documentés ici, compte 184
 sites candidats : 118 ont déjà base, borne et destinations couvertes; 50
