@@ -669,20 +669,26 @@ Plan : `dispatch-1a4c170.tsv`.
 
 ## Sauts indirects à résolution contextuelle
 
-Le rapport statique initial classait 14 bases comme non résolues; douze ont
-maintenant un plan manuel avec base, borne et entrées vérifiées. Le dispatch
-`0x1a9f532` est résolu séparément par contexte d’appel. Il ne reste qu’un
-saut sans destinations établies : `0x196d666`.
+Le rapport statique initial classait 14 bases comme non résolues; les 13 sites
+à plan manuel ont maintenant une base, une borne et des entrées vérifiées.
+Le dispatch `0x1a9f532` est résolu séparément par contexte d’appel. Il ne
+reste aucune destination de ces 14 sites sans résolution documentée.
 
-À `0x196d666`, l’index est calculé par `R0 = R2 + 3` à `0x196d652` puis
-gardé par `R0 < P4` à `0x196d654`. Le registre `P0`, utilisé comme base à
-`0x196d662`, est rechargé de `[FP - 0x10]` à `0x196d5c0`, puis plusieurs
-appels ont lieu avant le saut (`0x196d5e6`, `0x196d5ee`, `0x196d612`,
-`0x196d640`, `0x196d646`). La valeur initialement sauvegardée dans ce champ
-est `0x18d3810`, où l’ELF contient des formats texte, pas des adresses de
-code. Elle ne prouve donc pas la valeur effective de `P0` au saut; ni la
-borne dynamique `R0 < P4` ni le contenu ciblé ne donnent une table statique
-sûre. Aucun plan n’est ajouté.
+À `0x196d666`, le bloc de boucle à `0x196d512` charge `R1 = 0x12` (18) et
+`P0 = 0x018d39b0`. Si le caractère courant n’est pas nul, le contrôle revient
+à ce bloc et recharge ces deux valeurs. Le chemin vers le saut passe par
+`0x196d652`, où l’index est `R2 - 0x48` (caractère moins 72), puis par la
+garde non signée `< 18` à `0x196d654`; les appels précédemment observés ne
+sont donc pas sur ce chemin de dispatch. Les 18 mots de `0x18d39b0` sont
+`0x196db96`, `0x196d5b8`, `0x196dba8`, `0x196d5b8`, `0x196d5b8`,
+`0x196dbee`, `0x196d5b8`, `0x196d5b8`, `0x196d5b8`, `0x196d5b8`,
+`0x196d5b8`, `0x196dc08`, `0x196d5b8`, `0x196d5b8`, `0x196d5b8`,
+`0x196d8c0`, `0x196d5b8` et `0x196dc2c`; toutes les cibles sont des débuts
+d’instruction. Le mot suivant, à `0x18d39f8`, appartient à une autre table.
+Le plan `tools/ghidra/plans/dispatch-196d666.tsv` confirme les 18 entrées.
+Ghidra les connaissait déjà toutes : 18 références existantes, aucune ajoutée,
+corps de `0x196d1be` inchangé à 2 516 octets, aucune fonction créée ni
+rollback.
 
 À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`. Le prologue
 charge `P1 = 0x018da248` à `0x19965f0–0x19965f4` puis le sauvegarde dans

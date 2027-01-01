@@ -239,11 +239,12 @@ des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne suit pas encore ces
 liaisons inter-instructions; les trois dispatchs `0x19da…` sont validés
 manuellement grâce au sélecteur global partagé borné à 0..3.
-Douze des 14 bases statiquement non résolues ont maintenant un plan : deux
+Treize des 14 bases statiquement non résolues ont maintenant un plan : deux
 dans `0x1a11b48`, deux dans `0x196d1be`, deux dans `0x1996530`, puis une dans
 chacun de `0x19bcb98`, `0x19d9ff4`, `0x19df22c`, `0x1a25240`, `0x1a5dedc` et
-`0x1a4c0f0`. Il ne reste qu’un saut sans destinations établies :
-`0x196d666`, où le registre base n’est pas prouvé après plusieurs appels.
+`0x1a4c0f0`. Le dernier site, `0x196d666`, est résolu avec la table de 18
+entrées à `0x18d39b0`, l’index caractère moins 72 et la borne `< 18`. Aucune
+destination des 14 sites ne reste sans résolution documentée.
 Le site `0x1a9f532` est résolu par contexte d’appel : ses six appelants
 fournissent des bases constantes et ses 65 entrées de handlers pointent vers
 des débuts d’instruction. Le détail est dans
