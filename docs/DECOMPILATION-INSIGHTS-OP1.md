@@ -239,19 +239,15 @@ des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne suit pas encore ces
 liaisons inter-instructions; les trois dispatchs `0x19da…` sont validés
 manuellement grâce au sélecteur global partagé borné à 0..3.
-Onze des 14 bases statiquement non résolues ont aussi été reconstruites
-manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be`, une dans
-`0x1996530`, une dans `0x19bcb98`, une dans `0x19d9ff4`, une dans
-`0x19df22c`, une dans `0x1a25240`, une dans `0x1a5dedc` et une dans
-`0x1a4c0f0`. Deux sauts restent sans destinations établies :
-`0x196d666` et `0x19966c4`. Le premier a un registre base non prouvé après
-plusieurs appels; le deuxième déréférence une base chargée depuis
-`[SP+0x38]`, dont la provenance à l’entrée du saut n’est pas encore établie.
-Le site `0x1a9f532` est résolu par contexte d’appel : les six appels directs
-fournissent six bases constantes;
-les 65 entrées de handlers sont relevées par contexte et toutes coïncident
-avec des débuts d’instruction. Le site reste un saut calculé à l’exécution,
-mais ses destinations sont établies pour les appelants directs connus.
+Douze des 14 bases statiquement non résolues ont maintenant un plan : deux
+dans `0x1a11b48`, deux dans `0x196d1be`, deux dans `0x1996530`, puis une dans
+chacun de `0x19bcb98`, `0x19d9ff4`, `0x19df22c`, `0x1a25240`, `0x1a5dedc` et
+`0x1a4c0f0`. Il ne reste qu’un saut sans destinations établies :
+`0x196d666`, où le registre base n’est pas prouvé après plusieurs appels.
+Le site `0x1a9f532` est résolu par contexte d’appel : ses six appelants
+fournissent des bases constantes et ses 65 entrées de handlers pointent vers
+des débuts d’instruction. Le détail est dans
+`tools/ghidra/dispatch-evidence/1a9f532-call-contexts.tsv`.
 
 
 À `0x19893b8`, le champ `[P1 + 0x24]` est comparé à 4 puis relu pour

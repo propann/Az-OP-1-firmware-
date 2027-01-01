@@ -669,11 +669,10 @@ Plan : `dispatch-1a4c170.tsv`.
 
 ## Sauts indirects à résolution contextuelle
 
-Le rapport statique initial classait 14 bases comme non résolues; onze ont
-maintenant une base, une borne et des entrées vérifiées. Deux sauts restent
-sans destinations établies. Le troisième, `0x1a9f532`, dépend d’une table
-choisie par l’appelant et ses destinations sont documentées ci-dessous par
-contexte d’appel.
+Le rapport statique initial classait 14 bases comme non résolues; douze ont
+maintenant un plan manuel avec base, borne et entrées vérifiées. Le dispatch
+`0x1a9f532` est résolu séparément par contexte d’appel. Il ne reste qu’un
+saut sans destinations établies : `0x196d666`.
 
 À `0x196d666`, l’index est calculé par `R0 = R2 + 3` à `0x196d652` puis
 gardé par `R0 < P4` à `0x196d654`. Le registre `P0`, utilisé comme base à
@@ -685,15 +684,16 @@ code. Elle ne prouve donc pas la valeur effective de `P0` au saut; ni la
 borne dynamique `R0 < P4` ni le contenu ciblé ne donnent une table statique
 sûre. Aucun plan n’est ajouté.
 
-À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`. L’instruction
-`0x19966bc` charge `P0` depuis `[SP + 0x38]`, puis
-`[P0 + 4*[FP+8]]` est déréférencé à `0x19966c0–0x19966c2` avant le saut.
-Les instructions `0x19966c6–0x19966e0`,
-qui construisent un pointeur local et appellent `0x0195ac74` puis
-`0x019961ec`, sont atteintes après ce saut; elles ne prouvent donc pas le
-contenu de la base utilisée à `0x19966c4`. La provenance et les six valeurs
-de `[SP+0x38]` au point de dispatch restent à établir. Aucun plan statique
-n’est ajouté.
+À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`. Le prologue
+charge `P1 = 0x018da248` à `0x19965f0–0x19965f4` puis le sauvegarde dans
+`[SP + 0x38]` à `0x19965fc`; aucune écriture intermédiaire de ce slot
+n’intervient avant sa lecture à `0x19966bc`. Les six mots de la table sont
+`0x01996c12`, `0x01996c40`, `0x01996c78`, `0x01996ca8`, `0x01996ce0` et
+`0x01996d2c`, tous des débuts d’instruction. Le mot suivant, à `0x018da260`,
+est la base de la table distincte du dispatch `0x19967ec`. Le plan
+`tools/ghidra/plans/dispatch-19966c4.tsv` a ajouté les six références et
+étendu le corps de `0x1996530` de 1 806 à 2 212 octets, sans créer de fonction
+supplémentaire.
 
 À `0x1a9f532`, `FUN_01a9f504` reçoit en `P0` un tableau structuré ainsi :
 le nombre `n` en mot zéro, `n` clés triées dans les mots `1…n`, puis un
