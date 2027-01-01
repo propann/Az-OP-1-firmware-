@@ -62,3 +62,13 @@ Plans déjà versionnés exclus de la revue : `tools/ghidra/plans/dispatch-*.tsv
 - **`0x1a41ada` — ambigu** : 4 cibles puis ASCII à `0x18fa5f0+0x10`, mais pas de garde explicite proche du site dans la fenêtre inspectée.
 
 Règle respectée : aucune table n’a été étendue au-delà de sa garde uniquement parce que les mots suivants ressemblaient à des adresses de code.
+
+## Suivi de l’agent principal
+
+Après la revue initiale, `0x1977fb0` a été confirmé : le sélecteur global
+`0x1aab9fc` reçoit seulement les valeurs 0, 1, 2 et 3 dans les écritures
+observées (`0x19776fc`, `0x1977862`, `0x19778ea`, `0x19778a8`); son contenu
+initial ELF vaut zéro. La table `0x18d4c1c` comprend quatre entrées, puis une
+seconde table débute à `0x18d4c2c`. Ghidra a ajouté quatre références et
+étendu le corps source de 46 à 132 octets. Détail et plan reproductible dans
+`DECOMPILATION-FIRMWARE-246.md` et `tools/ghidra/plans/dispatch-1977fb0.tsv`.

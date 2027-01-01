@@ -24,7 +24,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, vingt-quatre dispatchs ont été
+mort du processus décompilateur. Depuis cet export, vingt-cinq dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -46,9 +46,9 @@ borne automatique; 14 ont une base non résolue et deux ont des cibles
 invalides ou conflictuelles. Les nombres sont inchangés par rapport au scan
 précédent.
 
-Le scanner ne marque pas comme validés vingt-deux dispatchs justifiés par le flot :
+Le scanner ne marque pas comme validés vingt-trois dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
-`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232` et `0x1a4c2e8`. Il ne suit pas encore la relecture d’un champ dans un autre
+`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8` et `0x1977fb0`. Il ne suit pas encore la relecture d’un champ dans un autre
 registre (`0x19dab18`), une constante de borne avant l’entrée Ghidra
 (`0x1a1b618`), les sélecteurs conservés ou recopiés avant le saut (`0x19df548`,
 `0x19df1a0`), le champ sauvegardé puis rechargé (`0x19edcd2`), le global
@@ -58,14 +58,14 @@ avant sa garde (`0x1a944fa`), une relecture après `< 6` (`0x1a97348`), un
 argument décrémenté puis borné `< 7` (`0x1a6d99c`) et un index décrémenté
 comparé à `0x0b` (`0x1a6d490`).
 
-Parmi les cas signalés sans borne automatique, quarante dispatchs manuels :
+Parmi les cas signalés sans borne automatique, quarante et un dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
 `0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618`, `0x19df548`,
 `0x19df1a0`, `0x19edcd2`, `0x19ab308`, `0x19ac774`, `0x19acbd8`,
-`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232` et `0x1a4c2e8` sont
+`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8` et `0x1977fb0` sont
 justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
@@ -120,6 +120,17 @@ si la comparaison est vraie. Les indices 0 à 9 de `0x18fafc0` dirigent vers
 `0x1a4cb04` (4). L’entrée 10 commence les données ASCII. Ghidra avait déjà
 trois références; le corps reste à 3 022 octets et le C expose le dispatch.
 Plan : `tools/ghidra/plans/dispatch-1a4c2e8.tsv`.
+
+### Dispatch `0x1977fb0`
+
+Le sélecteur est le global `0x1aab9fc`. Les écritures trouvées dans le flot
+lui affectent `2` à `0x19776fc`, `1` à `0x1977862`, `3` à `0x19778ea` et
+`0` à `0x19778a8`; sa valeur initiale ELF est nulle. Cela borne l’index aux
+quatre valeurs 0 à 3. La table `0x18d4c1c` pointe, dans l’ordre, vers
+`0x1977fb2`, `0x1977fca`, `0x1977fe4` et `0x1977ff6`. La table suivante
+commence à `0x18d4c2c` pour le dispatch séparé `0x1978132`. Ghidra ajoute
+quatre références et étend le corps de 46 à 132 octets; le C expose
+`switch(DAT_01aab9fc)`. Plan : `tools/ghidra/plans/dispatch-1977fb0.tsv`.
 
 ### Dispatch `0x1a6c9dc`
 
