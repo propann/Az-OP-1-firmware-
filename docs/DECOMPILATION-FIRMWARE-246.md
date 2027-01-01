@@ -21,7 +21,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, huit dispatchs ont été
+mort du processus décompilateur. Depuis cet export, dix dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -40,27 +40,28 @@ Le balayage d’idiomes archivé a été relancé après les réparations de
 Il examine maintenant 184 idiomes : pour 118, base et borne sont valides, mais les
 destinations étaient déjà couvertes; 50 restent signalés sans borne
 automatique; 14 ont une base non résolue et deux ont des cibles invalides ou
-conflictuelles. Cet export du scan ne marque pas comme validés les quatre
+conflictuelles. Cet export du scan ne marque pas comme validés les huit
 dispatchs manuels `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`,
-`0x19edcd2` et `0x19ab308`.
+`0x19edcd2`, `0x19ab308`, `0x19ac774` et `0x19acbd8`.
 Le premier relit l’index depuis le même champ mémoire dans un autre registre;
 pour le second, la constante de borne précède l’entrée Ghidra. Au troisième,
 la base est définie plus tôt dans la fonction et la borne se trouve avant
 l’entrée de son bloc Ghidra; au quatrième, le sélecteur passe de `R0` à `P1`
 avant l’indexation; le cinquième relit `[SP + 0x34]` dans `R0`, le contrôle
 `< 4`, puis indexe via `P0` sauvegardé depuis le même champ; le sixième borne
-à `< 5` le sélecteur global avant son chargement et l’indexation. Ces cas
-demandent une preuve de flot manuelle, décrite ci-dessous. Les quatre derniers
+le global à `< 5` avant son chargement dans `P1`; les deux derniers chargent
+`[P5]`, le comparent à `0x0b`, puis le rechargent pour l’indexation. Ces cas
+demandent une preuve de flot manuelle, décrite ci-dessous. Les six derniers
 ont été ajoutés après la génération de cet export, sans relancer le balayage
 complet.
 
-Parmi les cas signalés sans borne automatique, vingt-quatre dispatchs manuels :
+Parmi les cas signalés sans borne automatique, vingt-six dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
 `0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618`, `0x19df548`,
-`0x19df1a0`, `0x19edcd2` et `0x19ab308` sont
+`0x19df1a0`, `0x19edcd2`, `0x19ab308`, `0x19ac774` et `0x19acbd8` sont
 justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
@@ -327,6 +328,24 @@ Ghidra avait déjà une référence; l’override porte le total de une à cinq 
 étend le corps de 188 à 318 octets. Le C expose maintenant les cinq cas et
 leurs appels de callback. Le plan est `tools/ghidra/plans/dispatch-19ab308.tsv`;
 le C et le rapport restent dans l’atelier local.
+
+### Dispatchs `0x19ac774` et `0x19acbd8`
+
+Dans `0x19ac4b4`, `[P5]` est chargé dans `R0`, comparé à `R1 = 0x0b`, puis
+rechargé dans `P1` avant l’indexation de `0x18ddd94`. Les 11 entrées visent
+`0x19ac984`, `0x19ac510`, `0x19ac998`, `0x19ac99a`, `0x19ac99c`, `0x19ac99e`,
+`0x19ac9a0`, `0x19ac9a2`, `0x19ac510`, `0x19ac9a4` et `0x19ac9ae`. Les indices
+1 et 8 partagent la cible `0x19ac510`. Ghidra avait déjà dix références
+uniques; le plan confirme les 11 cas et le C les expose sous forme de switch.
+
+Dans `0x19ac9b8`, le même contrôle `< 0x0b` et le rechargement de `[P5]`
+précèdent l’indexation de `0x18dde80`. Ses onze cibles, dans l’ordre, sont
+`0x19accbc`, `0x19acce4`, `0x19accf0`, `0x19accfc`, `0x19acd08`, `0x19acd14`,
+`0x19acd20`, `0x19acd2c`, `0x19ac9fc`, `0x19acd38` et `0x19acd4c`. Ghidra avait
+déjà onze références; le switch obtenu expose les cas de table, tandis que
+les appels indirects internes à ces blocs restent à résoudre. Les plans sont
+`tools/ghidra/plans/dispatch-19ac774.tsv` et
+`tools/ghidra/plans/dispatch-19acbd8.tsv`.
 
 ### Dispatch `0x1963598`
 
