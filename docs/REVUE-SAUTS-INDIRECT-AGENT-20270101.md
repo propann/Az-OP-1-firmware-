@@ -1,0 +1,64 @@
+# Revue indépendante des sauts indirects — firmware OP-1 R246 (2027-01-01)
+
+Mission d’origine : [`MISSION-AGENT-REVUE-DECOMPILATION.md`](MISSION-AGENT-REVUE-DECOMPILATION.md).
+Ce document est un **rapport de revue en lecture seule** : il ne modifie aucun plan Ghidra,
+aucun projet d’analyse et n’applique aucune réparation. Les plans restent réservés à l’agent principal.
+
+Sources utilisées côté atelier local, sans les copier dans le dépôt :
+
+- `/home/azoth/Work/op1-decompile-official/notes/jump-recovery-after-1a6d490.json`
+- `/home/azoth/Work/op1-decompile-official/notes/instructions-after-1a6d490.tsv`
+- `/home/azoth/Work/op1-decompile-official/disasm/official-flow-bcore.txt`
+- `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf` et `elf/official-flow.elf.json`
+
+Plans déjà versionnés exclus de la revue : `tools/ghidra/plans/dispatch-*.tsv`.
+
+## Cinq candidats solides retenus
+
+### 1. `0x1964718` — fonction `0x1963dbc` — confirmé
+
+- Garde : `0x1964702 R7 += -0x10` ; `0x1964704 CC = R7 < 0x5 (IU)` ; `0x1964706 IF !CC JUMP 0x1964656`.
+- Sélecteur : `0x1964708 P1 = R7`.
+- Base : `P5 = 0x18d2a30` ; calcul `0x1964714 P1 = P5 + (P1 << 0x2)` ; saut `0x1964718 JUMP (P1)`.
+- Cibles retenues, indices 0..4 : `0x1964656`, `0x1964d0a`, `0x1964d0e`, `0x1964d12`, `0x1964d16`.
+- Frontière : le mot d’indice 5 (`0x1963fac`) ressemble encore à du code, donc la preuve de borne est la garde `< 5`, pas la frontière data. Ne pas retenir les 64 mots lus par le scanner.
+
+### 2. `0x19c8daa` — fonction `0x19c8d38` — confirmé
+
+- Garde : `0x19c8d8e R0 = [P5 + 0x28]` ; `0x19c8d90 P1 = [P5 + 0x28]` ; `0x19c8d92 CC = R0 < 0x4 (IU)` ; `0x19c8d94 IF !CC JUMP 0x19c8e48`.
+- Base : `P0 = 0x18e1144` ; calcul `0x19c8d9e` ; saut `0x19c8daa`.
+- Cibles retenues, indices 0..3 : `0x19c8e48`, `0x19c8e48`, `0x19c8f86`, `0x19c8f82`.
+- Correction : le scanner voyait 8 mots code à `0x18e1144`, mais la garde `< 4` borne à 4 entrées. À `+0x10` on trouve `0`, puis de l’ASCII.
+
+### 3. `0x19d98de` — fonction `0x19d9880` — confirmé
+
+- Garde : `0x19d98b6 R1 += -0x6` ; `0x19d98b8 R2 = 0xf` ; `0x19d98ba CC = R1 < R2 (IU)` ; `0x19d98bc IF !CC JUMP 0x19d989a`.
+- Sélecteur : `0x19d98c6 P1 = R1`.
+- Base : `P2 = 0x18e3148` ; calcul `0x19d98d8` ; saut `0x19d98de`.
+- Cibles, indices 0..14 : `0x19d98e0`, `0x19d990a`, `0x19d992e`, `0x19d9970`, `0x19d989a` ×6, `0x19d98aa` ×5.
+- Frontière nette : mot 15 = ASCII.
+
+### 4. `0x1a51144` — fonction `0x1a51058` — confirmé
+
+- Garde : `0x1a51124 R7 += -0x2` ; `0x1a51126 R0 = 0xa` ; `0x1a51128 CC = R7 < R0 (IU)` ; `0x1a5112a IF !CC JUMP 0x1a5108a`.
+- Sélecteur : `0x1a5112c P1 = R7`.
+- Base : `P0 = 0x18fb2c0` ; calcul `0x1a5113e` ; saut `0x1a51144`.
+- Cibles, indices 0..9 : `0x1a51148`, `0x1a5108a` ×3, `0x1a51154`, `0x1a51166`, `0x1a51176`, `0x1a511d2`, `0x1a51254`, `0x1a51268`.
+- Frontière nette : mot 10 = ASCII.
+
+### 5. `0xffa039f6` — fonction `0xffa0387c` — confirmé
+
+- Garde : `0xffa039e2 R2 += -0x10` ; `0xffa039e4 CC = R2 < 0x4 (IU)` ; `0xffa039e6 IF !CC JUMP 0xffa038d8`.
+- Sélecteur : `0xffa039e8 P1 = R2`.
+- Base : `P2 = 0x18de254` ; calcul `0xffa039f2` ; saut `0xffa039f6`.
+- Cibles, indices 0..3 : `0xffa03a5e`, `0xffa03b9e`, `0xffa03a5e`, `0xffa038d8`.
+- Frontière nette : mot 4 = ASCII.
+
+## Ambiguïtés et corrections
+
+- **`0x19da38c` — ambigu / rejeté pour attachement** : la comparaison `0x19da362 CC = R0 <= 0x3` porte sur `R0 = [P1]` chargé à `0x19da344`, pas sur `[P3 + 0x18]` chargé à `0x19da322`, recopié dans `P2` à `0x19da366` puis indexé à `0x19da386`. Le lien de flot n’est pas établi. De plus, `0x18e337c`, `0x18e338c`, `0x18e339c` forment trois tables adjacentes de 4 entrées suivies d’ASCII à `+0x30` : ne pas lire 12 entrées à `0x18e337c`.
+- **`0x19e3232` — ambigu** : `& 0xf` à `0x19e3222` borne ce site à 16, mais ELF contient 21 mots code avant ASCII ; ne pas étendre ce site à 21.
+- **`0x1a6b470` — ambigu** : `R1 = W[P5 + 0x10] & 3` à `0x1a6b45a-0x1a6b45c` borne à 4 cibles à `0x18ff4d8`, mais les mots suivants restent du code ; preuve de champ 2 bits ou de frontière manquante.
+- **`0x1a41ada` — ambigu** : 4 cibles puis ASCII à `0x18fa5f0+0x10`, mais pas de garde explicite proche du site dans la fenêtre inspectée.
+
+Règle respectée : aucune table n’a été étendue au-delà de sa garde uniquement parce que les mots suivants ressemblaient à des adresses de code.
