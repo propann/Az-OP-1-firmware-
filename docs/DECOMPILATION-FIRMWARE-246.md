@@ -43,7 +43,10 @@ Le balayage d’idiomes a été relancé après les réparations manuelles de
 Le rapport `jump-recovery-after-19da.json` reste dans l’atelier Ghidra.
 Il examine 184 idiomes : 118 ont une base et une borne valides, mais leurs
 destinations étaient déjà couvertes; 50 restent sans borne automatique; 14
-ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
+ont une base non résolue et deux sont signalés avec des cibles invalides ou
+conflictuelles. La revue des deux signalements confirme que le scanner a lu
+des mots au-delà des bornes réelles; aucun de ces deux cas ne reste une table
+invalide après vérification du flot.
 Ce classement statique ne connaît pas les plans validés manuellement. Les 50
 sites sans borne automatique ont maintenant un plan versionné. Pour
 `0x1a71698`, la garde `R0 < 6` se trouve à `0x1a7167c`, juste avant l’entrée
@@ -51,6 +54,18 @@ de fonction reconnue par Ghidra à `0x1a7167e`; le scanner ne rattache pas cette
 instruction précédente au dispatch.
 Le rapport statique compte encore 14 bases non résolues; treize sont résolues
 par plan manuel et `0x1a9f532` par contexte d’appel, comme détaillé plus bas.
+
+Les deux alertes de cibles invalides sont des faux positifs de borne. À
+`0x19b67a6`, le flot décrémente le sélecteur puis impose `< 8`; la table
+`0x18dea54` a donc huit entrées, même si une comparaison antérieure à 16 a
+conduit le scanner à en lire seize. Les huit mots suivants appartiennent aux
+données adjacentes et ne sont pas atteignables par ce dispatch. À `0x19c3650`,
+le sélecteur est diminué de 6 puis comparé à 6 : seuls les indices 0 à 5 de
+`0x18e0d3c` sont accessibles; les mots suivants sont de l’ASCII. Les plans
+`tools/ghidra/plans/dispatch-19b67a6.tsv` et
+`tools/ghidra/plans/dispatch-19c3650.tsv` consignent respectivement les huit
+et six destinations exécutables. Ghidra avait déjà leurs références et les
+corps de fonction restent inchangés.
 
 Le scanner ne marque pas comme validés trente-deux dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,

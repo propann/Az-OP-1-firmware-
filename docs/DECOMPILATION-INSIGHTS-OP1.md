@@ -353,6 +353,15 @@ champ `[P2]` est chargé dans `R5` avant le premier saut, puis relu dans `P1`
 et gardé sous 11 avant l’indexation. La table a onze entrées et dix cibles;
 l’override rend le switch imbriqué visible.
 
+La revue des deux alertes de cibles invalides du scanner a confirmé des
+surlectures de table, pas des destinations corrompues. À `0x19b67a6`, le
+sélecteur diminué est borné sous 8; les huit entrées de `0x18dea54` restent
+dans la fonction source. À `0x19c3650`, la soustraction de 6 suivie d’une
+borne `< 6` limite la table de `0x18e0d3c` à six destinations; les mots
+suivants sont de l’ASCII. Les plans sont
+`tools/ghidra/plans/dispatch-19b67a6.tsv` et
+`tools/ghidra/plans/dispatch-19c3650.tsv`.
+
 ## Comment cela peut améliorer la machine
 
 La décompilation seule ne rend pas l’OP-1 physique plus rapide et ne prouve
