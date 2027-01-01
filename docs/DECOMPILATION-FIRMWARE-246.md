@@ -22,19 +22,20 @@ dans les corps. Sa validation structurelle confirme zéro instruction en
 section de données, zéro chevauchement et zéro instruction hors plage
 exécutable. C’est un repère historique, pas la couverture courante.
 
-L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
-4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, vingt-neuf dispatchs ont été
-réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
-Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
-n’a pas encore été produit.
+Le dernier export global archivé du projet canonique (`expand-finalize-clean`)
+compte 4 788 fonctions et produit du C pour les 4 788, sans échec ni exception,
+avec un délai de 60 secondes par fonction. Il totalise 15 117 160 octets de C
+et 520 251 instructions définies. Depuis l’export `final12`, des dispatchs ont
+été réparés dans le projet; les fonctions touchées ont également été
+décompilées séparément.
 
-L’espace exécutable cartographié mesure 2 158 924 octets, dont 1 651 768
-définis en instructions et 507 156 indéfinis. Il reste 12 528 instructions
-définies hors des corps de fonction. L’export à 10 secondes avait échoué sur
-trois grandes fonctions; chacune a réussi à 60 secondes, sans échec ni
-exception dans l’export final. Les avertissements de décompilation restent
-nombreux.
+L’espace exécutable cartographié mesure 2 158 924 octets : 1 523 994 octets
+sont définis en instructions et 634 930 restent indéfinis. Parmi les
+instructions définies, 505 370 sont dans des corps de fonction; 14 881 restent
+hors corps. L’export contient des avertissements dans 3 932 fonctions, dont
+3 777 avec un avertissement de table de saut non récupérée et 3 786 où un saut
+indirect est traité comme appel. Ces nombres décrivent l’analyse Ghidra, pas
+une validation sémantique de chaque fonction.
 
 ## Tables vérifiées
 
@@ -843,18 +844,19 @@ complète ou une recompilation équivalente.
 Ces travaux montrent que le firmware peut être exécuté, modifié et étudié, et
 que certaines fonctions peuvent être réimplémentées. Ils ne changent pas le
 statut de notre décompilation : elle reste une sortie Ghidra largement
-automatisée, avec des cibles indirectes, des zones non définies et une
-fonction qui échoue dans le dernier export global.
+automatisée, avec des cibles indirectes et des zones non définies. L’échec
+isolé mentionné dans les anciens exports a été dépassé par l’export canonique
+plus récent, qui décompile toutes les fonctions reconnues.
 
 ## Ce que les chiffres autorisent à conclure
 
-Les 4 886 fonctions peuvent être produites en C après extension du délai
+Les 4 788 fonctions reconnues produisent toutes du C après extension du délai
 Ghidra; cela ne démontre pas que toutes les fonctions du firmware ont été
-trouvées ou que le C est fidèle dans chaque cas. Les 507 156 octets
-exécutables non définis peuvent inclure du remplissage, des données ou des
-zones qui ne se décodent pas comme du Blackfin. Un trou n’est donc pas
-automatiquement du code manquant. Les 12 528 instructions définies hors des
-corps de fonctions appellent aussi une revue ciblée.
+trouvées ou que le C est fidèle dans chaque cas. Les 634 930 octets exécutables
+non définis peuvent inclure du remplissage, des données ou des zones qui ne se
+décodent pas comme du Blackfin. Un trou n’est donc pas automatiquement du code
+manquant. Les 14 881 instructions définies hors des corps de fonctions
+appellent aussi une revue ciblée.
 
 Pour avancer, les preuves utiles sont des symboles ou objets compatibles,
 des traces d’exécution locales et l’association entre appels indirects et
