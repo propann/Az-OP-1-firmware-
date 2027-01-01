@@ -16,6 +16,7 @@ Lance dans l'ordre :
    crc `9e545b90`), `test_policy_multi_host` (SD puis USB), `test_op1_usb_fs_host`
    (USB MSC → `/usb`), `test_op1_aiff_host` + `tools/test_op1_aiff_parse.py`
    (writer AIFF 44,1 kHz/16 bits vérifié par parseur indépendant) ;
+4. bout en bout : `op1_fw_sim_aiff` enregistre un `.aif` 2 s dans une image SD (chemin rendu `/sd/recordings/take_0001.aif`), extrait + parsé par `test_op1_aiff_parse.py` ;
 3. vérifie la présence des patches op1emu.
 → doit finir par **`ALL SD TESTS OK`**.
 
@@ -36,7 +37,7 @@ git apply /home/azoth/Work/Az-OP-1-firmware/patches/op1emu-usb-record-20270101.p
 cmake -B build && cmake --build build -j
 cd build && ctest --output-on-failure        # → 4/4 OK (spi-sd, headless, register, dtest)
 ./op1-usb-storage-test                       # → 1/1 OK
-./op1-usb-record-test                        # → 1/1 OK, écrit /recordings/take_0001.wav
+./op1-usb-record-test                        # → 1/1 OK, écrit /recordings/take_0001.aif
 ```
 (avec image SD : `OP1EMU_SD_IMAGE=/chemin/image.img ./op1emu …`)
 
@@ -53,7 +54,7 @@ tools/prepare_usb_key.sh /home/azoth/Work/op1-workbench-20270101/usb-op1.img 512
 
 1. Clé USB vierge + adaptateur **Mini-USB OTG pin4 ID→GND** dans la trappe.
 2. OP-1 : `menu > usb` = **`adapter in`** ; FAT32, ≤500 mA, **pas de hub**.
-3. REC → vérifier que `recordings/take_0001.wav` apparaît sur la clé.
+3. REC → vérifier que `recordings/take_0001.aif` apparaît sur la clé.
 4. SD interne (piste secondaire) : confirmer les pins au multimètre (photos
    `docs/pcb-images/`), design 3,3 V (`hardware/microsd-3v3/`), câblage sous le cache
    plastique (`docs/PLAN-CABLAGE-SD-OP1-20270101.md`), **lecture seule d'abord**.

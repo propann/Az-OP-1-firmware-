@@ -21,7 +21,7 @@ int main(void) {
     Op1Storage st; assert(op1_storage_init(&st, &sd, 1) == 0);
     Op1Recorder rec;
     assert(rec_begin(&rec, &st, 8) == 0);
-    assert(strcmp(rec.path, "/sd/recordings/take_0001.wav") == 0);
+    assert(strcmp(rec.path, "/sd/recordings/take_0001.aif") == 0);
 
     /* WAV minimal : header 44 o + payload audio simulé */
     uint8_t wav[44 + 5000];

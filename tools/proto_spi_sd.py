@@ -225,7 +225,7 @@ class StoragePolicy:
 
     Logique produit visée :
     - NAND interne (`/disk`) : système + sons/samples (`/disk/content/audio`), presets ;
-    - carte SD (`/sd`) : enregistrements (`/sd/recordings/take_XXXX.wav`) et exports.
+    - carte SD (`/sd`) : enregistrements (`/sd/recordings/take_XXXX.aif`) et exports.
     Si pas de SD, `route_recording()` renvoie None : on ne remplit pas la NAND
     avec des prises (la machine reste réservée aux sons).
     """
@@ -241,7 +241,7 @@ class StoragePolicy:
         return f"S_{base}.AIF"
 
     def sd_record_logical(self, take: int) -> str:
-        return f"{self.sd_root}/recordings/take_{take:04d}.wav"
+        return f"{self.sd_root}/recordings/take_{take:04d}.aif"
 
     def sd_record_file83(self, take: int) -> str:
         # Nom 8.3 à la racine dans le prototype FAT16 ; le vrai firmware montera
@@ -433,14 +433,14 @@ def make_sd_image_layout(path: str, size_mb: int = 32) -> None:
     fat.write_file(
         "README.TXT",
         b"OP-1 SD card\n"
-        b"recordings -> /recordings/take_XXXX.wav\n"
+        b"recordings -> /recordings/take_XXXX.aif\n"
         b"exports    -> /exports\n"
         b"NAND interne reservee aux sons/systeme.\n",
     )
 
 # double chemin : SD prioritaire, USB MSC en plan B
 def usb_record_logical(self, take: int) -> str:
-    return f"/usb/recordings/take_{take:04d}.wav"
+    return f"/usb/recordings/take_{take:04d}.aif"
 
 def route_recording_multi(self, sd_present: bool, usb_present: bool, take: int) -> str | None:
     if sd_present:

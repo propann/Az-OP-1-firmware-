@@ -16,7 +16,7 @@ int main(void) {
     assert(op1_storage_init(&st, &sd, 1) == 0);
     char path[128];
     assert(op1_storage_record_begin(&st, path, sizeof(path)) == 0);
-    assert(strcmp(path, "/sd/recordings/take_0001.wav") == 0);
+    assert(strcmp(path, "/sd/recordings/take_0001.aif") == 0);
 
     uint8_t wr[512], rd[512], boot[512];
     for (int i = 0; i < 512; ++i) wr[i] = (uint8_t)(0x5a ^ i);

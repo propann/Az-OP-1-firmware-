@@ -28,6 +28,12 @@ $CC $CFLAGS tools/op1_fw_sim.c $FW -lm -o /tmp/op1_fw_sim
 rm -f /tmp/op1_fw_sim_sd.img
 /tmp/op1_fw_sim /tmp/op1_fw_sim_sd.img 2
 
+echo '== C host: record AIFF de bout en bout sur image SD (spec .aif 44,1kHz/16b) =='
+$CC $CFLAGS tools/op1_fw_sim_aiff.c $FW firmware/sdspi/op1_aiff.c -lm -o /tmp/op1_fw_sim_aiff
+rm -f /tmp/op1_fw_sim_aiff_sd.img /tmp/op1_fw_sim_take_0001.aif
+/tmp/op1_fw_sim_aiff /tmp/op1_fw_sim_aiff_sd.img /tmp/op1_fw_sim_take_0001.aif 2
+python3 tools/test_op1_aiff_parse.py /tmp/op1_fw_sim_take_0001.aif
+
 echo '== C host: policy multi chemin SD puis USB =='
 $CC $CFLAGS tools/test_policy_multi_host.c firmware/sdspi/storage_policy.c -o /tmp/test_policy_multi_host
 /tmp/test_policy_multi_host

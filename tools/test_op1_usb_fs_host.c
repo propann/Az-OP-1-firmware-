@@ -25,7 +25,7 @@ int main(void) {
     assert(usb_disk_read(OP1_USB_PDRV, b, 8, 1) == RES_OK && memcmp(b, w, 512) == 0);
     assert(usb_disk_read(OP1_USB_PDRV, b, 0, 1) == RES_OK && b[510] == 0x55 && b[511] == 0xaa);
     char p[128];
-    assert(policy_route_recording_multi(p, sizeof(p), 0, 1, 1) == 0 && strcmp(p, "/usb/recordings/take_0001.wav") == 0);
+    assert(policy_route_recording_multi(p, sizeof(p), 0, 1, 1) == 0 && strcmp(p, "/usb/recordings/take_0001.aif") == 0);
     printf("op1_usb_fs_host_test OK (mount=%s, rec=%s)\n", mount_path, p);
     return 0;
 }

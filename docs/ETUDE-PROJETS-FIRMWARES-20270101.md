@@ -82,6 +82,6 @@ op1-runtime (exécution wasm/web)          op1emu + /tmp/op1emu-run (patch SPI/S
 3. **Émulation** : op1emu + patch SPI/SD fonctionne (ctest 4/4 + tests USB record/storage 1/1).
 4. **Stockage externe** : chemin **USB via trappe** (OPUS2 beta5, OTG pin4 ID→GND, FAT32, ≤500 mA,
    pas de hub) = chemin principal prouvé ; la clé préparée est **vierge** (`usb-op1.img`, label OP1USB),
-   les dossiers d'enregistrement se créent tout seuls (`/usb/recordings/take_XXXX.wav`).
+   les dossiers d'enregistrement se créent tout seuls (`/usb/recordings/take_XXXX.aif`).
 5. **Chemin SD interne SPI** : non documenté côté constructeur, design 3,3 V dispo
    (`hardware/microsd-3v3/`, plan de câblage sous le cache plastique) — piste matérielle secondaire.

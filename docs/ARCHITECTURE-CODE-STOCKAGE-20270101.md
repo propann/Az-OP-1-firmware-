@@ -42,11 +42,11 @@ Tout le code est hôte-testable (gcc) et portable cible Blackfin (`SDSPI_TARGET_
 ```
 REC pressé
  → policy_route_recording_multi(sd_present, usb_present, take)
-      → "/sd/recordings/take_0001.wav"  (SD prioritaire)
-      → "/usb/recordings/take_0001.wav" (sinon USB — chemin principal prouvé)
+      → "/sd/recordings/take_0001.aif"  (SD prioritaire, **AIFF** spec OP-1)
+      → "/usb/recordings/take_0001.aif" (sinon USB — chemin principal prouvé)
       → aucun stockage → pas de REC
  → op1_storage_record_begin → chemin logique
- → rec_begin(start_lba) → rec_write(flux audio) bloc par bloc (512 o)
+ → rec_begin(start_lba) → rec_write(en-tête AIFF 54 o via `op1_aiff_header` + flux audio BE 16 bits bloc par bloc, 512 o)
  → rec_close → dernier bloc paddé, taille réelle retournée
  → si FatFs monté : écriture fichier WAV via diskio (pdrv 1 = SD, pdrv 2 = USB)
 ```
@@ -58,10 +58,11 @@ REC pressé
 Même adresse `0xFFC00400` que `bfin_spi0_target()` côté firmware réel → le code
 `sdspi_bfin_hw.c` cible le même contrôleur émulé. Tests : `op1-usb-storage-test` 1/1,
 `op1-usb-record-test` 1/1 (`patches/op1emu-usb-record-20270101.patch`, record vers
-`/recordings/take_0001.wav`).
+`/recordings/take_0001.aif`).
 
 ## Build / checks
 
 - `make -C firmware/sdspi host-check` : 7 binaires de test C compilés et exécutés (gcc hôte).
 - `make -C firmware/sdspi target-check` : `-fsyntax-only -DSDSPI_TARGET_BFIN` (cible Blackfin).
 - `make -C firmware/sdspi test` = host-check + `tools/run_sd_tests.sh`.
+- Bout en bout : `tools/op1_fw_sim_aiff.c` enregistre un **.aif 2 s mono 44,1 kHz/16 bits** dans une image SD via `sdspi`+`op1_record`+`op1_aiff` (crc `e45b99ad`), extrait puis validé par `tools/test_op1_aiff_parse.py`.

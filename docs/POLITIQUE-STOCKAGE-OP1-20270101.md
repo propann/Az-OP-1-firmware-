@@ -7,9 +7,9 @@ Règle produit : **la machine (NAND interne) est réservée au système et aux s
 | Zone | Montage | Rôle | Exemples |
 |---|---|---|---|
 | NAND interne | `/disk` | système, sons, presets, ressources usine | `/disk/content/audio/kick.aif`, presets |
-| Carte SD (si présente) | `/sd` | enregistrements + exports | `/sd/recordings/take_0001.wav`, `/sd/exports/...` |
+| Carte SD (si présente) | `/sd` | enregistrements + exports | `/sd/recordings/take_0001.aif`, `/sd/exports/...` |
 
-- SD détectée → icône SD, `REC` écrit dans `/sd/recordings/take_XXXX.wav` (numérotation auto).
+- SD détectée → icône SD, `REC` écrit dans `/sd/recordings/take_XXXX.aif` (numérotation auto).
 - Pas de SD → enregistrement désactivé ou proposé en “export différé” ; **pas d’écriture de prises dans `/disk`** pour réserver la machine aux sons.
 - Import de samples/presets → toujours vers `/disk` (interne), jamais vers `/sd`.
 
@@ -17,7 +17,7 @@ Règle produit : **la machine (NAND interne) est réservée au système et aux s
 
 - `tools/proto_spi_sd.py` : `StoragePolicy` + `make_sd_image_layout()`.
   - `internal_sound_logical('kick.aif')` → `/disk/content/audio/kick.aif`
-  - `sd_record_logical(1)` → `/sd/recordings/take_0001.wav`
+  - `sd_record_logical(1)` → `/sd/recordings/take_0001.aif`
   - `route_recording(sd_present=False, ...)` → `None` (refus plutôt que polluer la NAND)
   - prototype FAT16 racine : les prises SD sont `Rxxxxx.WAV` à la racine (le vrai firmware montera `/sd` et utilisera `/recordings`).
 - Tests : `python3 -m unittest tools.test_proto_spi_sd -v` → **3/3 OK**, dont `StoragePolicyTests` : écriture/lecture d’une prise sur SD, aucun son interne sur la SD, bloc SD lisible via SPI.
@@ -29,13 +29,13 @@ Règle produit : **la machine (NAND interne) est réservée au système et aux s
 
 ## Prochaines étapes
 
-1. Boot R246 émulé avec image SD `make_sd_image_layout`, monter `/sd`, créer/lire `/sd/recordings/take_0001.wav`.
+1. Boot R246 émulé avec image SD `make_sd_image_layout`, monter `/sd`, créer/lire `/sd/recordings/take_0001.aif`.
 2. Porter `StoragePolicy` en C dans le firmware : détection SD, montage optionnel, bouton REC routé vers `/sd`, import sons vers `/disk`.
 3. UI minimale : indicateur SD, message “insérer une SD pour enregistrer”, export vers USB depuis `/sd`.
 
 ## Mise à jour FAT16 (2027-01-01, phase 8)
 
-Le prototype FAT16 gère maintenant de vrais sous-répertoires : `make_sd_image_layout()` crée `/recordings` et `/exports`, et `Fat16.write_file_path()` / `read_file_path()` lisent/écrivent `/recordings/take_0001.wav` (entrée de répertoire + cluster chaîné), pas un faux nom à la racine. Tests : `python3 -m unittest tools.test_proto_spi_sd -v` → **4/4 OK**.
+Le prototype FAT16 gère maintenant de vrais sous-répertoires : `make_sd_image_layout()` crée `/recordings` et `/exports`, et `Fat16.write_file_path()` / `read_file_path()` lisent/écrivent `/recordings/take_0001.aif` (entrée de répertoire + cluster chaîné), pas un faux nom à la racine. Tests : `python3 -m unittest tools.test_proto_spi_sd -v` → **4/4 OK**.
 
 ## Correction chemins réels R246 (2027-01-01)
 

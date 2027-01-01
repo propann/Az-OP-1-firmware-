@@ -47,7 +47,7 @@ class StoragePolicyTests(unittest.TestCase):
             assert pol.internal_sound_logical("kick.aif") == "/yaffs2/user/audio/kick.aif"
             assert pol.internal_sound_file83("kick.aif").startswith("S_")
             # la SD ne recoit que des enregistrements
-            assert pol.route_recording(True, 1) == "/sd/recordings/take_0001.wav"
+            assert pol.route_recording(True, 1) == "/sd/recordings/take_0001.aif"
             assert pol.route_recording(False, 1) is None
 
             fat = Fat16(img)
@@ -71,8 +71,8 @@ class Fat16SubdirTests(unittest.TestCase):
             make_sd_image_layout(img, 16)
             fat = Fat16(img)
             payload = b"RIFF" + bytes(range(200)) + b"WAVEfmt " * 4
-            fat.write_file_path("/recordings/take_0001.wav", payload)
-            assert fat.read_file_path("/recordings/take_0001.wav") == payload
+            fat.write_file_path("/recordings/take_0001.aif", payload)
+            assert fat.read_file_path("/recordings/take_0001.aif") == payload
             # le fichier n'est pas à la racine
             with self.assertRaises(FileNotFoundError):
                 fat.read_file("TAKE_0001.WAV")
@@ -82,6 +82,6 @@ class MultiPathTests(unittest.TestCase):
     def test_sd_then_usb_then_none(self):
         from tools.proto_spi_sd import StoragePolicy
         p = StoragePolicy()
-        assert p.route_recording_multi(True, True, 7) == "/sd/recordings/take_0007.wav"
-        assert p.route_recording_multi(False, True, 7) == "/usb/recordings/take_0007.wav"
+        assert p.route_recording_multi(True, True, 7) == "/sd/recordings/take_0007.aif"
+        assert p.route_recording_multi(False, True, 7) == "/usb/recordings/take_0007.aif"
         assert p.route_recording_multi(False, False, 7) is None

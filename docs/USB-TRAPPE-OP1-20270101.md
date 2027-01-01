@@ -3,8 +3,8 @@
 Idée : au lieu d’un slot interne, utiliser **la porte/trappe USB existante** de l’OP-1 avec un adaptateur OTG → USB-A femelle (et éventuellement un hub auto-alimenté). Aucun démontage si le firmware adapté fait host MSC.
 
 ## Ce qui est déjà acquis
-- Émulation 100% : `patches/op1emu-usb-record-20270101.patch` → `op1-usb-record-test` 1/1 (monte clef USB virtuelle, écrit/lit `/recordings/take_0001.wav`).
-- Code hôte : `firmware/usbmsc/op1_usb_fs.[ch]` monte `/usb` ; policy `/sd` > `/usb/recordings/take_XXXX.wav`.
+- Émulation 100% : `patches/op1emu-usb-record-20270101.patch` → `op1-usb-record-test` 1/1 (monte clef USB virtuelle, écrit/lit `/recordings/take_0001.aif`).
+- Code hôte : `firmware/usbmsc/op1_usb_fs.[ch]` monte `/usb` ; policy `/sd` > `/usb/recordings/take_XXXX.aif`.
 - `USB_VBUS` est présent sur la carte E/S (`AB20` sur l’image `TE-OP1-board-useful-pins.jpg`).
 
 ## Câblage via la trappe

@@ -41,7 +41,7 @@ int main(void) {
 
     Op1Storage st; assert(op1_storage_init(&st, &sd, 1) == 0);
     char path[128]; assert(op1_storage_record_begin(&st, path, sizeof(path)) == 0);
-    assert(strcmp(path, "/sd/recordings/take_0001.wav") == 0);
+    assert(strcmp(path, "/sd/recordings/take_0001.aif") == 0);
 
     printf("op1_sd_fs_host_test OK (mount=%s)\n", g_mount_path);
     return 0;

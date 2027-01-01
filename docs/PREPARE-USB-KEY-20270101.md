@@ -15,5 +15,5 @@ Script : `tools/prepare_usb_key.sh /chemin/usb-op1.img [taille] [--dirs]` (taill
 - Côté OP-1 (notes Drive, OPUS2 beta5) : adaptateur **Mini-USB OTG pin4 ID→GND**,
   `menu>usb` = `adapter in`, FAT32, **≤500 mA**, **pas de hub**.
 - Les enregistrements se créent tout seuls côté OP-1/firmware : policy
-  `/usb/recordings/take_XXXX.wav` (voir `firmware/sdspi/storage_policy.c`,
+  `/usb/recordings/take_XXXX.aif` (voir `firmware/sdspi/storage_policy.c`,
   `firmware/usbmsc/op1_usb_fs.c`) — pas besoin de pré-créer les dossiers.

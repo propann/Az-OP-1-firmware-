@@ -18,12 +18,12 @@ Sources croisées : notes Drive (`docs/DRIVE-NOTES-OP1-20270101.md`, `docs/ANALY
 - Nos outils : `tools/op1aiff.py` (parse AIFF/preset, lecture seule), tests REC WAV côté SD/USB (émulation) — à compléter par un writer AIFF conforme si besoin.
 
 ## Où on en est (preuves)
-- Émulateur : patch SPI/SD ctest 4/4 ; `op1-usb-record-test` 1/1 (USB MSC → `/recordings/take_0001.wav`).
+- Émulateur : patch SPI/SD ctest 4/4 ; `op1-usb-record-test` 1/1 (USB MSC → `/recordings/take_0001.aif`).
 - Code hôte : `tools/run_sd_tests.sh` → ALL SD TESTS OK (SD `/sd`, USB `/usb`, policy multi, WAV record crc).
 - En ligne : `feat/plugin-studio` à jour (dernier push `10467be` + ce doc).
 
 ## Prochaines actions sûres
 1. Cible USB trappe : adaptateur OTG pin4 ID→GND, vérifier `menu>usb` = `adapter in`, FAT32, ≤500 mA, pas de hub.
-2. Firmware : host MSC (OPUS2-like/TinyUSB) monte `/usb`, REC → `/usb/recordings/take_XXXX.wav` (policy déjà prête), sons restent `/yaffs2`.
+2. Firmware : host MSC (OPUS2-like/TinyUSB) monte `/usb`, REC → `/usb/recordings/take_XXXX.aif` (policy déjà prête), sons restent `/yaffs2`.
 3. Ému : rejouer record sur image USB virtuelle, puis boot R246 patché avec `OP1EMU_USB_IMAGE`.
 4. Hardware interne SD : ne pas faire sans preuve de pins SPI libres + 3.3VA (notes : aucun mod validé).
