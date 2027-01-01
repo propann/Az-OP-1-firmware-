@@ -40,19 +40,19 @@ nombreux.
 
 Le balayage d’idiomes a été relancé après les réparations manuelles de
 `0x19c5e78` et `0x1a41ada`.
-Le rapport `jump-recovery-after-1a41ada.json` reste dans l’atelier Ghidra.
+Le rapport `jump-recovery-after-1a58eee.json` reste dans l’atelier Ghidra.
 Il examine 184 idiomes : 118 ont une base et une borne valides, mais leurs
 destinations étaient déjà couvertes; 50 restent sans borne automatique; 14
 ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
 Ce classement statique ne connaît pas les plans validés manuellement. Parmi
-les 50 sites sans borne automatique, 45 ont maintenant un plan versionné; les
-cinq autres sont `0x19da38c`, `0x19da4fe`, `0x19da5d8`, `0x1a58eee` et
-`0x1a71698`. Le dernier a déjà ses six références dans Ghidra; les quatre
-autres restent ouverts faute de borne prouvée.
+les 50 sites sans borne automatique, 46 ont maintenant un plan versionné; les
+quatre autres sont `0x19da38c`, `0x19da4fe`, `0x19da5d8` et `0x1a71698`. Le
+dernier a déjà ses six références dans Ghidra; les trois autres restent
+ouverts faute de borne prouvée.
 
-Le scanner ne marque pas comme validés vingt-huit dispatchs justifiés par le flot :
+Le scanner ne marque pas comme validés vingt-neuf dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
-`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822`. Il ne suit pas encore la relecture d’un champ dans un autre
+`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0x1a58eee`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822`. Il ne suit pas encore la relecture d’un champ dans un autre
 registre (`0x19dab18`), une constante de borne avant l’entrée Ghidra
 (`0x1a1b618`), les sélecteurs conservés ou recopiés avant le saut (`0x19df548`,
 `0x19df1a0`), le champ sauvegardé puis rechargé (`0x19edcd2`), le global
@@ -62,14 +62,14 @@ avant sa garde (`0x1a944fa`), une relecture après `< 6` (`0x1a97348`), un
 argument décrémenté puis borné `< 7` (`0x1a6d99c`) et un index décrémenté
 comparé à `0x0b` (`0x1a6d490`).
 
-Parmi les cas signalés sans borne automatique, quarante-six dispatchs manuels :
+Parmi les cas signalés sans borne automatique, quarante-sept dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
 `0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618`, `0x19df548`,
 `0x19df1a0`, `0x19edcd2`, `0x19ab308`, `0x19ac774`, `0x19acbd8`,
-`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822` sont
+`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0x1a58eee`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822` sont
 justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
@@ -192,6 +192,17 @@ vers `0x1a421ca`, `0x1a421ea`, `0x1a42244` et de nouveau `0x1a42244`. Ghidra
 avait déjà les trois destinations uniques; le corps reste à 10 536 octets et
 le C expose `switch(uVar21 - 6)`. Plan :
 `tools/ghidra/plans/dispatch-1a41ada.tsv`.
+
+### Dispatch `0x1a58eee`
+
+Le dispatch précédent `0x1a58a00` est gardé sous 42 et son entrée 31 pointe
+vers `0x1a58ed6`. Avant ce saut, `R5` reçoit `[P2]` à `0x1a589ec`; à l’entrée
+atteinte, `P1` recharge `[P2]` à `0x1a58ed6`, puis `R5 < 11` est testé à
+`0x1a58eda`. Il s’agit du même sélecteur. La table `0x18fc10c` a onze entrées
+et dix destinations uniques; l’entrée 10 rejoint l’entrée 0. Ghidra avait
+déjà les dix références et le corps de 2 390 octets reste identique. Le C
+expose le switch imbriqué des indices 0 à 10. Plan :
+`tools/ghidra/plans/dispatch-1a58eee.tsv`.
 
 ### Dispatch `0x1a6c9dc`
 
@@ -563,12 +574,10 @@ nouveau l’index de la table `0x18e339c` (`0x19da5c0`–`0x19da5d8`), tandis qu
 `R5 <= 3` à `0x19da5ca` teste le paramètre initial recopié dans `R5` à
 `0x19da2c4`. Aucun lien prouvé ne rend cette garde applicable à l’index.
 
-Le candidat `0x1a58eee` a aussi été revu : son index est `[P2]`, chargé à
-`0x1a58ed6`, et sa table commence à `0x18fc10c`. Le plan exploratoire de onze
-entrées a été rejeté : la borne `< 11` à `0x1a58ebe` précède le saut distinct
-`0x1a58ed4`, tandis que la comparaison locale à `0x1a58eda` porte sur `R5`.
-Ni l’une ni l’autre ne borne `[P2]` à `0x1a58eee`. Ce plan n’est donc pas
-appliqué et ses cibles ne sont pas comptées comme validées.
+Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
+bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à
+`0x1a58ed6` est la valeur gardée `< 11` à `0x1a58eda`. Le plan exploratoire
+auparavant rejeté est rétabli avec cette preuve de flot.
 
 ### Dispatch `0x1963598`
 

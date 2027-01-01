@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Quarante-neuf dispatchs reconstruits
+## Cinquante dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -203,10 +203,10 @@ n’améliorerait l’inventaire sans gain de couverture.
 Le dernier scan local, relancé après les overrides documentés ici, compte 184
 sites candidats : 118 ont déjà base, borne et destinations couvertes; 50
 restent sans borne automatique; 14 ont une base non résolue et deux des cibles
-invalides ou conflictuelles. Vingt-huit dispatchs restent hors de la validation
+invalides ou conflictuelles. Vingt-neuf dispatchs restent hors de la validation
 automatique : `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`,
 `0x19ab308`, `0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`,
-`0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822`. Ces cas demandent un suivi manuel
+`0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0x19c5e78`, `0x1a41ada`, `0x1a58eee`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822`. Ces cas demandent un suivi manuel
 des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne valide pas non plus le candidat `0x19da38c` : le lien
 entre le contrôle proche et l’index chargé depuis `[P3 + 0x18]` reste à
@@ -277,6 +277,11 @@ attache ses quatre entrées et le C expose maintenant les cas 1 à 3.
 À `0x1a41ada`, le type est diminué de 6 puis gardé sous 4 avant de servir
 directement d’index. Les quatre entrées se réduisent à trois blocs distincts;
 Ghidra les connaissait déjà et l’override rend le `switch` visible.
+
+À `0x1a58eee`, le cas 31 du dispatch précédent rejoint le second saut. Le
+champ `[P2]` est chargé dans `R5` avant le premier saut, puis relu dans `P1`
+et gardé sous 11 avant l’indexation. La table a onze entrées et dix cibles;
+l’override rend le switch imbriqué visible.
 
 ## Comment cela peut améliorer la machine
 

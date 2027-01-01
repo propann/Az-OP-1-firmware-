@@ -29,14 +29,15 @@ rapport du scan :
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf` et
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf.json`
 
-État actualisé : 48 plans de dispatch sont versionnés. Parmi les 50 candidats
-`review_only_no_explicit_bound`, 45 ont un plan. Les sites sans plan sont
-`0x19da38c`, `0x19da4fe`, `0x19da5d8`,
-`0x1a58eee` et `0x1a71698`; ce dernier a déjà ses six références calculées
+État actualisé : 49 plans de dispatch sont versionnés. Parmi les 50 candidats
+`review_only_no_explicit_bound`, 46 ont un plan. Les sites sans plan sont
+`0x19da38c`, `0x19da4fe`, `0x19da5d8` et
+`0x1a71698`; ce dernier a déjà ses six références calculées
 dans Ghidra. La documentation précise maintenant pourquoi les contrôles
-proches ne prouvent pas de borne pour `0x19da38c`, `0x19da4fe`, `0x19da5d8`
-et `0x1a58eee`. `0x19c5e78` et `0x1a41ada` sont désormais reconstruits et
-vérifiés dans Ghidra. Quatre candidats restent ouverts sans cibles ajoutées.
+proches ne prouvent pas de borne pour `0x19da38c`, `0x19da4fe` et
+`0x19da5d8`. `0x19c5e78`, `0x1a41ada` et `0x1a58eee` sont désormais
+reconstruits et vérifiés dans Ghidra. Trois candidats restent ouverts sans
+cibles ajoutées.
 
 ## Travail demandé
 
