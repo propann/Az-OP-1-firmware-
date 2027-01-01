@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Cinquante-trois dispatchs reconstruits
+## Cinquante-cinq dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -202,6 +202,13 @@ les quatre écritures directes trouvées dans `0x19db7c4` fixent les valeurs
 `0x18e337c`, `0x18e338c` et `0x18e339c`. Le C reconstruit les trois switches;
 les plans et les adresses de cibles sont détaillés dans le rapport principal.
 
+Dans `0x1a11b48`, deux autres tables imbriquées sont gardées par
+`(octet - 6) < 4`. Leurs bases `0x18f40b8` et `0x18f40a8` sont conservées
+sur la pile avant les sauts `0x1a129f4` et `0x1a12a1a`. Chaque table contient
+quatre entrées; elles partagent une frontière adjacente nette et ont chacune
+quatre références déjà reconnues par Ghidra. Les switches sont maintenant
+explicites dans le C, sans gain de couverture machine.
+
 Autre cas vérifié : `0x1a71698` a six entrées valides à `0x18ffd04`, toutes
 dans son corps, mais Ghidra avait déjà six références calculées vers elles.
 Le warning y persiste donc sans manquer ces cibles; ajouter le même plan
@@ -218,6 +225,10 @@ des registres, des champs rechargés, des indices décrémentés ou des entrées
 Ghidra qui commencent après la garde. Le scanner ne suit pas encore ces
 liaisons inter-instructions; les trois dispatchs `0x19da…` sont validés
 manuellement grâce au sélecteur global partagé borné à 0..3.
+Deux des 14 bases statiquement non résolues ont aussi été reconstruites
+manuellement dans `0x1a11b48`; les plans correspondants sont documentés dans
+le rapport principal.
+
 
 À `0x19893b8`, le champ `[P1 + 0x24]` est comparé à 4 puis relu pour
 indexer quatre chemins. Le pseudo-code expose désormais ce `switch`; les

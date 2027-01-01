@@ -47,6 +47,8 @@ ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
 Ce classement statique ne connaît pas les plans validés manuellement. Parmi
 les 50 sites sans borne automatique, 49 ont maintenant un plan versionné; le
 dernier, `0x1a71698`, a déjà ses six références dans Ghidra.
+Le rapport statique compte encore 14 bases non résolues; deux sont maintenant
+résolues manuellement dans `0x1a11b48` et documentées plus bas.
 
 Le scanner ne marque pas comme validés trente-deux dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
@@ -580,6 +582,22 @@ apparaître les switches dans le C :
 `tools/ghidra/plans/dispatch-19da38c.tsv`,
 `tools/ghidra/plans/dispatch-19da4fe.tsv` et
 `tools/ghidra/plans/dispatch-19da5d8.tsv`.
+
+Deux autres bases que le scanner laissait non résolues ont été établies
+manuellement dans la fonction `0x1a11b48`. À `0x1a129d8`, l’octet
+`[P1 + 0x19]` est diminué de 6 puis gardé `< 4` en non signé à `0x1a129e0`;
+le saut `0x1a129f4` indexe la base `0x18f40b8`, conservée dans `[FP - 0x6c]`.
+Ses cibles d’indices 0 à 3 sont `0x1a14390`, `0x1a12a00`, `0x1a14398` et
+`0x1a143a2`; le mot suivant vaut `0x3f`, donc n’est pas une autre cible de
+code. À `0x1a12a02`, `[P1 + 0x1a]` est également diminué de 6 puis gardé
+`< 4` à `0x1a12a0a`; `0x1a12a1a` indexe la base distincte `0x18f40a8`, dont
+les cibles sont `0x1a143ac`, `0x1a12a24`, `0x1a143b4` et `0x1a143bc`.
+Cette table précède immédiatement celle de `0x18f40b8` : son mot 4 est le
+premier pointeur `0x1a14390` de la table voisine. Ghidra avait déjà les
+quatre références pour chacun des sauts; les overrides structurent le C en
+deux switches sans étendre les tables. Plans :
+`tools/ghidra/plans/dispatch-1a129f4.tsv` et
+`tools/ghidra/plans/dispatch-1a12a1a.tsv`.
 
 Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
 bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à
