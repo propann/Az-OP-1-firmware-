@@ -79,3 +79,9 @@ valeurs 1 et 3; la table ELF contient six pointeurs de code puis des mots
 non exécutables. Ghidra ajoute cinq références et étend le corps de 354 à
 560 octets. Voir `DECOMPILATION-FIRMWARE-246.md` et
 `tools/ghidra/plans/dispatch-1a94a1e.tsv`.
+
+Après la revue initiale, `0x19bfa6c` a été reconstruit comme table de huit
+entrées à `0x18e05b0`, suivie d’ASCII. Les 49 appels directs observés vers
+`0x19bfa30` utilisent les index 0, 1, 6 ou 7; faute de garde interne, ces
+valeurs ne sont pas extrapolées en borne générale. Ghidra ajoute six
+références et étend le corps de 62 à 188 octets.
