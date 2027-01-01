@@ -22,16 +22,16 @@ dans les corps. Sa validation structurelle confirme zéro instruction en
 section de données, zéro chevauchement et zéro instruction hors plage
 exécutable. C’est un repère historique, pas la couverture courante.
 
-Le dernier export global archivé du projet canonique (`expand-finalize-clean`)
-compte 4 788 fonctions et produit du C pour les 4 788, sans échec ni exception,
-avec un délai de 60 secondes par fonction. Il totalise 15 117 160 octets de C
-et 520 251 instructions définies. Depuis l’export `final12`, des dispatchs ont
-été réparés dans le projet; les fonctions touchées ont également été
-décompilées séparément.
+Le dernier export global du projet canonique (`expand-finalize-clean-after-
+dispatch-final`) compte 4 788 fonctions et produit du C pour les 4 788, sans
+échec ni exception, avec un délai de 60 secondes par fonction. Il totalise
+15 117 220 octets de C et 520 251 instructions définies. Depuis l’export
+`final12`, des dispatchs ont été réparés dans le projet; les fonctions touchées
+ont également été décompilées séparément.
 
 L’espace exécutable cartographié mesure 2 158 924 octets : 1 523 994 octets
 sont définis en instructions et 634 930 restent indéfinis. Parmi les
-instructions définies, 505 370 sont dans des corps de fonction; 14 881 restent
+instructions définies, 505 959 sont dans des corps de fonction; 14 292 restent
 hors corps. L’export contient des avertissements dans 3 932 fonctions, dont
 3 777 avec un avertissement de table de saut non récupérée et 3 786 où un saut
 indirect est traité comme appel. Ces nombres décrivent l’analyse Ghidra, pas
@@ -791,15 +791,32 @@ communs. Ce dispatch ne modifie pas les octets machine.
 ## Revue des avertissements de sauts indirects
 
 Le script `tools/classify_ghidra_jump_warnings.py` rapproche les adresses
-d’avertissement du C exporté avec le désassemblage Blackfin. Sur l’export
-global `final12` (4 905 fonctions décompilées, une en échec), il retrouve
-8 115 occurrences à 8 018 adresses distinctes. Son heuristique locale classe
-7 990 sites comme retours probables (chargement de `[FP+4]` dans les 16
-instructions précédentes et `UNLINK` dans les trois dernières), 17 comme
-idiomes d’indexation de table, deux comme proches d’un `UNLINK` sans preuve
-complète, et neuf comme autres sites à revoir. Ces catégories sont des pistes,
-pas des preuves sémantiques; un site de table peut déjà avoir ses références
-ou décrire un appel indirect.
+d’avertissement du C exporté avec le désassemblage Blackfin. Sur le dernier
+export canonique, il retrouve 8 100 occurrences à 7 965 adresses distinctes.
+Son heuristique locale classe 7 929 sites comme retours probables (chargement
+de `[FP+4]` dans les 16 instructions précédentes et `UNLINK` dans les trois
+dernières), 25 comme candidats d’indexation de table, deux comme proches d’un
+`UNLINK` sans preuve complète et neuf comme autres sites à revoir. Ces
+catégories restent des pistes, pas des preuves sémantiques; un candidat de
+table peut déjà avoir ses références ou décrire un appel indirect.
+
+La revue des nouveaux candidats a confirmé trois tables de dix mots dans
+`0x195f308`, aux bases `0x18d22b0`, `0x18d22d8` et `0x18d2300`. Chacune est
+indexée après décrémentation et garde `< 10`; les trois tables réutilisent
+trois destinations. Ghidra avait déjà leurs références. Les plans sont
+`dispatch-195f484.tsv`, `dispatch-195f5e0.tsv` et `dispatch-195f6c6.tsv`.
+À `0x19a24b6`, `R6 < 9` garde les neuf mots de `0x18dc4d4`; à `0x19b6526`,
+le sélecteur `[P5]` est gardé sous 4 pour la table `0x18dea44`. Leurs plans
+confirment respectivement neuf et quatre destinations, déjà connues de Ghidra.
+
+À `0x1a6f1ec`, le sélecteur diminué de `0x12` est gardé sous `0x1e`; le plan
+confirme les 30 entrées de `0x18ff7f8`. À `0x1a50fc6`, la table de
+`0x18fb2b0` contient 14 mots suivis d’ASCII, mais son index global
+`0x1b4ee8c` vaut zéro dans l’image et sa seule écriture directe observée fixe
+la valeur à 2. Le plan ne relie donc que les entrées 0 et 2. Ghidra ajoute
+deux références et étend le corps de `0x1a50f8c` de 60 à 128 octets; le C
+continue d’exprimer ce saut comme un appel via tableau de pointeurs et garde
+son avertissement.
 
 Le site `0x19dab18` est le nouveau cas validé dans cette passe et n’est pas
 reconnu par l’analyse automatique actuelle, qui ne suit pas les deux lectures
@@ -855,7 +872,7 @@ Ghidra; cela ne démontre pas que toutes les fonctions du firmware ont été
 trouvées ou que le C est fidèle dans chaque cas. Les 634 930 octets exécutables
 non définis peuvent inclure du remplissage, des données ou des zones qui ne se
 décodent pas comme du Blackfin. Un trou n’est donc pas automatiquement du code
-manquant. Les 14 881 instructions définies hors des corps de fonctions
+manquant. Les 14 292 instructions définies hors des corps de fonctions
 appellent aussi une revue ciblée.
 
 Pour avancer, les preuves utiles sont des symboles ou objets compatibles,
