@@ -31,9 +31,19 @@ public class RebaseReviewedCallbackEntries extends GhidraScript {
             Address oldEntry = toAddr(Long.parseUnsignedLong(fields[1], 16));
             Function oldFunction = getFunctionAt(oldEntry);
             Instruction setup = currentProgram.getListing().getInstructionAt(newEntry);
-            if (oldFunction == null || setup == null || !setup.toString().startsWith("P1 = R0")
-                    || !setup.getMaxAddress().add(1).equals(oldEntry)) {
+            if (oldFunction == null || setup == null || newEntry.compareTo(oldEntry) >= 0) {
                 throw new IllegalStateException("callback prefix / function mismatch at " + newEntry);
+            }
+            Address cursor = newEntry;
+            while (cursor.compareTo(oldEntry) < 0) {
+                Instruction prefix = currentProgram.getListing().getInstructionAt(cursor);
+                if (prefix == null || getFunctionContaining(cursor) != null) {
+                    throw new IllegalStateException("gap or owned instruction before old entry " + cursor);
+                }
+                cursor = prefix.getMaxAddress().add(1);
+            }
+            if (!cursor.equals(oldEntry)) {
+                throw new IllegalStateException("prefix instruction crosses old entry " + oldEntry);
             }
             Instruction oldFirst = currentProgram.getListing().getInstructionAt(oldEntry);
             if (oldFirst == null || !oldFirst.getMnemonicString().equalsIgnoreCase("LINK")) {
