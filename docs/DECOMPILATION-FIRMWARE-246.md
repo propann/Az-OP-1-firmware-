@@ -281,6 +281,24 @@ retour `[FP + 4]` après `UNLINK`, pas sur cette table.
 Le plan versionné est `tools/ghidra/plans/dispatch-1a1b618.tsv`; la
 décompilation et le rapport de Ghidra restent dans l’atelier local.
 
+### Dispatch `0x1a0de3c`
+
+Dans `0x1a0ddcc`, `R3` conserve le paramètre d’entrée puis est décrémenté
+avant l’indexation de la table `0x18f2ff0`. Les huit mots ciblent
+`0x1a0de3e`, `0x1a0de78`, `0x1a0de80`, `0x1a0de8e`, `0x1a0de80`,
+`0x1a0de80`, `0x1a0de80` et `0x1a0de98`; le mot suivant commence la chaîne
+`..\\src`, ce qui fixe la frontière de cette table. Les deux appels directs
+Ghidra connus passent respectivement `4` et `1`, donc sélectionnent les
+indices 3 et 0. Le détail est dans
+`tools/ghidra/dispatch-evidence/1a0de3c-call-contexts.tsv`.
+
+Le plan `tools/ghidra/plans/dispatch-1a0de3c.tsv` ajoute cinq références
+calculées et réutilise trois références existantes. Le corps de
+`0x1a0ddcc` passe de 114 à 214 octets, sans fonction nouvelle. Ghidra nomme
+maintenant la table dans le C, mais conserve l’avertissement « trop de
+branches » et rend encore le dispatch comme appel indirect; cette correction
+améliore la couverture du corps sans reconstituer le `switch`.
+
 ### Dispatch `0x19df548`
 
 Dans la branche 3 de la fonction `0x19df22c`, le helper appelé à `0x19df528`

@@ -177,6 +177,15 @@ huit branches sous forme de `switch`. Les avertissements de sauts indirects
 qui subsistent à l’intérieur des branches sont les retours de fonction après
 `UNLINK`, ce qui illustre pourquoi il faut classer les warnings par site.
 
+À `0x1a0de3c`, `R3 - 1` indexe huit mots de table à `0x18f2ff0`; les données
+suivantes commencent la chaîne `..\\src`. Les deux appels directs trouvés
+passent les valeurs 4 et 1, qui sélectionnent les indices 3 et 0. Le plan
+ajoute cinq références et étend le corps de 114 à 214 octets. L’avertissement
+Ghidra « trop de branches » persiste et le C traite encore le saut comme un
+appel indirect, mais les handlers sont maintenant inclus dans le corps.
+Preuves : `tools/ghidra/plans/dispatch-1a0de3c.tsv` et
+`tools/ghidra/dispatch-evidence/1a0de3c-call-contexts.tsv`.
+
 Dans la branche 3 de `0x19df22c`, le résultat d’un helper est vérifié `< 4`
 avant le saut de `0x19df548`. La base `0x18e40d0`, chargée plus tôt dans la
 fonction, contient quatre destinations de code (`0x19df54a`, `0x19df56c`,
