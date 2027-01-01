@@ -230,11 +230,11 @@ class StoragePolicy:
     avec des prises (la machine reste réservée aux sons).
     """
 
-    internal_root: str = "/disk"
+    internal_root: str = "/yaffs2"
     sd_root: str = "/sd"
 
     def internal_sound_logical(self, name: str) -> str:
-        return f"{self.internal_root}/content/audio/{name}"
+        return f"{self.internal_root}/user/audio/{name}"
 
     def internal_sound_file83(self, name: str) -> str:
         base = name.upper().split(".")[0][:6] or "SND"

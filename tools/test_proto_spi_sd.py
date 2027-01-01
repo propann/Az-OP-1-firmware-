@@ -44,7 +44,7 @@ class StoragePolicyTests(unittest.TestCase):
             pol = StoragePolicy()
 
             # la machine garde les sons en interne
-            assert pol.internal_sound_logical("kick.aif") == "/disk/content/audio/kick.aif"
+            assert pol.internal_sound_logical("kick.aif") == "/yaffs2/user/audio/kick.aif"
             assert pol.internal_sound_file83("kick.aif").startswith("S_")
             # la SD ne recoit que des enregistrements
             assert pol.route_recording(True, 1) == "/sd/recordings/take_0001.wav"

@@ -23,7 +23,7 @@ int main(void) {
 
     char p[128];
     assert(policy_sound_logical(p, sizeof(p), "kick.aif") == 0);
-    assert(strcmp(p, "/disk/content/audio/kick.aif") == 0);
+    assert(strcmp(p, "/yaffs2/user/audio/kick.aif") == 0);
     assert(policy_route_recording(p, sizeof(p), 1, 1) == 0);
     assert(strcmp(p, "/sd/recordings/take_0001.wav") == 0);
     assert(policy_route_recording(p, sizeof(p), 0, 1) == 1);

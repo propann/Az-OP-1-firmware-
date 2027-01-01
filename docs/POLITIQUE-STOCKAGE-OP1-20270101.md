@@ -36,3 +36,7 @@ Règle produit : **la machine (NAND interne) est réservée au système et aux s
 ## Mise à jour FAT16 (2027-01-01, phase 8)
 
 Le prototype FAT16 gère maintenant de vrais sous-répertoires : `make_sd_image_layout()` crée `/recordings` et `/exports`, et `Fat16.write_file_path()` / `read_file_path()` lisent/écrivent `/recordings/take_0001.wav` (entrée de répertoire + cluster chaîné), pas un faux nom à la racine. Tests : `python3 -m unittest tools.test_proto_spi_sd -v` → **4/4 OK**.
+
+## Correction chemins réels R246 (2027-01-01)
+
+Le dump R246 montre que le stockage interne est **YAFFS2**, pas un simple `/disk` : `/yaffs2/user/audio/...`, `/yaffs2/content/audio/factory_...`, tape `/album/side_a.aif`, monteur `src/bf/fs_front.c` (`fn_19a5e68`), I/O `src/disk/disk_io.h`, USB MSC `src/bf/usb_ms_yaffs.cpp`. La policy est corrigée : interne = `/yaffs2/user/audio` (sons), SD = `/sd/recordings` (prises). Tests C/Python mises à jour et `run_sd_tests.sh` → ALL SD TESTS OK.
