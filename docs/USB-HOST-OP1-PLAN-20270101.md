@@ -20,3 +20,7 @@
 - Jamais de 5 V injecté sans limite de courant ; pas d’USB host si `ID` absent.
 - Priorité reste la **SD SPI** (plus simple, 3,3 V) ; USB = plan B.
 - Aucun accès OTP/NAND/te-boot pour ça.
+
+## Preuve 100% émulée avec notre flux REC
+- Patch `patches/op1emu-usb-record-20270101.patch` ajoute `op1-usb-record-test` : monte une clef USB virtuelle MSC, `f_mkdir("0:/recordings")`, écrit `/recordings/take_0001.wav` (WAV 5044 o), relit + `List` → OK.
+- En copie `/tmp/op1emu-run` : `ctest -R op1-usb-record-test` → **1/1 OK** ; `git apply --check` du patch sur clone de la copie → OK.

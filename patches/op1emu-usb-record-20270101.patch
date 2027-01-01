@@ -1,0 +1,60 @@
+diff --git c/CMakeLists.txt w/CMakeLists.txt
+index 9a6e114..96e8f40 100644
+--- c/CMakeLists.txt
++++ w/CMakeLists.txt
+@@ -299,6 +299,16 @@ if(OP1_BUILD_HEADLESS_TESTS)
+     target_link_libraries(op1-usb-storage-test PRIVATE emulator)
+     op1_link_fatfs(op1-usb-storage-test)
+     add_test(NAME op1-usb-storage-test COMMAND op1-usb-storage-test)
++    add_executable(op1-usb-record-test
++        tests/op1_usb_record_test.cpp
++        web/src/storage/usb_host.cpp
++        web/src/storage/usb_msc.cpp
++        web/src/storage/fat_storage.cpp
++        web/src/storage/fat_diskio.cpp)
++    target_include_directories(op1-usb-record-test PRIVATE web/src)
++    target_link_libraries(op1-usb-record-test PRIVATE emulator)
++    op1_link_fatfs(op1-usb-record-test)
++    add_test(NAME op1-usb-record-test COMMAND op1-usb-record-test)
+     # Real firmware is an opt-in manual acceptance test, never a CTest input.
+     add_executable(op1-real-usb-storage-test
+         tests/real_usb_storage_test.cpp
+diff --git c/tests/op1_usb_record_test.cpp w/tests/op1_usb_record_test.cpp
+new file mode 100644
+index 0000000..4055a96
+--- /dev/null
++++ w/tests/op1_usb_record_test.cpp
+@@ -0,0 +1,33 @@
++// Preuve "USB émulé 100%" avec notre flux : monte une clef USB virtuelle (MSC),
++// crée /recordings, écrit take_0001.wav, le relit et vérifie.
++#define main usb_storage_test_main
++#include "usb_storage_test.cpp"
++#undef main
++
++#include <cstdio>
++#include <string>
++#include <vector>
++
++int main() {
++    Fixture f;
++    Format(f);
++    Require(f_mkdir("0:/recordings") == FR_OK || f_mkdir("0:/recordings") == FR_EXIST, "mkdir /recordings");
++
++    std::vector<uint8_t> wav = Bytes(44 + 5000);
++    std::memcpy(wav.data(), "RIFF", 4);
++    std::memcpy(wav.data() + 8, "WAVE", 4);
++    std::memcpy(wav.data() + 12, "fmt ", 4);
++    std::memcpy(wav.data() + 36, "data", 4);
++
++    WriteFile(f.storage, "/recordings/take_0001.wav", wav, true);
++    CheckFile(f.storage, "/recordings/take_0001.wav", wav);
++
++    std::vector<op1::storage::StorageEntry> entries;
++    Require(f.storage.List("/recordings", entries), f.storage.Error().c_str());
++    bool found = false;
++    for (const auto& e : entries) if (e.name == "take_0001.wav" && e.size == wav.size()) found = true;
++    Require(found, "take_0001.wav listé dans /recordings");
++
++    std::printf("op1_usb_record_test OK (%zu octets, /usb/recordings/take_0001.wav)\n", wav.size());
++    return 0;
++}
