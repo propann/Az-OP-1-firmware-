@@ -667,6 +667,37 @@ Les indices 0 à 16 ciblent `0x1a4ccaa`, `0x1a4ccac`, `0x1a4ccb0`,
 Ghidra avait 16 références uniques; le corps reste à 3 022 octets.
 Plan : `dispatch-1a4c170.tsv`.
 
+## Bases encore non résolues
+
+Le rapport statique en comptait 14; onze ont maintenant une base, une borne
+et des entrées vérifiées. Les trois autres ne justifient pas de plan statique
+avec les éléments présents.
+
+À `0x196d666`, l’index est calculé par `R0 = R2 + 3` à `0x196d652` puis
+gardé par `R0 < P4` à `0x196d654`. Le registre `P0`, utilisé comme base à
+`0x196d662`, est rechargé de `[FP - 0x10]` à `0x196d5c0`, puis plusieurs
+appels ont lieu avant le saut (`0x196d5e6`, `0x196d5ee`, `0x196d612`,
+`0x196d640`, `0x196d646`). La valeur initialement sauvegardée dans ce champ
+est `0x18d3810`, où l’ELF contient des formats texte, pas des adresses de
+code. Elle ne prouve donc pas la valeur effective de `P0` au saut; ni la
+borne dynamique `R0 < P4` ni le contenu ciblé ne donnent une table statique
+sûre. Aucun plan n’est ajouté.
+
+À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`, mais sa
+base vient du pointeur `[SP + 0x38]` à `0x19966bc`. Ce pointeur est construit
+vers `FP + 0x1c` à `0x19966ca–0x19966d2`, puis transmis aux helpers
+`0x0195ac74` et `0x019961ec` avant le saut. Le contenu des six mots est donc
+un état local construit à l’exécution; l’ELF ne fournit pas six cibles fixes
+à attacher comme plan.
+
+À `0x1a9f532`, le nombre d’éléments est lu dans `[P0++]` à `0x1a9f506`;
+`P4` est dérivé de cette valeur et de la base d’argument à `0x1a9f50a`.
+Le corps effectue une recherche binaire dans les éléments, peut produire
+l’indice sentinelle `-1` à `0x1a9f52a`, puis lit la cible à
+`P4 + (P3 << 2)` avant `0x1a9f532`. La base et le nombre dépendent de
+l’appelant; sans connaître son tableau à l’exécution, il n’existe pas de
+liste fixe de cibles démontrable. Aucun plan n’est ajouté.
+
 Le dispatch `0x1a58eee` est confirmé : le cas 31 de `0x1a58a00` atteint son
 bloc et transporte la valeur `[P2]` dans `R5`; la relecture de `[P2]` à
 `0x1a58ed6` est la valeur gardée `< 11` à `0x1a58eda`. Le plan exploratoire

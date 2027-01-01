@@ -39,9 +39,10 @@ plans reproductibles. Aucun des quatre candidats autrefois sans plan ne
 reste à traiter.
 Onze des 14 bases que le scanner classe comme non résolues ont maintenant un
 plan manuel. Les trois restantes (`0x196d666`, `0x19966c4` et `0x1a9f532`)
-semblent employer des bases ou des sélecteurs construits à l’exécution; aucune
-table statique sûre n’est établie pour elles. Les références aux destinations
-des onze tables confirmées existaient déjà dans Ghidra.
+ont maintenant une revue documentée : base registre non prouvée après appels,
+table locale construite à l’exécution et tableau fourni par l’appelant. Aucune
+liste statique sûre n’est démontrée pour ces sites. Les onze tables confirmées
+ont déjà leurs destinations référencées dans Ghidra.
 
 ## Travail demandé
 

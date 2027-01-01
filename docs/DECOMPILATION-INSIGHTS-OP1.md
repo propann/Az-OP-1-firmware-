@@ -245,6 +245,10 @@ manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be`, une dans
 `0x19df22c`, une dans `0x1a25240`, une dans `0x1a5dedc` et une dans
 `0x1a4c0f0`. Trois candidats restent sans preuve de table statique sûre :
 `0x196d666`, `0x19966c4` et `0x1a9f532`.
+Le premier dépend d’un registre base non prouvé après plusieurs appels, le
+deuxième lit un tableau construit sur la pile, et le troisième recherche dans
+un tableau fourni par l’appelant avec un nombre d’éléments dynamique. Les
+indices et adresses sont détaillés dans le rapport principal.
 
 
 À `0x19893b8`, le champ `[P1 + 0x24]` est comparé à 4 puis relu pour
