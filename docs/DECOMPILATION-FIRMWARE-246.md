@@ -685,14 +685,15 @@ code. Elle ne prouve donc pas la valeur effective de `P0` au saut; ni la
 borne dynamique `R0 < P4` ni le contenu ciblé ne donnent une table statique
 sûre. Aucun plan n’est ajouté.
 
-À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`, mais sa
-base vient du pointeur `[SP + 0x38]` à `0x19966bc`. Ce pointeur est construit
-vers `FP + 0x1c` à `0x19966ca–0x19966d2`, puis transmis aux helpers
-`0x0195ac74` et `0x019961ec` avant le saut. Le flot établit donc un buffer
-local préparé à l’exécution; les exports Ghidra montrent aussi des sauts
-indirects non résolus dans `0x019961ec`. Ils ne permettent pas d’attribuer
-avec sûreté les six mots du buffer à six cibles fixes de l’ELF. Aucun plan
-statique n’est ajouté.
+À `0x19966c4`, l’index `[FP + 8]` est borné `< 6` à `0x19966b4`. L’instruction
+`0x19966bc` charge `P0` depuis `[SP + 0x38]`, puis
+`[P0 + 4*[FP+8]]` est déréférencé à `0x19966c0–0x19966c2` avant le saut.
+Les instructions `0x19966c6–0x19966e0`,
+qui construisent un pointeur local et appellent `0x0195ac74` puis
+`0x019961ec`, sont atteintes après ce saut; elles ne prouvent donc pas le
+contenu de la base utilisée à `0x19966c4`. La provenance et les six valeurs
+de `[SP+0x38]` au point de dispatch restent à établir. Aucun plan statique
+n’est ajouté.
 
 À `0x1a9f532`, `FUN_01a9f504` reçoit en `P0` un tableau structuré ainsi :
 le nombre `n` en mot zéro, `n` clés triées dans les mots `1…n`, puis un

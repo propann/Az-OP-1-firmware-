@@ -245,7 +245,8 @@ manuellement : deux dans `0x1a11b48`, deux dans `0x196d1be`, une dans
 `0x19df22c`, une dans `0x1a25240`, une dans `0x1a5dedc` et une dans
 `0x1a4c0f0`. Deux sauts restent sans destinations établies :
 `0x196d666` et `0x19966c4`. Le premier a un registre base non prouvé après
-plusieurs appels; le deuxième lit un buffer local préparé à l’exécution.
+plusieurs appels; le deuxième déréférence une base chargée depuis
+`[SP+0x38]`, dont la provenance à l’entrée du saut n’est pas encore établie.
 Le site `0x1a9f532` est résolu par contexte d’appel : les six appels directs
 fournissent six bases constantes;
 les 65 entrées de handlers sont relevées par contexte et toutes coïncident

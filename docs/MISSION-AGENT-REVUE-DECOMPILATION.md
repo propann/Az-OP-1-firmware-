@@ -39,7 +39,8 @@ plans reproductibles. Aucun des quatre candidats autrefois sans plan ne
 reste à traiter.
 Onze des 14 bases que le scanner classe comme non résolues ont maintenant un
 plan manuel. Sur les trois autres, `0x196d666` garde un registre base non
-prouvé après appels et `0x19966c4` lit un buffer local préparé à l’exécution.
+prouvé après appels et `0x19966c4` charge une base depuis `[SP+0x38]` dont la
+provenance à l’entrée du saut reste à établir.
 Le site `0x1a9f532` est maintenant résolu par contexte : ses six appelants
 directs fournissent six tableaux constants, dont les 65 entrées de handlers
 sont des débuts d’instruction. Le site conserve un saut calculé à l’exécution,
