@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
-# Prépare une image FAT32 "clé USB OP-1" avec les dossiers attendus.
-# Usage: tools/prepare_usb_key.sh /chemin/usb-op1.img [taille ex: 512M]
+# Prépare une image FAT32 "clé USB OP-1" VIERGE (tout est effacé).
+# Usage: tools/prepare_usb_key.sh /chemin/usb-op1.img [taille ex: 512M] [--dirs]
 #
-# - image sparse + mkfs.vfat -F 32 -n OP1USB
-# - ajoute à la racine les dossiers LFN recordings / exports / samples,
+# - par défaut : image neuve, AUCUN contenu (mkfs.vfat neuf = tout est effacé),
+#   seul le label volume OP1USB est présent
+# - option --dirs : recrée à la racine les dossiers LFN recordings / exports / samples,
 #   chacun avec un cluster alloué (2 FATs à jour) contenant les entrées "." et ".."
 # - vérifie avec fsck.vfat -vn (exit non nul si l'image n'est pas propre)
 set -euo pipefail
 IMG=${1:-/tmp/usb-op1.img}
 SIZE=${2:-512M}
+WITH_DIRS=0
+for a in "$@"; do [ "$a" = "--dirs" ] && WITH_DIRS=1; done
+rm -f "$IMG"
 truncate -s "$SIZE" "$IMG"
 mkfs.vfat -F 32 -n OP1USB "$IMG" >/dev/null
+if [ "$WITH_DIRS" = 1 ]; then
 python3 - "$IMG" <<'PY'
 import struct, sys
 img = sys.argv[1]
@@ -139,6 +144,9 @@ with open(img, 'r+b') as f:
     update_fsinfo()
 print('dossiers ajoutés: recordings exports samples (clusters alloués, FAT x2, . et .. présents)')
 PY
+else
+echo "image vierge (tout effacé), label OP1USB uniquement"
+fi
 if command -v fsck.vfat >/dev/null; then
     fsck.vfat -vn "$IMG" > /tmp/op1-fsck.out 2>&1 || { tail -20 /tmp/op1-fsck.out; echo "ERREUR: image non propre"; exit 1; }
     tail -3 /tmp/op1-fsck.out
