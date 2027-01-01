@@ -23,7 +23,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, quinze dispatchs ont été
+mort du processus décompilateur. Depuis cet export, seize dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -45,10 +45,9 @@ borne automatique; 14 ont une base non résolue et deux ont des cibles
 invalides ou conflictuelles. Les nombres sont inchangés par rapport au scan
 précédent.
 
-Le scanner ne marque pas comme validés treize dispatchs justifiés par le flot :
+Le scanner ne marque pas comme validés quatorze dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
-`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490` et
-`0x19893b8`. Il ne suit pas encore la relecture d’un champ dans un autre
+`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8` et `0x19d98de`. Il ne suit pas encore la relecture d’un champ dans un autre
 registre (`0x19dab18`), une constante de borne avant l’entrée Ghidra
 (`0x1a1b618`), les sélecteurs conservés ou recopiés avant le saut (`0x19df548`,
 `0x19df1a0`), le champ sauvegardé puis rechargé (`0x19edcd2`), le global
@@ -58,14 +57,14 @@ avant sa garde (`0x1a944fa`), une relecture après `< 6` (`0x1a97348`), un
 argument décrémenté puis borné `< 7` (`0x1a6d99c`) et un index décrémenté
 comparé à `0x0b` (`0x1a6d490`).
 
-Parmi les cas signalés sans borne automatique, trente et un dispatchs manuels :
+Parmi les cas signalés sans borne automatique, trente-deux dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
 `0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618`, `0x19df548`,
 `0x19df1a0`, `0x19edcd2`, `0x19ab308`, `0x19ac774`, `0x19acbd8`,
-`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490` et `0x19893b8` sont
+`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8` et `0x19d98de` sont
 justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
@@ -395,6 +394,16 @@ vers `0x1989712`, `0x19897aa`, `0x19897b0` et `0x19897b8`, toutes dans la
 fonction source. Ghidra avait déjà quatre références et son corps ne change
 pas de taille; l’override rend néanmoins les quatre cas explicites en
 `switch`. Plan reproductible : `tools/ghidra/plans/dispatch-19893b8.tsv`.
+
+### Dispatch `0x19d98de`
+
+Dans `0x19d9880`, l’index `R1 - 6` est gardé par `R1 < 15` avant le saut
+indirect. La table à `0x18e3148` comporte 15 entrées : les indices 0 à 3
+ont chacun une cible, les indices 4 à 9 rejoignent `0x19d989a`, et les
+indices 10 à 14 rejoignent `0x19d98aa`. Ghidra avait déjà six références
+uniques et un corps de 284 octets; le plan explicite la totalité des indices
+et le C décompilé montre `switch(param_1 - 6)`. Plan :
+`tools/ghidra/plans/dispatch-19d98de.tsv`.
 
 ### Candidat en revue `0x19da38c`
 
