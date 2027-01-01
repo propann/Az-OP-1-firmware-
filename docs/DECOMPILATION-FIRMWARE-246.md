@@ -303,10 +303,13 @@ La revue canonique des neuf avertissements `other_review` a aussi validé les
 tables `0x1977482` et `0x1a50608`. La première a quatre entrées à `0x18d4b8c`
 avant une chaîne de source; les écritures repérées de son sélecteur global
 `0x1aab9f4` valent 0, 1 ou 2. La seconde a quatre entrées à `0x18fb268`
-avant une chaîne, mais la plage du sélecteur global reste inconnue. Les deux
+avant une chaîne; son sélecteur `0x1b4ee88` vaut initialement 0 et son seul
+stockage direct repéré écrit 0. Les deux
 plans ajoutent quatre références chacun et agrandissent les corps de 84 à 682
 octets et de 78 à 646 octets, sans créer de fonctions. Ghidra conserve encore
-les avertissements « trop de branches » sur ces sites.
+les avertissements « trop de branches » sur ces sites. Les preuves d’état
+sont dans `tools/ghidra/dispatch-evidence/1977482-selector-writes.tsv` et
+`tools/ghidra/dispatch-evidence/1a50608-selector-state.tsv`.
 
 Quatre autres avertissements sont des retours : `0x1aa4980`, `0x1aa49b2` et
 `0x1aa49c8` sautent vers `P2` après `P2 = RETS`; `0x1aa4b7e` saute vers `P0`
@@ -787,8 +790,8 @@ du même champ mémoire. `0x1a71698` a sa garde à `0x1a7167c`, son index borné
 avait déjà les six références calculées; le corps reste à 142 octets et le
 nombre de fonctions à 4 788. L’avertissement persiste parce que la garde
 précède l’entrée de fonction reconnue. La revue des neuf cas `other_review`
-est documentée plus haut; deux tables gardent une plage de sélecteur dynamique
-à établir.
+est documentée plus haut; Ghidra conserve ses avertissements même sur les
+tables dont le sélecteur est maintenant documenté.
 
 Commande utilisée avec les artefacts locaux :
 

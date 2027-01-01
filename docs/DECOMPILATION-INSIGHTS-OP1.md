@@ -191,10 +191,13 @@ confirmé trois tables, quatre retours synthétiques et deux transferts
 dynamiques. Les plans `0x1977482` et `0x1a50608` ajoutent chacun quatre
 références : leurs corps passent respectivement de 84 à 682 octets et de 78
 à 646 octets, sans fonction nouvelle. Les avertissements Ghidra persistent.
-La table `0x1977482` a quatre entrées avant les données texte; les écritures
-repérées du sélecteur global `0x1aab9f4` valent 0, 1 ou 2. Pour
-`0x1a50608`, les quatre entrées de `0x18fb268` sont confirmées, mais la plage
-du sélecteur global n’est pas encore établie.
+La table `0x1977482` a quatre entrées avant les données texte; le sélecteur
+global `0x1aab9f4` vaut initialement 0 et les écritures trouvées valent 0, 1
+ou 2. Pour `0x1a50608`, le global `0x1b4ee88` vaut initialement 0 et son
+seul stockage direct repéré écrit 0; l’index observé y reste donc 0 dans
+l’image analysée. Les relevés d’état sont dans
+`tools/ghidra/dispatch-evidence/1977482-selector-writes.tsv` et
+`tools/ghidra/dispatch-evidence/1a50608-selector-state.tsv`.
 
 Les sites `0x1aa4980`, `0x1aa49b2` et `0x1aa49c8` sautent vers `P2` après que
 `P2` a reçu `RETS`; `0x1aa4b7e` fait de même avec `P0`. Ce sont des retours

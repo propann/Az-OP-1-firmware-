@@ -1,0 +1,8 @@
+selector_address	event	address	value	note
+1b4ee88	image_initial	1b4ee88	0	Ghidra memory word
+1b4ee88	write	1a508ce	0	only direct store found in image
+1b4ee88	read	1a504a0		getter reads selector
+1b4ee88	read	1a504f4		first table dispatch reads selector
+1b4ee88	read	1a505cc		dispatch at 1a50608 reads selector
+1b4ee88	read	1a50f9c		another dispatch reads selector
+1b4ee88	read	1a51142		selector passed to another dispatch
