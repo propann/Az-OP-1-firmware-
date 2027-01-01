@@ -24,7 +24,7 @@ exécutable. C’est un repère historique, pas la couverture courante.
 
 L’export global le plus récent archivé (`final12`) compte 4 906 fonctions;
 4 905 ont abouti et une fonction distincte (`0x1a0da44`) a échoué après la
-mort du processus décompilateur. Depuis cet export, vingt-huit dispatchs ont été
+mort du processus décompilateur. Depuis cet export, vingt-neuf dispatchs ont été
 réparés dans le projet Ghidra canonique et leurs fonctions décompilées seules.
 Leur résultat est décrit ci-dessous; un nouvel export global de l’état courant
 n’a pas encore été produit.
@@ -38,17 +38,21 @@ nombreux.
 
 ## Tables vérifiées
 
-Le dernier balayage d’idiomes local a été relancé après les overrides
-documentés ici. Le rapport `jump-recovery-after-1a6d490.json` reste dans
-l’atelier Ghidra. Il examine 184 idiomes : 118 ont une base et une borne
-valides, mais leurs destinations étaient déjà couvertes; 50 restent sans
-borne automatique; 14 ont une base non résolue et deux ont des cibles
-invalides ou conflictuelles. Les nombres sont inchangés par rapport au scan
-précédent.
+Le balayage d’idiomes a été relancé après la réparation de `0x1a98822`.
+Le rapport `jump-recovery-after-1a98822.json` reste dans l’atelier Ghidra.
+Il examine 184 idiomes : 118 ont une base et une borne valides, mais leurs
+destinations étaient déjà couvertes; 50 restent sans borne automatique; 14
+ont une base non résolue et deux ont des cibles invalides ou conflictuelles.
+Ce classement statique ne connaît pas les plans validés manuellement. Parmi
+les 50 sites sans borne automatique, 43 ont maintenant un plan versionné; les
+sept autres sont `0x19c5e78`, `0x19da38c`, `0x19da4fe`, `0x19da5d8`,
+`0x1a41ada`, `0x1a58eee` et `0x1a71698`. Le dernier a déjà ses six références
+dans Ghidra; les six autres restent à examiner, avec `0x19da38c` toujours
+ambigu sur le lien entre son contrôle proche et l’index réellement chargé.
 
-Le scanner ne marque pas comme validés vingt-six dispatchs justifiés par le flot :
+Le scanner ne marque pas comme validés vingt-sept dispatchs justifiés par le flot :
 `0x19dab18`, `0x1a1b618`, `0x19df548`, `0x19df1a0`, `0x19edcd2`, `0x19ab308`,
-`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e` et `0x19bfa6c`. Il ne suit pas encore la relecture d’un champ dans un autre
+`0x19ac774`, `0x19acbd8`, `0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822`. Il ne suit pas encore la relecture d’un champ dans un autre
 registre (`0x19dab18`), une constante de borne avant l’entrée Ghidra
 (`0x1a1b618`), les sélecteurs conservés ou recopiés avant le saut (`0x19df548`,
 `0x19df1a0`), le champ sauvegardé puis rechargé (`0x19edcd2`), le global
@@ -58,14 +62,14 @@ avant sa garde (`0x1a944fa`), une relecture après `< 6` (`0x1a97348`), un
 argument décrémenté puis borné `< 7` (`0x1a6d99c`) et un index décrémenté
 comparé à `0x0b` (`0x1a6d490`).
 
-Parmi les cas signalés sans borne automatique, quarante-quatre dispatchs manuels :
+Parmi les cas signalés sans borne automatique, quarante-cinq dispatchs manuels :
 `0x1963598`, `0x19cbf8e`,
 `0x19e007c`, `0x19c8d74`,
 `0x1a0db1c`, `0x197159c`, `0x1a11224`, `0x19edbec`, `0x193ce54`, `0x1966c38`, `0x1978132`,
 `0x191b606`, `0x19cc0c6`, `0x19bde3e`, `0x19dac0c`, `0x19db018`,
 `0x19d5c6c`, `0x1a6b9b0`, `0x19dab18`, `0x1a1b618`, `0x19df548`,
 `0x19df1a0`, `0x19edcd2`, `0x19ab308`, `0x19ac774`, `0x19acbd8`,
-`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e` et `0x19bfa6c` sont
+`0x1a944fa`, `0x1a97348`, `0x1a6d99c`, `0x1a6d490`, `0x19893b8`, `0x19d98de`, `0x1a51144`, `0x1a58ed4`, `0x1964718`, `0x19c8daa`, `0xffa039f6`, `0x1a6b470`, `0x19e3232`, `0x1a4c2e8`, `0x1977fb0`, `0x1a94a1e`, `0x19bfa6c` et `0x1a98822` sont
 justifiés par le flot ou les appels connus et documentés ci-dessous. Les autres restent à revue :
 aucun n’est attaché automatiquement sur la seule base d’une séquence de
 pointeurs. Les 109 plans historiques rejoués dans le projet couvrent les
@@ -155,6 +159,17 @@ fonctionnement interne ne contient pas de garde haute avant le saut, donc ces
 valeurs observées ne sont pas présentées comme la borne générale du paramètre.
 Ghidra ajoute six références, étend le corps de 62 à 188 octets et expose
 `switch(param_2)`. Plan : `tools/ghidra/plans/dispatch-19bfa6c.tsv`.
+
+### Dispatch `0x1a98822`
+
+Dans `0x1a982b4`, `[P0 + 0x64]` est chargé dans `R1`, vérifié `< 6` à
+`0x1a9880a`, puis rechargé dans `P1` avant le saut `0x1a98822`. Les six
+entrées de `0x190c9f8` pointent vers `0x1a98510`, `0x1a98abe`,
+`0x1a98ae2`, `0x1a98b04`, `0x1a98b06` et de nouveau `0x1a98510`; le mot
+suivant contient de l’ASCII. Ghidra avait cinq références uniques et le corps
+de 2 138 octets ne change pas. Le C utilise des labels et `goto` pour les
+chemins de ce dispatch, sans produire de `switch`. Plan :
+`tools/ghidra/plans/dispatch-1a98822.tsv`.
 
 ### Dispatch `0x1a6c9dc`
 

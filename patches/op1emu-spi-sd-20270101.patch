@@ -1,0 +1,400 @@
+diff --git c/CMakeLists.txt i/CMakeLists.txt
+index 4a7c7d8..48e49a0 100644
+--- c/CMakeLists.txt
++++ i/CMakeLists.txt
+@@ -276,6 +276,9 @@ if(OP1_BUILD_HEADLESS_TESTS)
+     target_link_libraries(op1-nand-column-test PRIVATE emulator bfin-core Threads::Threads)
+     add_test(NAME op1-nand-column-test COMMAND op1-nand-column-test)
+     add_executable(op1-register-test tests/register_test.cpp)
++    add_executable(op1-spi-sd-test tests/spi_sd_test.cpp)
++    target_link_libraries(op1-spi-sd-test PRIVATE emulator)
++    add_test(NAME op1-spi-sd-test COMMAND op1-spi-sd-test)
+     target_link_libraries(op1-register-test PRIVATE emulator)
+     add_test(NAME op1-register-test COMMAND op1-register-test)
+     add_executable(op1-usbipd-test tests/usbipd_test.cpp gui/usbipd.cpp)
+diff --git c/src/cpu/cpu.cpp i/src/cpu/cpu.cpp
+index 25b0b14..a8bcdda 100644
+--- c/src/cpu/cpu.cpp
++++ i/src/cpu/cpu.cpp
+@@ -3,6 +3,8 @@
+ #include "ebiu.h"
+ #include "bootrom.h"
+ #include "twi.h"
++#include "spi.h"
++#include "peripheral/sdcard.h"
+ #include "sic.h"
+ #include "coretimer.h"
+ #include "otp.h"
+@@ -47,6 +49,7 @@
+ #include "cpu_state.h"
+ #include "mmr.h"
+ #include <cstring>
++#include <cstdlib>
+ #include <algorithm>
+ #include <stdexcept>
+ 
+@@ -152,6 +155,11 @@ BlackFinCpu::BlackFinCpu(bool deterministic) : time_(deterministic), pc(0) {
+     // MMU region — register as plain memory (bcore does not use a separate MMU device)
+     devices.emplace_back(std::make_shared<MemoryDevice>("MMU", 0xFFE00000, 0x2000));
+ 
++    auto spi = std::make_shared<SPI>(0xFFC00400);
++    devices.emplace_back(spi);
++    if (const char* sdimg = std::getenv("OP1EMU_SD_IMAGE")) {
++        spi->AttachPeripheral(std::make_shared<SdCard>(sdimg));
++    }
+     devices.emplace_back(std::make_shared<EBIU>(0xFFC00A00));
+     devices.emplace_back(std::make_shared<OTP>(0xFFC03600, "otp.bin"));
+     std::shared_ptr<USB> usb = std::make_shared<USB>(0xFFC03800);
+diff --git c/src/cpu/spi.cpp i/src/cpu/spi.cpp
+new file mode 100644
+index 0000000..3390a7c
+--- /dev/null
++++ i/src/cpu/spi.cpp
+@@ -0,0 +1,58 @@
++#include "spi.h"
++#include <cstring>
++
++u8 SPI::TransferByte(u8 out) {
++    if ((ctl_ & (kCtlSPE | kCtlMSTR)) != (kCtlSPE | kCtlMSTR) || !peripheral_) {
++        return 0xff;
++    }
++    return peripheral_->Transfer(out);
++}
++
++u32 SPI::Read32(u32 offset) {
++    switch (offset) {
++        case 0x00: return ctl_;
++        case 0x04: return flg_;
++        case 0x08: return stat_;
++        case 0x0c: return 0;
++        case 0x10: {
++            u32 v = rdbr_;
++            stat_ &= ~(kStatRXS | kStatSPIF); // reading RDBR clears RXS/SPIF
++            return v;
++        }
++        case 0x14: return baud_;
++        case 0x18: return rdbr_;
++        default: return 0;
++    }
++}
++
++void SPI::Write32(u32 offset, u32 value) {
++    switch (offset) {
++        case 0x00: {
++            bool was = (ctl_ & kCtlSPE) != 0;
++            ctl_ = value;
++            bool now = (ctl_ & kCtlSPE) != 0;
++            if (peripheral_) {
++                if (now && !was) peripheral_->Select();
++                if (!now && was) peripheral_->Deselect();
++            }
++            break;
++        }
++        case 0x04:
++            flg_ = value;
++            break;
++        case 0x08:
++            stat_ &= ~value; // W1C-style clear for status/error bits
++            break;
++        case 0x0c: {
++            u8 r = TransferByte(static_cast<u8>(value));
++            rdbr_ = r;
++            stat_ = (stat_ & ~kStatTXS) | kStatRXS | kStatSPIF;
++            break;
++        }
++        case 0x14:
++            baud_ = value;
++            break;
++        default:
++            break;
++    }
++}
+diff --git c/src/cpu/spi.h i/src/cpu/spi.h
+index e69de29..2cefc7b 100644
+--- c/src/cpu/spi.h
++++ i/src/cpu/spi.h
+@@ -0,0 +1,63 @@
++#pragma once
++
++#include "io.h"
++#include <cstring>
++#include <memory>
++
++// Minimal SPI master model for OP-1 work: one byte in, one byte out per
++// TDBR write while SPE is set. Chip-select routing is simplified: with a
++// single attached peripheral (the SD card case) FLG is stored but the
++// transfer always goes to that peripheral.
++class SPIPeripheral {
++public:
++    virtual ~SPIPeripheral() {}
++    virtual void Select() {}
++    virtual void Deselect() {}
++    virtual u8 Transfer(u8 out) = 0;
++};
++
++class SPI : public Device {
++public:
++    explicit SPI(u32 baseAddr)
++        : Device("SPI", baseAddr, 0x20) {}
++
++    void AttachPeripheral(const std::shared_ptr<SPIPeripheral>& p) { peripheral_ = p; }
++
++    void Read(u32 offset, void* buffer, u32 length) override {
++        u8* out = static_cast<u8*>(buffer);
++        for (u32 i = 0; i < length; i += 4) {
++            u32 v = Read32(offset + i);
++            u32 n = length - i < 4 ? length - i : 4;
++            memcpy(out + i, &v, n);
++        }
++    }
++    void Write(u32 offset, const void* buffer, u32 length) override {
++        const u8* in = static_cast<const u8*>(buffer);
++        for (u32 i = 0; i < length; i += 4) {
++            u32 v = 0;
++            u32 n = length - i < 4 ? length - i : 4;
++            memcpy(&v, in + i, n);
++            Write32(offset + i, v);
++        }
++    }
++    u32 Read32(u32 offset) override;
++    void Write32(u32 offset, u32 value) override;
++    bool HostWorkAfterAccess(u32 offset, bool write) const override { return write; }
++    bool ReadStable(u32 offset) const override { return offset != 0x08 && offset != 0x10; }
++
++private:
++    u8 TransferByte(u8 out);
++
++    static constexpr u32 kStatTXS = 1u << 0;   // transmit buffer full (we model it empty after a write)
++    static constexpr u32 kStatRXS = 1u << 1;   // receive buffer full
++    static constexpr u32 kStatSPIF = 1u << 2;  // transfer complete
++    static constexpr u32 kCtlSPE = 1u << 14;
++    static constexpr u32 kCtlMSTR = 1u << 15;
++
++    u32 ctl_ = 0;
++    u32 flg_ = 0;
++    u32 stat_ = 0;
++    u32 rdbr_ = 0xff;
++    u32 baud_ = 0;
++    std::shared_ptr<SPIPeripheral> peripheral_;
++};
+diff --git c/src/peripheral/sdcard.cpp i/src/peripheral/sdcard.cpp
+new file mode 100644
+index 0000000..2cf801b
+--- /dev/null
++++ i/src/peripheral/sdcard.cpp
+@@ -0,0 +1,98 @@
++#include "sdcard.h"
++#include <fstream>
++#include <cstring>
++
++bool SdCard::LoadImage(const std::string& path) {
++    std::ifstream f(path, std::ios::binary);
++    if (!f) return false;
++    f.seekg(0, std::ios::end);
++    std::streamoff n = f.tellg();
++    f.seekg(0, std::ios::beg);
++    image_.resize(static_cast<size_t>(n));
++    if (n > 0) f.read(reinterpret_cast<char*>(image_.data()), n);
++    return f.good() || f.eof();
++}
++
++void SdCard::QueueReadBlock(u32 arg) {
++    u32 block = arg; // SDHC: block address
++    size_t off = static_cast<size_t>(block) * 512;
++    QueueResponse({0x00});        // R1: OK
++    out_.push_back(0xff);          // busy
++    out_.push_back(0xfe);          // data token
++    for (int i = 0; i < 512; ++i) {
++        u8 b = (off + i < image_.size()) ? image_[off + i] : 0x00;
++        out_.push_back(b);
++    }
++    out_.push_back(0x00);          // CRC
++    out_.push_back(0x00);
++}
++
++void SdCard::ExecuteCommand() {
++    if (cmd_.size() < 6) { QueueResponse({0xff}); return; }
++    u8 cmd = cmd_[0] & 0x3f;
++    u32 arg = (u32(cmd_[1]) << 24) | (u32(cmd_[2]) << 16) | (u32(cmd_[3]) << 8) | u32(cmd_[4]);
++    cmd_.clear();
++    state_ = State::Idle; // CMD24 sets WriteData below; do not reset it after the switch
++    switch (cmd) {
++        case 0: QueueResponse({0x01}); break;                                  // GO_IDLE_STATE
++        case 8: QueueResponse({0x01, 0x00, 0x00, 0x01, 0xaa}); break;          // SEND_IF_COND
++        case 55: QueueResponse({0x01}); break;                                   // APP_CMD
++        case 41: QueueResponse({0x00}); break;                                   // SEND_OP_COND (ready)
++        case 58: QueueResponse({0x00, 0x80, 0xff, 0x80, 0x00}); break;          // READ_OCR
++        case 16: QueueResponse({0x00}); break;                                   // SET_BLOCKLEN
++        case 13: QueueResponse({0x00}); break;                                   // SEND_STATUS
++        case 17: QueueReadBlock(arg); break;                                    // READ_SINGLE_BLOCK
++        case 24:
++            QueueResponse({0x00});
++            writeAddr_ = arg;
++            writeTokenSeen_ = false;
++            writeBuf_.clear();
++            expectWrite_ = true; // data phase starts once the R1 byte above is clocked out
++            break;                                                              // WRITE_BLOCK
++        default:
++            QueueResponse({0x05});                                             // illegal command
++            break;
++    }
++}
++
++u8 SdCard::Transfer(u8 out) {
++    if (expectWrite_ && out_.empty()) {
++        if (!writeTokenSeen_) {
++            if (out == 0xfe) writeTokenSeen_ = true;
++            return 0xff;
++        }
++        writeBuf_.push_back(out);
++        if (writeBuf_.size() >= 514) {
++            size_t off = static_cast<size_t>(writeAddr_) * 512;
++            if (off + 512 <= image_.size()) {
++                memcpy(image_.data() + off, writeBuf_.data(), 512);
++            }
++            expectWrite_ = false;
++            QueueResponse({0x05, 0xff, 0xff}); // data accepted, busy
++        }
++        return 0xff;
++    }
++
++    // A new command start preempts any undrained response bytes (e.g. the two
++    // CRC bytes after a read block when the host immediately issues CMD24).
++    if (state_ != State::Command && (out & 0xc0) == 0x40) {
++        cmd_.clear();
++        out_.clear();
++        expectWrite_ = false;
++        cmd_.push_back(out);
++        state_ = State::Command;
++        return 0xff;
++    }
++
++    if (!out_.empty()) {
++        u8 b = out_.front();
++        out_.pop_front();
++        return b;
++    }
++    if (state_ == State::Command) {
++        cmd_.push_back(out);
++        if (cmd_.size() >= 6) ExecuteCommand();
++        return 0xff;
++    }
++    return 0xff;
++}
+diff --git c/src/peripheral/sdcard.h i/src/peripheral/sdcard.h
+new file mode 100644
+index 0000000..32970a1
+--- /dev/null
++++ i/src/peripheral/sdcard.h
+@@ -0,0 +1,35 @@
++#pragma once
++
++#include "../cpu/spi.h"
++#include <deque>
++#include <string>
++#include <vector>
++
++// Byte-level SPI SD card model sufficient for OP-1 prototyping: CMD0/8/55/41/
++// 58/16/17/24/13, 512-byte blocks, image held in memory. Not a full SD spec.
++class SdCard : public SPIPeripheral {
++public:
++    explicit SdCard(const std::string& imagePath = "") { if (!imagePath.empty()) LoadImage(imagePath); }
++
++    bool LoadImage(const std::string& path);
++    void SetImage(std::vector<u8> image) { image_ = std::move(image); }
++    const std::vector<u8>& Image() const { return image_; }
++
++    u8 Transfer(u8 out) override;
++
++private:
++    void ExecuteCommand();
++    void QueueReadBlock(u32 arg);
++    void QueueResponse(std::initializer_list<u8> bytes) { for (u8 b : bytes) out_.push_back(b); }
++
++    enum class State { Idle, Command, WriteData };
++
++    std::vector<u8> image_;
++    std::vector<u8> cmd_;
++    std::deque<u8> out_;
++    State state_ = State::Idle;
++    bool expectWrite_ = false;
++    u32 writeAddr_ = 0;
++    bool writeTokenSeen_ = false;
++    std::vector<u8> writeBuf_;
++};
+diff --git c/tests/spi_sd_test.cpp i/tests/spi_sd_test.cpp
+new file mode 100644
+index 0000000..cb82a5f
+--- /dev/null
++++ i/tests/spi_sd_test.cpp
+@@ -0,0 +1,70 @@
++#include "../src/cpu/spi.h"
++#include "../src/peripheral/sdcard.h"
++#include <cassert>
++#include <cstdio>
++#include <fstream>
++#include <vector>
++
++static u8 xfer(SPI& spi, u8 out) {
++    spi.Write32(0x0c, out);
++    return static_cast<u8>(spi.Read32(0x10));
++}
++
++static u8 wait_r1(SPI& spi, int max = 64) {
++    for (int i = 0; i < max; ++i) {
++        u8 r = xfer(spi, 0xff);
++        if ((r & 0x80) == 0) return r;
++    }
++    return 0xff;
++}
++
++static void cmd(SPI& spi, u8 c, u32 arg) {
++    xfer(spi, 0x40 | c);
++    xfer(spi, u8(arg >> 24));
++    xfer(spi, u8(arg >> 16));
++    xfer(spi, u8(arg >> 8));
++    xfer(spi, u8(arg));
++    xfer(spi, 0x95);
++}
++
++int main() {
++    std::vector<u8> img(512 * 8, 0);
++    for (int i = 0; i < 512; ++i) img[i] = u8(i & 0xff);
++    const char* path = "/tmp/op1emu-spi-sd-test.img";
++    {
++        std::ofstream f(path, std::ios::binary);
++        f.write(reinterpret_cast<const char*>(img.data()), img.size());
++    }
++
++    SPI spi(0xFFC00400);
++    auto sd = std::make_shared<SdCard>(path);
++    spi.AttachPeripheral(sd);
++    spi.Write32(0x00, (1u << 15) | (1u << 14)); // MSTR|SPE
++    spi.Write32(0x14, 2);                       // BAUD
++
++    cmd(spi, 0, 0); assert(wait_r1(spi) == 0x01);
++    cmd(spi, 8, 0x1aa); assert(wait_r1(spi) == 0x01);
++    for (int i = 0; i < 4; ++i) xfer(spi, 0xff);
++    cmd(spi, 55, 0); assert(wait_r1(spi) == 0x01);
++    cmd(spi, 41, 0x40000000); assert(wait_r1(spi) == 0x00);
++    cmd(spi, 16, 512); assert(wait_r1(spi) == 0x00);
++
++    cmd(spi, 17, 0);
++    assert(wait_r1(spi) == 0x00);
++    u8 token = 0xff;
++    for (int i = 0; i < 64 && token != 0xfe; ++i) token = xfer(spi, 0xff);
++    assert(token == 0xfe);
++    for (int i = 0; i < 512; ++i) assert(xfer(spi, 0xff) == u8(i & 0xff));
++
++    cmd(spi, 24, 1);
++    assert(wait_r1(spi) == 0x00);
++    xfer(spi, 0xff);
++    xfer(spi, 0xfe);
++    for (int i = 0; i < 512; ++i) xfer(spi, u8(0xa5 ^ (i & 0xff)));
++    xfer(spi, 0xff); xfer(spi, 0xff);
++    assert(wait_r1(spi) == 0x05);
++    assert(sd->Image()[512] == u8(0xa5 ^ 0));
++
++    std::printf("spi_sd_test OK\n");
++    return 0;
++}

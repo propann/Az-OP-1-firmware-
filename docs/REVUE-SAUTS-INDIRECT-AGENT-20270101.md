@@ -85,3 +85,10 @@ entrées à `0x18e05b0`, suivie d’ASCII. Les 49 appels directs observés vers
 `0x19bfa30` utilisent les index 0, 1, 6 ou 7; faute de garde interne, ces
 valeurs ne sont pas extrapolées en borne générale. Ghidra ajoute six
 références et étend le corps de 62 à 188 octets.
+
+Après la revue initiale, `0x1a98822` a été confirmé : `[P0 + 0x64]` est
+gardé `< 6` à `0x1a9880a`, puis relu comme index. Les six entrées de
+`0x190c9f8` ont cinq destinations uniques; les indices 0 et 5 partagent
+`0x1a98510`. Ghidra avait déjà cinq références; le corps reste à 2 138
+octets. Le C conserve des labels et `goto`, sans switch explicite. Voir
+`DECOMPILATION-FIRMWARE-246.md` et `tools/ghidra/plans/dispatch-1a98822.tsv`.
