@@ -72,3 +72,10 @@ initial ELF vaut zéro. La table `0x18d4c1c` comprend quatre entrées, puis une
 seconde table débute à `0x18d4c2c`. Ghidra a ajouté quatre références et
 étendu le corps source de 46 à 132 octets. Détail et plan reproductible dans
 `DECOMPILATION-FIRMWARE-246.md` et `tools/ghidra/plans/dispatch-1977fb0.tsv`.
+
+Après la revue initiale, `0x1a94a1e` a été reconstruit avec six entrées à
+`0x190c798`. Les deux appels directs observés vers `0x1a94918` passent les
+valeurs 1 et 3; la table ELF contient six pointeurs de code puis des mots
+non exécutables. Ghidra ajoute cinq références et étend le corps de 354 à
+560 octets. Voir `DECOMPILATION-FIRMWARE-246.md` et
+`tools/ghidra/plans/dispatch-1a94a1e.tsv`.
