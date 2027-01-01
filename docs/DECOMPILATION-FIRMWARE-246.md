@@ -299,6 +299,22 @@ maintenant la table dans le C, mais conserve l’avertissement « trop de
 branches » et rend encore le dispatch comme appel indirect; cette correction
 améliore la couverture du corps sans reconstituer le `switch`.
 
+La revue canonique des neuf avertissements `other_review` a aussi validé les
+tables `0x1977482` et `0x1a50608`. La première a quatre entrées à `0x18d4b8c`
+avant une chaîne de source; les écritures repérées de son sélecteur global
+`0x1aab9f4` valent 0, 1 ou 2. La seconde a quatre entrées à `0x18fb268`
+avant une chaîne, mais la plage du sélecteur global reste inconnue. Les deux
+plans ajoutent quatre références chacun et agrandissent les corps de 84 à 682
+octets et de 78 à 646 octets, sans créer de fonctions. Ghidra conserve encore
+les avertissements « trop de branches » sur ces sites.
+
+Quatre autres avertissements sont des retours : `0x1aa4980`, `0x1aa49b2` et
+`0x1aa49c8` sautent vers `P2` après `P2 = RETS`; `0x1aa4b7e` saute vers `P0`
+après `P0 = RETS`. `0xffa09eca` est un trampoline qui saute vers `P3` reçu
+dans `R2`, et `0xffa0a23c` transfère le contrôle au callback global
+`0xff802f3c`. Le relevé des neuf sites est versionné dans
+`tools/ghidra/dispatch-evidence/indirect-jump-review.tsv`.
+
 ### Dispatch `0x19df548`
 
 Dans la branche 3 de la fonction `0x19df22c`, le helper appelé à `0x19df528`
@@ -770,8 +786,9 @@ du même champ mémoire. `0x1a71698` a sa garde à `0x1a7167c`, son index borné
 `tools/ghidra/plans/dispatch-1a71698.tsv` confirme les destinations. Ghidra
 avait déjà les six références calculées; le corps reste à 142 octets et le
 nombre de fonctions à 4 788. L’avertissement persiste parce que la garde
-précède l’entrée de fonction reconnue. Les autres sites marqués par le script
-restent à examiner individuellement.
+précède l’entrée de fonction reconnue. La revue des neuf cas `other_review`
+est documentée plus haut; deux tables gardent une plage de sélecteur dynamique
+à établir.
 
 Commande utilisée avec les artefacts locaux :
 

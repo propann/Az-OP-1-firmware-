@@ -29,7 +29,7 @@ rapport du scan :
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf` et
   `/home/azoth/Work/op1-decompile-official/elf/official-flow.elf.json`
 
-État actualisé : 66 plans de dispatch sont versionnés. Parmi les 50 candidats
+État actualisé : 68 plans de dispatch sont versionnés. Parmi les 50 candidats
 `review_only_no_explicit_bound`, les 50 ont maintenant un plan manuel. Pour
 `0x1a71698`, la borne `R0 < 6` précède de deux octets l’entrée de fonction
 Ghidra; ses six références existaient déjà. Les dispatchs

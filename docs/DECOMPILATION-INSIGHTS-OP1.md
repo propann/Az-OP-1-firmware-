@@ -5,7 +5,7 @@ relie aux pistes d’amélioration de notre émulation. Les adresses sont celles
 de l’image chargée dans Ghidra. Les noms attribués par Ghidra sont descriptifs
 et ne révèlent pas à eux seuls le nom ou le rôle d’origine.
 
-## Soixante-trois dispatchs reconstruits
+## Dispatchs reconstruits
 
 À `0x1a6c9dc`, une instruction saute via une table située à `0x18ff574`.
 Les appels directs connus vers sa fonction donnent les indices 0 à 15; les
@@ -185,6 +185,23 @@ Ghidra « trop de branches » persiste et le C traite encore le saut comme un
 appel indirect, mais les handlers sont maintenant inclus dans le corps.
 Preuves : `tools/ghidra/plans/dispatch-1a0de3c.tsv` et
 `tools/ghidra/dispatch-evidence/1a0de3c-call-contexts.tsv`.
+
+La revue des neuf sites classés `other_review` dans l’export canonique a
+confirmé trois tables, quatre retours synthétiques et deux transferts
+dynamiques. Les plans `0x1977482` et `0x1a50608` ajoutent chacun quatre
+références : leurs corps passent respectivement de 84 à 682 octets et de 78
+à 646 octets, sans fonction nouvelle. Les avertissements Ghidra persistent.
+La table `0x1977482` a quatre entrées avant les données texte; les écritures
+repérées du sélecteur global `0x1aab9f4` valent 0, 1 ou 2. Pour
+`0x1a50608`, les quatre entrées de `0x18fb268` sont confirmées, mais la plage
+du sélecteur global n’est pas encore établie.
+
+Les sites `0x1aa4980`, `0x1aa49b2` et `0x1aa49c8` sautent vers `P2` après que
+`P2` a reçu `RETS`; `0x1aa4b7e` fait de même avec `P0`. Ce sont des retours
+de fonctions écrits comme sauts indirects. `0xffa09eca` est un transfert
+trampoline vers `P3`, initialisé depuis `R2`; `0xffa0a23c` appelle le pointeur
+global `0xff802f3c`. Le relevé est dans
+`tools/ghidra/dispatch-evidence/indirect-jump-review.tsv`.
 
 Dans la branche 3 de `0x19df22c`, le résultat d’un helper est vérifié `< 4`
 avant le saut de `0x19df548`. La base `0x18e40d0`, chargée plus tôt dans la

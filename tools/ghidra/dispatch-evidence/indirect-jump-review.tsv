@@ -1,0 +1,10 @@
+site	function	classification	proof
+1a0de3c	1a0ddcc	table_8_entries	table 18f2ff0; direct callers pass 1 and 4; see 1a0de3c-call-contexts.tsv
+1977482	1977430	table_4_entries	table 18d4b8c ends before ASCII; selector global writes found: 0,0,1,2
+1a50608	1a505bc	table_4_entries	table 18fb268 ends before ASCII; dynamic selector range unresolved
+1aa4980	1aa494a	synthetic_return	P2 receives RETS at 1aa4956 then jump P2
+1aa49b2	1aa494a	synthetic_return	P2 receives RETS at 1aa4984 then jump P2
+1aa49c8	1aa494a	synthetic_return	P2 receives RETS at 1aa4984 then jump P2
+1aa4b7e	1aa4a52	synthetic_return	P0 receives RETS at 1aa4b72 then helper call and jump P0
+ffa09eca	ffa09ebc	dynamic_trampoline	P3 receives R2 and is jumped to after stack setup
+ffa0a23c	ffa0a1e0	indirect_callback	P2 loaded from global ff802f3c then jumped to with arguments
