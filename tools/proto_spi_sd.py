@@ -437,3 +437,17 @@ def make_sd_image_layout(path: str, size_mb: int = 32) -> None:
         b"exports    -> /exports\n"
         b"NAND interne reservee aux sons/systeme.\n",
     )
+
+# double chemin : SD prioritaire, USB MSC en plan B
+def usb_record_logical(self, take: int) -> str:
+    return f"/usb/recordings/take_{take:04d}.wav"
+
+def route_recording_multi(self, sd_present: bool, usb_present: bool, take: int) -> str | None:
+    if sd_present:
+        return self.sd_record_logical(take)
+    if usb_present:
+        return self.usb_record_logical(take)
+    return None
+
+StoragePolicy.usb_record_logical = usb_record_logical
+StoragePolicy.route_recording_multi = route_recording_multi

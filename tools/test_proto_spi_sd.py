@@ -76,3 +76,12 @@ class Fat16SubdirTests(unittest.TestCase):
             # le fichier n'est pas à la racine
             with self.assertRaises(FileNotFoundError):
                 fat.read_file("TAKE_0001.WAV")
+
+
+class MultiPathTests(unittest.TestCase):
+    def test_sd_then_usb_then_none(self):
+        from tools.proto_spi_sd import StoragePolicy
+        p = StoragePolicy()
+        assert p.route_recording_multi(True, True, 7) == "/sd/recordings/take_0007.wav"
+        assert p.route_recording_multi(False, True, 7) == "/usb/recordings/take_0007.wav"
+        assert p.route_recording_multi(False, False, 7) is None
