@@ -64,3 +64,10 @@ tools/prepare_usb_key.sh /home/azoth/Work/op1-workbench-20270101/usb-op1.img 512
 - Ne jamais ouvrir/copier OTP, dump NAND, te-boot.ldr, clés/certs.
 - Ne pas modifier `main`, tags, `recovery/*`, ni l'upstream `op1emu/` (copie jetable uniquement).
 - Push en ligne uniquement via connecteur GitHub App, branche `feat/plugin-studio`.
+
+## 6. Démo visuelle de l'émulateur (headless, aucun fichier sensible)
+
+```bash
+tools/demo_emulation.sh /tmp/op1emu-run/build/op1emu /tmp/demo.log   # RC=0
+# captures réelles + bannière : docs/assets/ (voir docs/DEMO-EMULATION-20270101.md)
+```

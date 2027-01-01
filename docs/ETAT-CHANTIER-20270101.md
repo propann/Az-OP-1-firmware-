@@ -15,6 +15,7 @@ ou **HYPOTHÈSE** (documenté ailleurs, pas encore prouvé sur machine).
 | Simu firmware record : WAV 2 s généré, crc `9e545b90` (`tools/op1_fw_sim.c`) | `docs/PHASE7-FW-SIM-RECORD-20270101.md` |
 | Record bout en bout **AIFF** sur image SD : `op1_fw_sim_aiff` → `/sd/recordings/take_0001.aif` (2 s, 44,1 kHz/16 b, crc `e45b99ad`), validé par parseur Python indépendant | `tools/op1_fw_sim_aiff.c`, `firmware/sdspi/op1_aiff.[ch]` |
 | Writer AIFF conforme spec OP-1 (.aif) + policy `take_XXXX.aif` (SD/USB) | `firmware/sdspi/op1_aiff.[ch]`, `storage_policy.c`, tests hôte |
+| Démo émulateur headless reproductible (`tools/demo_emulation.sh`, LDR synthétique, RC=0) + captures réelles + bannière dans `docs/assets/` | `docs/DEMO-EMULATION-20270101.md` |
 | Clé USB préparée **vierge** : `usb-op1.img` 512 Mo FAT32 label `OP1USB`, aucun contenu, `fsck.vfat -vn` **RC=0** | `tools/prepare_usb_key.sh`, `docs/PREPARE-USB-KEY-20270101.md` |
 | Firmware officiel R246 décompilé de façon reproductible : **4 788 fonctions → 4 788 fichiers C**, 798/798 blocs, aucune fuite (statut `ok_with_limits`) | `workbench data/official/notes/RAPPORT-DECOMPILATION-OFFICIEL.md`, `docs/DECOMPILATION-FIRMWARE-246.md` |
 | Hundekraft : modules cœur décompilés + cross-checkés (`metronome`, `key-dispatch`, `sequencer`, `player`, `midi`, `seq-octave`, `l1-original`) | `workbench data/hundekraft/`, `docs/HUNDEKRAFT-ANALYSE.md` |
@@ -51,4 +52,4 @@ ou **HYPOTHÈSE** (documenté ailleurs, pas encore prouvé sur machine).
 `INDEX-SD-MOD-20270101.md` (entrée SD), `USB-TRAPPE-OP1-20270101.md` + `USB-HOST-OP1-PLAN-20270101.md` (USB),
 `CHEMINS-STOCKAGE-USB-SD-20270101.md`, `POLITIQUE-STOCKAGE-OP1-20270101.md`, `PLAN-CABLAGE-SD-OP1-20270101.md`,
 `PREPARE-USB-KEY-20270101.md`, `ETUDE-PROJETS-FIRMWARES-20270101.md` (inventaire global),
-`ANALYSE-GLOBALE-OP1-SDUSB-20270101.md`, `PHASE1…PHASE7-…md` (déroulé), `ETAT-CHANTIER-20270101.md` (ce doc).
+`ANALYSE-GLOBALE-OP1-SDUSB-20270101.md`, `PHASE1…PHASE7-…md` (déroulé), `DEMO-EMULATION-20270101.md` (démo visuelle), `ETAT-CHANTIER-20270101.md` (ce doc).
