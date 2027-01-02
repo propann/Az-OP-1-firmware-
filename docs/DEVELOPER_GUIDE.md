@@ -12,6 +12,9 @@ d'émulation.
 | Zone | Rôle | Niveau de confiance |
 |---|---|---|
 | `tools/op1lab.py` | Inspection, unpack, repack, comparaison, corpus | Fonctionnel et testé |
+| `tools/op1dis.py` | Désassemblage BF52x, carte des fonctions, couverture | Fonctionnel et testé (exige `bfin-elf-objdump`) |
+| `tools/op1l1.py` | Reconstruction de la zone L1 chiffrée, avec provenance | Fonctionnel et testé |
+| `tools/op1dec.py` | Pseudo-C navigable et couverture de levée | Fonctionnel et testé |
 | `src/emulator/ldrParser.ts` | Validation web `.op1` / LDR BF52x | Fonctionnel et testé |
 | `src/emulator/blackfinCpu.ts` | Petite fixture CPU pour l'interface | Expérimental |
 | `native/` | QEMU Blackfin épinglé + machine BF524 OP-1 | Fondation expérimentale |

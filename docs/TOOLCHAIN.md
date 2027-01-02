@@ -12,7 +12,7 @@ n'est téléchargée automatiquement.
 | Différences | `diff`, `diffoscope` | Comparaison fichiers/arborescences |
 | Recherche de signatures | [binwalk](https://github.com/ReFirmLabs/binwalk) | Optionnel; valider ses extractions |
 | Analyse ELF | GNU `readelf`, `objdump` | Utile aux artefacts ELF; un LDR n'est pas un ELF |
-| Désassemblage Blackfin | GNU Binutils Blackfin historique | À figer en conteneur; disponibilité moderne variable |
+| Désassemblage Blackfin | `bfin-elf-objdump` (binutils 2.42, cible `bfin-elf`) | Construit par `native/build-bfin-toolchain.sh`; intégré par `tools/op1dis.py` (`--objdump` ou `BFIN_OBJDUMP`) |
 | Émulation CPU | [vapier/qemu `bfin`](https://github.com/vapier/qemu/tree/bfin) | Backend retenu, fork expérimental |
 | Analyse interactive | [radare2](https://github.com/radareorg/radare2), [Rizin](https://github.com/rizinorg/rizin) | Vérifier le support Blackfin de la version installée |
 | Reverse engineering | [Ghidra](https://github.com/NationalSecurityAgency/ghidra) | Libre; Blackfin exige un module processeur tiers à valider |

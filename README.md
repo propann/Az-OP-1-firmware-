@@ -81,6 +81,23 @@ Elle refuse les chemins TAR dangereux, valide le repack après construction et
 n'écrase jamais une destination existante. Voir `docs/TOOLCHAIN.md` pour la
 boîte à outils et `docs/DEVELOPER_GUIDE.md` pour intervenir sur le projet.
 
+## Désassemblage et décompilation
+
+Au-delà de la validation de conteneur, le dépôt sait maintenant **désassembler
+le firmware complet** avec un vrai décodeur Blackfin (`bfin-elf-objdump`) et en
+tirer un pseudo-C navigable :
+
+~~~bash
+python3 tools/op1dis.py all firmware/OP1_vdk.ldr -o firmware/etude
+python3 tools/op1dec.py firmware/etude
+~~~
+
+Chaque octet est classé (fonction prouvée, fragment reconnu par binutils,
+donnée, remplissage) et le total est vérifié. La zone L1 du R246 est chiffrée
+en XTEA (8 octets sur 24) : `tools/op1l1.py` la reconstruit à partir des
+versions R243/R245 où elle est en clair, avec provenance par groupe et
+confiance mesurée. Méthode, preuves et limites : [docs/DECOMPILATION.md](docs/DECOMPILATION.md).
+
 ## Architecture cible
 
 1. Conserver l’analyseur web comme banc de contrôle déterministe.
